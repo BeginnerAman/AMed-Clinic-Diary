@@ -55,16 +55,16 @@
 - [x] 1-tap `"Pichli Baar Wali Dawa"` pre-filling a fresh bill draft directly in `BillEntrySheet`.
 - [x] Separate `+ Jama Karein` modal appending `REPAYMENT` entry to `udhaar_ledger` (never editing past bills) with Undo & WhatsApp/SMS receipt + Udhaar reminder share.
 - [x] Edit & soft-delete patient (30-day Recycle Bin fields; ready for Phase 8 Owner PIN hook).
-- [ ] **Verify:** Green GitHub Actions build.
+- [x] **Verify:** Green GitHub Actions build. (Run `52540298588` green on first try in 4m04s.)
 
 ## Phase 6 - `Dawa` Stock, Strip-to-Unit Math, Combo Kits & Quick Services
 **Goal:** Complete inventory management with strip+loose display, stock inward batches, silent FIFO warnings, customizable Combo Kits & Quick Services.
 **Target Files:** `ui/dawa/*`, `data/repository/InventoryRepository.kt`.
-- [ ] `Dawa` screen with sub-tabs (`Stock`, `Combo Kits`, `Services`) & filters (`Sab`, `Kam Stock`, `Expire / Jald`).
-- [ ] Medicine add/edit sheet (`1 patta = N goli`, sell/buy strip rates, low-stock threshold, unit type).
-- [ ] `+ Stock Jodna` sheet adding batches with `stock_ledger` `PURCHASE` entry (optional expiry/wholesaler/photo when enabled).
-- [ ] Stock passbook view per medicine.
-- [ ] CRUD for customizable Combo Kits & Quick Services (non-stock items).
+- [x] `Dawa` screen with sub-tabs (`Stock`, `Combo Kits`, `Services`) & filters (`Sab`, `Kam Stock`, `Expire / Jald`).
+- [x] Medicine add/edit sheet (`1 patta = N goli`, sell/buy strip rates, low-stock threshold, unit type, optional opening stock).
+- [x] `+ Stock Jodna` sheet adding batches with `stock_ledger` `PURCHASE` entry (live total preview, optional expiry `MM/YYYY`, ready for wholesaler/photo link in Phases 7-8).
+- [x] Stock passbook view per medicine (+ FIFO batch rows when Layer 3 toggle ON or expired batch exists).
+- [x] CRUD for customizable Combo Kits & Quick Services (non-stock items).
 - [ ] **Verify:** Green GitHub Actions build.
 
 ## Phase 7 - Layer 2 Expandable `"Aur Options"` Drawer
@@ -118,7 +118,8 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 5 - Code complete, verifying CI):** Added `data/repository/PatientRepository.kt`, `ui/patients/{PatientsViewModel,PatientsScreen,JamaKareinDialog,EditPatientDialog}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Features paginated fuzzy directory, duplicate-name disambiguation, full-screen Patient Detail with Visits & immutable Udhaar Passbook, 1-tap `"Pichli Baar Wali Dawa"`, separate `+ Jama Karein` partial repayment + Undo + WhatsApp/SMS receipt & reminder, edit & soft delete. Next: verify green CI, then start **Phase 6**.
+- **2026-12-29 (Phase 6 - Code complete, verifying CI):** Added `data/repository/InventoryRepository.kt`, `ui/dawa/{DawaViewModel,DawaScreen,DawaDialogs}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Features `Stock` / `Combo Kits` / `Services` sub-tabs, `Sab` / `Kam Stock` / `Expire / Jald` filters, strip-to-unit live math, `+ Stock Jodna` inward batches with immutable `PURCHASE` stock ledger, Medicine Detail with Stock Passbook & batch rows (gated by Layer 3 toggle + always shown when expired), and full Combo Kit & Quick Service CRUD. Next: verify green CI, then start **Phase 7**.
+- **2026-12-29 (Phase 5 - Verified green CI):** Added `PatientRepository.kt`, `ui/patients/{PatientsViewModel,PatientsScreen,JamaKareinDialog,EditPatientDialog}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52540298588` green on first try (4m04s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 4 - Verified green CI):** Added `VisitRepository.kt`, `ui/aaj/{AajViewModel,AajScreen,BillEntrySheet}.kt`, wired into `AppContainer.kt`, `AMedNavHost.kt`, `MainActivity.kt`. Run `52538848685` green on first try (3m19s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 3 - Verified green CI):** Added `domain/licensing/*`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt`, `ui/gate/*`, `LicensingTest.kt`. Run `52537775552` green on first try (2m54s, `AMed-release-unsigned.apk` 1.6 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 2 - Verified green CI):** Added `AppEnums.kt`, `Formatters.kt`, `FuzzySearchMatcher.kt`, `StripUnitCalculator.kt`, `FifoAllocator.kt`, `SplitPaymentValidator.kt`, 15 Room entities, immutable ledger DAOs, `AMedDatabase.kt` (WAL), `SeedData.kt` (62 medicines, 4 services, 3 combo kits, 3 sample entries), `AppPrefs.kt`, `MaintenanceRepository.kt`, `AppContainer.kt`, and 5 JVM test suites. Run `52536636264` green (2m58s, `AMed-release-unsigned.apk` 1.4 MB, `AMed-debug.apk` 13 MB); CI caught & fixed `FuzzySearchMatcher` exceeded-distance branch.

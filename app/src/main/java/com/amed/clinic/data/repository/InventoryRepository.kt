@@ -121,7 +121,14 @@ class InventoryRepository(private val db: AMedDatabase) {
                         )
                     }
                     db.auditLogDao().insert(
-                        AuditLogEntity("MEDICINE", medId, AuditActions.CREATE, "Added $cleanName", actorRole, now)
+                        AuditLogEntity(
+                            entityType = "MEDICINE",
+                            entityId = medId,
+                            action = AuditActions.CREATE,
+                            summaryNote = "Added $cleanName",
+                            actorRole = actorRole,
+                            timestamp = now
+                        )
                     )
                     medId
                 } else {
@@ -142,7 +149,14 @@ class InventoryRepository(private val db: AMedDatabase) {
                         )
                     )
                     db.auditLogDao().insert(
-                        AuditLogEntity("MEDICINE", id, AuditActions.UPDATE, "Updated $cleanName", actorRole, now)
+                        AuditLogEntity(
+                            entityType = "MEDICINE",
+                            entityId = id,
+                            action = AuditActions.UPDATE,
+                            summaryNote = "Updated $cleanName",
+                            actorRole = actorRole,
+                            timestamp = now
+                        )
                     )
                     id
                 }
@@ -231,7 +245,14 @@ class InventoryRepository(private val db: AMedDatabase) {
                 }
 
                 db.auditLogDao().insert(
-                    AuditLogEntity("MEDICINE", medicineId, AuditActions.UPDATE, "Added $totalUnits units to ${med.name}", actorRole, now)
+                    AuditLogEntity(
+                        entityType = "MEDICINE",
+                        entityId = medicineId,
+                        action = AuditActions.UPDATE,
+                        summaryNote = "Added $totalUnits units to ${med.name}",
+                        actorRole = actorRole,
+                        timestamp = now
+                    )
                 )
                 bId
             }
@@ -251,7 +272,14 @@ class InventoryRepository(private val db: AMedDatabase) {
             db.withTransaction {
                 db.medicineDao().softDelete(id, now)
                 db.auditLogDao().insert(
-                    AuditLogEntity("MEDICINE", id, AuditActions.SOFT_DELETE, "Medicine soft deleted", actorRole, now)
+                    AuditLogEntity(
+                        entityType = "MEDICINE",
+                        entityId = id,
+                        action = AuditActions.SOFT_DELETE,
+                        summaryNote = "Medicine soft deleted",
+                        actorRole = actorRole,
+                        timestamp = now
+                    )
                 )
             }
         }.fold(
@@ -281,7 +309,16 @@ class InventoryRepository(private val db: AMedDatabase) {
                             updatedAt = now
                         )
                     )
-                    db.auditLogDao().insert(AuditLogEntity("SERVICE", newId, AuditActions.CREATE, "Added $clean", actorRole, now))
+                    db.auditLogDao().insert(
+                        AuditLogEntity(
+                            entityType = "SERVICE",
+                            entityId = newId,
+                            action = AuditActions.CREATE,
+                            summaryNote = "Added $clean",
+                            actorRole = actorRole,
+                            timestamp = now
+                        )
+                    )
                 } else {
                     val existing = db.quickServiceDao().getById(id) ?: throw IllegalStateException("Service nahi mili.")
                     db.quickServiceDao().update(
@@ -291,7 +328,16 @@ class InventoryRepository(private val db: AMedDatabase) {
                             updatedAt = now
                         )
                     )
-                    db.auditLogDao().insert(AuditLogEntity("SERVICE", id, AuditActions.UPDATE, "Updated $clean", actorRole, now))
+                    db.auditLogDao().insert(
+                        AuditLogEntity(
+                            entityType = "SERVICE",
+                            entityId = id,
+                            action = AuditActions.UPDATE,
+                            summaryNote = "Updated $clean",
+                            actorRole = actorRole,
+                            timestamp = now
+                        )
+                    )
                 }
             }
         }.fold(
@@ -358,7 +404,14 @@ class InventoryRepository(private val db: AMedDatabase) {
                     }
                 )
                 db.auditLogDao().insert(
-                    AuditLogEntity("KIT", kitId, if (id == null) AuditActions.CREATE else AuditActions.UPDATE, "Saved kit $clean", actorRole, now)
+                    AuditLogEntity(
+                        entityType = "KIT",
+                        entityId = kitId,
+                        action = if (id == null) AuditActions.CREATE else AuditActions.UPDATE,
+                        summaryNote = "Saved kit $clean",
+                        actorRole = actorRole,
+                        timestamp = now
+                    )
                 )
             }
         }.fold(

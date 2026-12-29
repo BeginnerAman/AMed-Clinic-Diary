@@ -1,8 +1,8 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.0/AMed-v1.0.0.apk",
-  "sha256": "dc25d42db0dea9b7ffde1aca719b3b5ab1ab3dc907921754566de1a7b12f5508",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.1/AMed-v1.0.1.apk",
+  "sha256": "8cb756af17c484baa6a16344082a5d61ad922d4ee50feafaef0ecd9482794dc1",
   "minSupportedCode": 1,
-  "changelog": "- Initial release of AMed - Clinic Diary"
+  "changelog": "- Professional English UI copy across all screens, dialogs, errors, and receipts\n- Removed informal Hinglish verbs and internal dev labels"
 }

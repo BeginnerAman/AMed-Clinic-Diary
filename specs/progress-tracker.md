@@ -83,16 +83,16 @@
 - [x] **Wholesaler / Agency Udhaar** tracker (directory, bill due + optional compressed bill photo, payment passbook).
 - [x] **Daily Clinic Expense Log** (`- Kharcha Likhein` for tea, spirit, electricity, advance + categories + period filter).
 - [x] **Manual Batch / Expiry Visibility** toggle (reveals batch rows in `Dawa`; background FIFO & expired warnings always stay active).
-- [ ] **Verify:** Green GitHub Actions build.
+- [x] **Verify:** Green GitHub Actions build. (Run `52545373119` green on first try in 3m51s.)
 
 ## Phase 9 - `Hisab` Reports, WhatsApp/SMS Sharing, Recycle Bin & Sample Cleanup
 **Goal:** Period accounts summary, polished Parchi/Bill sharing with `AMed - Clinic Diary` branding, 30-day Recycle Bin, and safe sample data wipe.
 **Target Files:** `ui/hisab/HisabDashboardScreen.kt`, `ui/hisab/RecycleBinScreen.kt`, `ui/hisab/ClinicProfileScreen.kt`, `core/share/ParchiFormatter.kt`.
-- [ ] `Hisab` period switcher (`Aaj`, `7 Din`, `Mahina`, `Custom`) + Bento totals (PIN-gated in Helper Mode).
-- [ ] Clinic Profile editor (Clinic name, Doctor name, Phone, Address used in Parchi headers).
-- [ ] 1-tap WhatsApp Parchi, Bill, Udhaar Reminder & Repayment Receipt sharing with SMS / generic share fallback.
-- [ ] 30-day Recycle Bin (list soft-deleted patients/medicines/visits/expenses, restore or auto-purge >30 days).
-- [ ] 1-tap `"Sample hatayein aur apna clinic shuru karein"` button deleting ONLY `is_sample = true` rows inside `@Transaction`.
+- [x] `Hisab` period switcher (`Aaj`, `7 Din`, `30 Din`, `Custom`) + Bento totals (PIN-gated in Helper Mode) + WhatsApp summary share.
+- [x] Clinic Profile editor (Clinic name, Doctor name, Phone, Address used in Parchi headers).
+- [x] 1-tap WhatsApp Parchi, Bill, Udhaar Reminder & Repayment Receipt sharing with SMS / generic share fallback.
+- [x] 30-day Recycle Bin (list soft-deleted patients/medicines/visits/expenses, restore or auto-purge >30 days).
+- [x] 1-tap `"Sample hatayein aur apna clinic shuru karein"` button deleting ONLY `is_sample = true` rows inside `@Transaction`.
 - [ ] **Verify:** Green GitHub Actions build.
 
 ## Phase 10 - 3-Layer Backup/Restore, GitHub In-App Updater & HTML KeyGen Tool
@@ -118,7 +118,8 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 8 - Code complete, verifying CI):** Added `core/security/PinSecurity.kt` (PBKDF2WithHmacSHA256 + `SessionRoleManager`), `ui/components/PinPromptDialog.kt`, `data/repository/AccountRepository.kt`, `ui/hisab/{ExpenseScreen,WholesalerScreen,SettingsTogglesScreen}.kt`, `PinSecurityTest.kt`, and wired Helper Mode lock into `AMedApp.kt`, `AppContainer.kt`, `AajScreen.kt`, and `AMedNavHost.kt`. Next: verify green CI, then start **Phase 9**.
+- **2026-12-29 (Phase 9 - Code complete, verifying CI):** Upgraded `HisabScreen` (`ui/hisab/SettingsTogglesScreen.kt`) with `Aaj`/`7 Din`/`30 Din`/`Custom` Bento reports (PIN-gated in Helper Mode) + WhatsApp summary sharing, added `ClinicProfileDialog.kt`, `RecycleBinSheet.kt`, restore helpers in `MaintenanceRepository.kt`, sample cleanup shortcut, and conditional offline crash report share row. Next: verify green CI, then start **Phase 10**.
+- **2026-12-29 (Phase 8 - Verified green CI):** Added `PinSecurity.kt`, `PinPromptDialog.kt`, `AccountRepository.kt`, `ExpenseScreen.kt`, `WholesalerScreen.kt`, `SettingsTogglesScreen.kt`, `PinSecurityTest.kt`, and Helper Mode locks. Run `52545373119` green on first try (3m51s).
 - **2026-12-29 (Phase 7 - Verified green CI):** Added `core/media/PhotoCompressor.kt`, `ui/aaj/AurOptionsDrawer.kt`, `ReturnExchangeSheet.kt`, and `VisitRepository.recordMedicineReturn()`. Run `52543766766` green on first try (3m30s).
 - **2026-12-29 (Phase 6 - Verified green CI):** Added `InventoryRepository.kt`, `ui/dawa/{DawaViewModel,DawaScreen,DawaDialogs}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52542259988` green (4m15s after `AuditLogEntity` named-args fix).
 - **2026-12-29 (Phase 5 - Verified green CI):** Added `PatientRepository.kt`, `ui/patients/{PatientsViewModel,PatientsScreen,JamaKareinDialog,EditPatientDialog}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52540298588` green on first try (4m04s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).

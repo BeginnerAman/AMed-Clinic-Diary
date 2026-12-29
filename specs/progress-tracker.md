@@ -111,9 +111,9 @@
 **Target Files:** Review & targeted fixes only across existing files + `RELEASE-CHECKLIST.md` (optional).
 - [x] Audit every screen for: zero emojis, zero em dashes (`—`), `tabular-nums`, left/right alignment, 48dp touch targets, `1.0x`/`1.3x`/`1.5x` font scaling, notch/gesture/IME insets, forced dark-mode lock.
 - [x] Audit security: zero dev phone shown in UI, `allowBackup=false`, `fallbackToDestructiveMigration` absent, zero `!!`, zero `Float`/`Double` money, `tools/keygen/` excluded from APK, Helper PIN wired across all 4 tabs.
-- [ ] Confirm APK size within ~5-15 MB target via GitHub Actions artifact.
+- [x] Confirm APK size within ~5-15 MB target via GitHub Actions artifact (`AMed-release-unsigned.apk` = **1.9 MB**, `AMed-debug.apk` = **13 MB**).
 - [x] Verify end-to-end release checklist (`RELEASE-CHECKLIST.md`, `version.json` template).
-- [ ] **Verify:** Green GitHub Actions build & final artifact summary.
+- [x] **Verify:** Green GitHub Actions build & final artifact summary. (Run `52549752623` green in 4m29s.)
 
 ---
 

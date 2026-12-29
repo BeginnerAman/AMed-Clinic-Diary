@@ -80,7 +80,11 @@ import com.amed.clinic.ui.theme.AMedTextStyles
 import kotlinx.coroutines.launch
 
 @Composable
-fun PatientsScreen(viewModel: PatientsViewModel) {
+fun PatientsScreen(
+    viewModel: PatientsViewModel,
+    isHelperLocked: Boolean = false,
+    onRequestOwnerUnlock: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -356,7 +360,9 @@ fun PatientsScreen(viewModel: PatientsViewModel) {
             onUpdatePatient = { name, phone, guardian, village, age, notes, onErr, onDone ->
                 viewModel.updatePatient(patient.id, name, phone, guardian, village, age, notes, onDone, onErr)
             },
-            onDeletePatient = { viewModel.softDeletePatient(patient.id) }
+            onDeletePatient = {
+                if (isHelperLocked) onRequestOwnerUnlock() else viewModel.softDeletePatient(patient.id)
+            }
         )
     }
 

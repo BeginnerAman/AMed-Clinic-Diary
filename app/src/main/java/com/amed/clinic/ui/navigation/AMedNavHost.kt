@@ -129,7 +129,11 @@ fun AMedRootApp(container: AppContainer) {
                         licenseManager = container.licenseManager
                     )
                 )
-                PatientsScreen(viewModel = patientsViewModel)
+                PatientsScreen(
+                    viewModel = patientsViewModel,
+                    isHelperLocked = isHelperLocked,
+                    onRequestOwnerUnlock = { showOwnerPinPrompt = true }
+                )
             }
             composable(AMedTab.DAWA.route) {
                 val dawaViewModel: DawaViewModel = viewModel(
@@ -139,7 +143,11 @@ fun AMedRootApp(container: AppContainer) {
                         licenseManager = container.licenseManager
                     )
                 )
-                DawaScreen(viewModel = dawaViewModel)
+                DawaScreen(
+                    viewModel = dawaViewModel,
+                    isHelperLocked = isHelperLocked,
+                    onRequestOwnerUnlock = { showOwnerPinPrompt = true }
+                )
             }
             composable(AMedTab.HISAB.route) {
                 HisabScreen(container = container)

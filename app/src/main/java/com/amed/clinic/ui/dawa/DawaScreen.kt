@@ -74,7 +74,11 @@ import com.amed.clinic.ui.theme.AMedTextStyles
 import kotlinx.coroutines.launch
 
 @Composable
-fun DawaScreen(viewModel: DawaViewModel) {
+fun DawaScreen(
+    viewModel: DawaViewModel,
+    isHelperLocked: Boolean = false,
+    onRequestOwnerUnlock: () -> Unit = {}
+) {
     val scope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedMedId by viewModel.selectedMedicineId.collectAsStateWithLifecycle()
@@ -304,7 +308,9 @@ fun DawaScreen(viewModel: DawaViewModel) {
                                         Text(text = kit.name, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
                                         Text(text = "Tap karke dawa edit karein", style = AMedTextStyles.Caption)
                                     }
-                                    IconButton(onClick = { viewModel.deleteComboKit(kit.id) }) {
+                                    IconButton(onClick = {
+                                        if (isHelperLocked) onRequestOwnerUnlock() else viewModel.deleteComboKit(kit.id)
+                                    }) {
                                         Icon(painter = painterResource(id = R.drawable.ic_lucide_trash_2), contentDescription = "Delete", tint = AMedColors.AlertRed, modifier = Modifier.size(18.dp))
                                     }
                                 }
@@ -323,14 +329,18 @@ fun DawaScreen(viewModel: DawaViewModel) {
                         }
                     } else {
                         items(items = state.quickServices, key = { it.id }) { svc ->
-                            BentoCard(modifier = Modifier.fillMaxWidth(), onClick = { showServiceDialog = true to svc }) {
+                            BentoCard(modifier = Modifier.fillMaxWidth(), onClick = {
+                                if (isHelperLocked) onRequestOwnerUnlock() else showServiceDialog = true to svc
+                            }) {
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(text = svc.name, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
                                         Text(text = "Stock par koi asar nahi", style = AMedTextStyles.Caption)
                                     }
                                     AmountText(text = CurrencyFormatter.formatPaise(svc.defaultAmountPaise))
-                                    IconButton(onClick = { viewModel.deleteQuickService(svc.id) }) {
+                                    IconButton(onClick = {
+                                        if (isHelperLocked) onRequestOwnerUnlock() else viewModel.deleteQuickService(svc.id)
+                                    }) {
                                         Icon(painter = painterResource(id = R.drawable.ic_lucide_trash_2), contentDescription = "Delete", tint = AMedColors.AlertRed, modifier = Modifier.size(18.dp))
                                     }
                                 }
@@ -351,8 +361,12 @@ fun DawaScreen(viewModel: DawaViewModel) {
             showBatches = state.batchExpiryVisible || med.hasExpiredStock,
             onDismiss = { viewModel.closeMedicineDetail() },
             onAddStock = { showInwardFor = med },
-            onEdit = { showMedicineForm = true to med },
-            onDelete = { viewModel.softDeleteMedicine(med.id) }
+            onEdit = {
+                if (isHelperLocked) onRequestOwnerUnlock() else showMedicineForm = true to med
+            },
+            onDelete = {
+                if (isHelperLocked) onRequestOwnerUnlock() else viewModel.softDeleteMedicine(med.id)
+            }
         )
     }
 

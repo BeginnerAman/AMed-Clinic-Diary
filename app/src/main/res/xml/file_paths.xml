@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="updates" path="updates/" />
+    <cache-path name="shared_exports" path="exports/" />
+    <cache-path name="camera_tmp" path="camera/" />
+    <files-path name="internal_backups" path="backups/" />
+    <files-path name="photos" path="photos/" />
+    <files-path name="crash_logs" path="crash_logs/" />
+</paths>

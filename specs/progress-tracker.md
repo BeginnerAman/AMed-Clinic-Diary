@@ -1,0 +1,122 @@
+# AMed - Execution Plan & Progress Tracker
+
+> **Workflow Rule:** Work strictly ONE phase at a time. Never run local Gradle/Android SDK builds (GitHub Actions only). Update this file at the end of every phase.
+
+---
+
+## Phase 1 - Project Skeleton, GitHub Actions CI/CD, Theme & Navigation Shell
+**Goal:** Valid Android Gradle project (Kotlin, Compose Material 3, Room, DataStore, WorkManager, R8), theme system, 4-tab shell, and cloud build pipeline.
+**Target Files:** `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle/wrapper/*`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/**` (Lucide vectors, static fonts, `file_paths.xml`, light theme with `forceDarkAllowed=false`), `.github/workflows/android-build.yml`, `AMedApp.kt`, `MainActivity.kt`, `ui/theme/*`, `ui/navigation/*`, `ui/components/*` (base Bento card, buttons, info popup, banners).
+- [x] Gradle project & `libs.versions.toml` configured (`com.amed.clinic`, `minSdk 26`, `compileSdk`/`targetSdk 36`, AGP `8.10.1`, Kotlin `2.1.20`, KSP `2.1.20-1.0.32`, Compose BOM `2025.08.00`, Room `2.7.2`, R8 enabled, lean deps).
+- [x] `AndroidManifest.xml` configured (`allowBackup=false`, `forceDarkAllowed=false`, `<queries>` for WhatsApp/SMS/Share/APK installer, `FileProvider`, `REQUEST_INSTALL_PACKAGES`, `adjustResize`).
+- [x] GitHub Actions workflow `.github/workflows/android-build.yml` created (Temurin JDK 17, SDK API 36, Gradle `8.11.1` with `validate-wrappers: false` - no binary wrapper jar needed, unit tests, Secrets signing with unsigned fallback, artifact + tag release upload).
+- [x] Exact color tokens, typography (`tnum` + `FontFamily.SansSerif` for lean APK), adaptive teal launcher icon, and 40 Lucide outline vector icons added.
+- [x] 4-tab Bottom Navigation shell (`Aaj`, `Patients`, `Dawa`, `Hisab`) with light-mode lock, reusable flat Bento components, custom info popup dialog, and Edge-to-Edge safe insets.
+- [ ] **Verify:** Push to GitHub and confirm green CI build producing downloadable APK.
+
+## Phase 2 - Room Database, Immutable Ledgers, Pre-Seeded Data & Core Repositories
+**Goal:** Complete WAL Room schema, soft-delete + 30-day Recycle Bin fields, immutable ledgers, pre-seeded 50-60 Indian medicines + 2-3 sample entries, DataStore prefs, and core domain calculators + unit tests.
+**Target Files:** `data/local/db/AMedDatabase.kt`, `entities/*`, `dao/*`, `seed/SeedData.kt`, `data/local/prefs/AppPrefs.kt`, `domain/billing/StripUnitCalculator.kt`, `domain/billing/FifoAllocator.kt`, `domain/billing/SplitPaymentValidator.kt`, `core/search/FuzzySearchMatcher.kt`, `core/format/Formatters.kt`, `data/repository/*`, `app/src/test/**`.
+- [ ] All 15 Room entities + foreign keys + indexes created (`Long` paise money standard, phone NOT unique).
+- [ ] WAL mode enabled, `exportSchema = true`, no destructive migrations.
+- [ ] Immutable `stock_ledger`, `udhaar_ledger`, `wholesaler_ledger`, and `audit_log` DAOs (insert/query only).
+- [ ] Pre-seeded 50-60 common Indian clinic medicines + default quick services (`Fees`, `Injection`, `Dressing`, `Drip`) + default combo kits (`Bukhar Kit`, `Khansi Kit`) + 2-3 `is_sample=true` entries.
+- [ ] DataStore prefs wrapper for clinic profile, Layer 3 toggles (all default `false`), PIN hash/salt, license/backup/update meta.
+- [ ] Pure Kotlin domain calculators + fuzzy matcher + JVM unit tests.
+- [ ] **Verify:** Green GitHub Actions unit tests & APK compile.
+
+## Phase 3 - Offline Licensing, Anti-Date-Tampering & Crash Logger
+**Goal:** Hardware-locked Device ID, 15-day trial (configurable) with read-only fallback, HMAC-SHA256 key verification, non-bricking clock rollback guard, WhatsApp activation intent (hidden dev phone), and local crash logger.
+**Target Files:** `domain/licensing/*`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt`, `ui/gate/LicenseGateScreens.kt`, `ui/gate/CrashRecoveryScreen.kt`, `app/src/test/**/LicensingTest.kt`.
+- [ ] Device ID generator (`AMD-XXXX-XX`) derived from `ANDROID_ID`.
+- [ ] Trial tracker + Read-Only Fallback helper (`canWriteData()` gate checked cleanly by repositories/UI).
+- [ ] HMAC-SHA256 key verifier (`1M`, `6M`, `1Y`, `LT`) bound strictly to Device ID using `BuildConfig` secret.
+- [ ] Anti-date-tamper check (`last_seen_timestamp_ms`, 2h tolerance) + offline reset code verifier.
+- [ ] WhatsApp activation intent using hidden `BuildConfig.SUPPORT_WA_NUMBER` (zero visible display anywhere in UI) + SMS/Share fallback.
+- [ ] `LocalCrashLogger` saving compact crash file + recovery screen with 1-tap WhatsApp share.
+- [ ] Unit tests for licensing & clock rollback.
+- [ ] **Verify:** Green GitHub Actions build & tests.
+
+## Phase 4 - `Aaj` Dashboard, Fast 3-Tap Billing Flow, Auto-Draft & Undo
+**Goal:** Complete primary daily loop: home Bento dashboard, sub-10s `Naya Patient / Bill` entry, quick services/kits/presets, 1-second double-tap save lock, auto-draft recovery, and 5-10s Undo snackbar.
+**Target Files:** `ui/aaj/*`, `data/repository/VisitRepository.kt`.
+- [ ] `Aaj` Bento grid (`Aaj ki Kamai`, `Cash/UPI`, `Aaj ka Udhaar`, `Aaj ke Patient`), quick action chips, today's visit list, thumb-friendly `+ Naya Patient / Bill` CTA.
+- [ ] Inline fast patient selector/creator (name, optional phone, guardian, village, age).
+- [ ] Quick kits, non-medicine services, medicine fuzzy picker with mic keyboard compatibility & non-blocking red zero/expired warnings.
+- [ ] Quick amount presets (`₹50`, `₹100`, `₹150`, `₹200`) + payment modes (`Cash`, `UPI`, `Udhaar`, `Muft`).
+- [ ] `@Transaction` save with silent FIFO deduction, ledger inserts, 1s double-tap lock, 5-10s Undo snackbar, and `draft_entries` auto-save/restore on interruption.
+- [ ] **Verify:** Green GitHub Actions build.
+
+## Phase 5 - `Patients` Directory, Fuzzy Search, History, Repeat & `+ Jama Karein`
+**Goal:** Fast paginated patient directory, duplicate-name disambiguation, patient detail with `"Pichli Baar Wali Dawa"`, and separate partial udhaar repayment passbook flow.
+**Target Files:** `ui/patients/*`, `data/repository/PatientRepository.kt`.
+- [ ] Paginated `Patients` list with sticky fuzzy search & filter chips (`Sab`, `Udhaar Wale`, `Aaj Wale`).
+- [ ] Patient Detail screen (profile summary, total due, visit history, immutable Udhaar passbook tab).
+- [ ] 1-tap `"Pichli Baar Wali Dawa"` pre-filling a new draft bill.
+- [ ] Separate `+ Jama Karein` modal appending `REPAYMENT` entry to `udhaar_ledger` (never editing past bills) with Undo & WhatsApp receipt share.
+- [ ] Edit & soft-delete patient (with PIN check when Helper Mode ON).
+- [ ] **Verify:** Green GitHub Actions build.
+
+## Phase 6 - `Dawa` Stock, Strip-to-Unit Math, Combo Kits & Quick Services
+**Goal:** Complete inventory management with strip+loose display, stock inward batches, silent FIFO warnings, customizable Combo Kits & Quick Services.
+**Target Files:** `ui/dawa/*`, `data/repository/InventoryRepository.kt`.
+- [ ] `Dawa` screen with sub-tabs (`Stock`, `Combo Kits`, `Services`) & filters (`Sab`, `Kam Stock`, `Expire / Jald`).
+- [ ] Medicine add/edit sheet (`1 patta = N goli`, sell/buy strip rates, low-stock threshold, unit type).
+- [ ] `+ Stock Jodna` sheet adding batches with `stock_ledger` `PURCHASE` entry (optional expiry/wholesaler/photo when enabled).
+- [ ] Stock passbook view per medicine.
+- [ ] CRUD for customizable Combo Kits & Quick Services (non-stock items).
+- [ ] **Verify:** Green GitHub Actions build.
+
+## Phase 7 - Layer 2 Expandable `"Aur Options"` Drawer
+**Goal:** Keep default UI clean while giving power features inside a collapsible drawer.
+**Target Files:** `ui/aaj/AurOptionsDrawer.kt`, `core/media/PhotoCompressor.kt`, `data/repository/VisitRepository.kt` (return/exchange), `ui/patients/ReturnExchangeSheet.kt`.
+- [ ] Split payment inputs (`Cash` + `UPI` + `Udhaar` + `Chhoot/Discount`) with live validation.
+- [ ] Back-dated entry date picker preserving historical `visit_date`.
+- [ ] Medicine return/exchange flow (returns qty to batch/stock ledger, adjusts cash/udhaar ledger, validates max return qty).
+- [ ] Bill/wholesaler photo attachment (Photo Picker / Camera intent -> resized & JPEG compressed ~150-300 KB -> saved in `filesDir/photos/`).
+- [ ] **Verify:** Green GitHub Actions build.
+
+## Phase 8 - Layer 3 Settings Toggles (Default OFF)
+**Goal:** Optional clinic modes gated cleanly behind default-OFF Settings toggles.
+**Target Files:** `core/security/PinSecurity.kt`, `ui/hisab/SettingsScreen.kt`, `ui/hisab/WholesalerScreen.kt`, `ui/hisab/ExpenseScreen.kt`, `ui/components/PinPromptDialog.kt`.
+- [ ] **Compounder / Helper Mode** with salted PBKDF2 Owner PIN (locks totals, rate edits, settings, deletes; allows patient/visit/medicine entry).
+- [ ] **Wholesaler / Agency Udhaar** tracker (directory, purchase due, payment passbook, optional bill photo).
+- [ ] **Daily Clinic Expense Log** (`- Kharcha Likhein` for tea, spirit, electricity, advance + categories).
+- [ ] **Manual Batch / Expiry Visibility** toggle (reveals batch rows in `Dawa`; background FIFO & expired warnings always stay active).
+- [ ] **Verify:** Green GitHub Actions build.
+
+## Phase 9 - `Hisab` Reports, WhatsApp/SMS Sharing, Recycle Bin & Sample Cleanup
+**Goal:** Period accounts summary, polished Parchi/Bill sharing with `AMed - Clinic Diary` branding, 30-day Recycle Bin, and safe sample data wipe.
+**Target Files:** `ui/hisab/HisabDashboardScreen.kt`, `ui/hisab/RecycleBinScreen.kt`, `ui/hisab/ClinicProfileScreen.kt`, `core/share/ParchiFormatter.kt`.
+- [ ] `Hisab` period switcher (`Aaj`, `7 Din`, `Mahina`, `Custom`) + Bento totals (PIN-gated in Helper Mode).
+- [ ] Clinic Profile editor (Clinic name, Doctor name, Phone, Address used in Parchi headers).
+- [ ] 1-tap WhatsApp Parchi, Bill, Udhaar Reminder & Repayment Receipt sharing with SMS / generic share fallback.
+- [ ] 30-day Recycle Bin (list soft-deleted patients/medicines/visits/expenses, restore or auto-purge >30 days).
+- [ ] 1-tap `"Sample hatayein aur apna clinic shuru karein"` button deleting ONLY `is_sample = true` rows inside `@Transaction`.
+- [ ] **Verify:** Green GitHub Actions build.
+
+## Phase 10 - 3-Layer Backup/Restore, GitHub In-App Updater & HTML KeyGen Tool
+**Goal:** Bulletproof offline backup/restore, zero-uninstall APK self-updater, and standalone developer KeyGen HTML tool.
+**Target Files:** `data/backup/*`, `core/security/BackupCrypto.kt`, `data/update/*`, `ui/hisab/BackupScreen.kt`, `ui/hisab/UpdateDialog.kt`, `tools/keygen/amed-keygen.html`.
+- [ ] Layer 1: Rolling 7-day internal backup (`PRAGMA wal_checkpoint(TRUNCATE)`) triggered via WorkManager AND foreground open/close check (>20h throttle).
+- [ ] Layer 2: External SAF folder backup (`takePersistableUriPermission`) with revoked-permission warning & re-pick flow.
+- [ ] Layer 3: PIN-encrypted `.amedbak` (PBKDF2 + AES-256-GCM) export (`Data only` & `Data + Photos`) shareable to WhatsApp/Drive + 3-day reminder banner.
+- [ ] Safe Restore: decrypt, `PRAGMA integrity_check`, preview counts/date, auto pre-restore safety snapshot, atomic replace + clean restart.
+- [ ] GitHub In-App Updater (`version.json` once/day check, SHA-256 verify, `REQUEST_INSTALL_PACKAGES` guidance, `FileProvider` install).
+- [ ] Standalone dev-only single-file HTML/JS Offline KeyGen Tool (`tools/keygen/amed-keygen.html`) supporting plan durations + offline date-reset codes.
+- [ ] **Verify:** Green GitHub Actions build & crypto unit tests.
+
+## Phase 11 - Polish, Accessibility/Insets Audit, R8 Verification & Release Checklist
+**Goal:** Final hardening for 2-3 GB RAM Android 8+ and Android 15/16 devices, APK size verification, and release readiness.
+**Target Files:** Review & targeted fixes only across existing files + `RELEASE-CHECKLIST.md` (optional).
+- [ ] Audit every screen for: zero emojis, zero em dashes (`—`), `tabular-nums`, left/right alignment, 48dp touch targets, `1.0x`/`1.3x`/`1.5x` font scaling, notch/gesture/IME insets, forced dark-mode lock.
+- [ ] Audit security: zero dev phone shown in UI, `allowBackup=false`, R8 keep rules clean, `tools/keygen/` excluded from APK.
+- [ ] Confirm APK size within ~5-15 MB target via GitHub Actions artifact.
+- [ ] Verify end-to-end release checklist (Keystore Secrets, first signed tag `v1.0.0`, sample `version.json` template).
+- [ ] **Verify:** Signed release APK built and downloadable from GitHub Releases.
+
+---
+
+## Session Handoff Log
+- **2026-12-29 (Phase 1 - Complete, awaiting CI verification):** Scaffolded full Android Gradle project (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `.gitignore`), cloud CI/CD pipeline (`.github/workflows/android-build.yml` using `gradle/actions/setup-gradle@v4` with Gradle `8.11.1` and `validate-wrappers: false` so zero local wrapper jar/JDK needed), `AndroidManifest.xml`, light-locked `themes.xml` (`values/` and `values-night/`), `file_paths.xml`, `backup_rules.xml`, `data_extraction_rules.xml`, `strings.xml`, adaptive launcher icon, 40 Lucide outline vector drawables, `AMedApp.kt`, `MainActivity.kt`, `ui/theme/{Color,Shape,Type,Theme}.kt`, `ui/components/AMedComponents.kt`, `ui/navigation/{AMedDestinations,AMedNavHost}.kt`, and `app/src/test/java/com/amed/clinic/SmokeTest.kt`. Note: using system `FontFamily.SansSerif` (`tnum` enabled) to keep APK ultra-lean; can swap to static Inter TTFs later if desired. No local Gradle/Android commands executed. Next: user pushes to GitHub to verify green Actions build (secrets optional for initial unsigned/debug build), or commands **Phase 2**.
+- **2026-12-29 (Specs Setup):** Created the 6 permanent specification files inside `specs/` (`project-overview.md`, `architecture.md`, `code-standards.md`, `ai-workflow-rules.md`, `ui-context.md`, `progress-tracker.md`). No application code, XML, or Gradle files created yet. Strict zero-local-build rule (GitHub Actions only) documented in `ai-workflow-rules.md` and `architecture.md`. Next step: await user command to start **Phase 1**.

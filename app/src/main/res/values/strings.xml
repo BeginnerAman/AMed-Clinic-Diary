@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AMed</string>
+    <string name="app_header_title">AMed - Clinic Diary</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="tab_aaj">Aaj</string>
+    <string name="tab_patients">Patients</string>
+    <string name="tab_dawa">Dawa</string>
+    <string name="tab_hisab">Hisab</string>
+
+    <!-- Common actions -->
+    <string name="action_new_patient_bill">Naya Patient / Bill</string>
+    <string name="action_jama_karein">Jama Karein</string>
+    <string name="action_kharcha_likhein">Kharcha Likhein</string>
+    <string name="action_ok">Theek Hai</string>
+    <string name="action_cancel">Radd Karein</string>
+    <string name="action_info">Jaankari</string>
+    <string name="action_search">Search</string>
+
+    <!-- Phase 1 shell labels -->
+    <string name="label_aaj_ki_kamai">Aaj ki Kamai</string>
+    <string name="label_cash_upi">Cash / UPI</string>
+    <string name="label_aaj_ka_udhaar">Aaj ka Udhaar</string>
+    <string name="label_aaj_ke_patient">Aaj ke Patient</string>
+    <string name="label_aaj_ke_visits">Aaj ke Visits</string>
+    <string name="empty_visits_title">Abhi koi visit nahi hai</string>
+    <string name="empty_visits_subtitle">Neeche button se pehla patient ya bill jodein.</string>
+    <string name="empty_patients_title">Patient list taiyaar ho rahi hai</string>
+    <string name="empty_patients_subtitle">Phase 2 me database aur Phase 5 me poori directory judegi.</string>
+    <string name="empty_dawa_title">Dawa stock taiyaar ho raha hai</string>
+    <string name="empty_dawa_subtitle">Phase 2 me 50+ dawa seed hongi aur Phase 6 me stock flow judega.</string>
+    <string name="empty_hisab_title">Hisab aur Settings taiyaar ho raha hai</string>
+    <string name="empty_hisab_subtitle">Backup, Helper PIN, License aur Reports aage ke phases me judenge.</string>
+</resources>

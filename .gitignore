@@ -1,0 +1,25 @@
+# Gradle / Build
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+local.properties
+
+# Keystores & Secrets (NEVER commit)
+*.jks
+*.keystore
+secrets.properties
+key.properties
+
+# Temporary generated files
+*.apk
+*.aab
+*.log

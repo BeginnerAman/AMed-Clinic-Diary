@@ -1,0 +1,392 @@
+package com.amed.clinic.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.amed.clinic.R
+import com.amed.clinic.ui.theme.AMedCardShape
+import com.amed.clinic.ui.theme.AMedColors
+import com.amed.clinic.ui.theme.AMedControlShape
+import com.amed.clinic.ui.theme.AMedSpacing
+import com.amed.clinic.ui.theme.AMedTextStyles
+
+@Composable
+fun BentoCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = AMedColors.SurfaceCard,
+    borderColor: Color = AMedColors.Border,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(AMedSpacing.CardPadding),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val baseModifier = modifier
+        .clip(AMedCardShape)
+        .background(containerColor)
+        .border(AMedSpacing.CardBorderWidth, borderColor, AMedCardShape)
+        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        .padding(contentPadding)
+
+    Column(modifier = baseModifier, content = content)
+}
+
+@Composable
+fun PrimaryFlatButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @DrawableRes iconRes: Int? = null
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = AMedControlShape,
+        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = AMedColors.PrimaryTeal,
+            contentColor = Color.White,
+            disabledContainerColor = AMedColors.DividerStrong,
+            disabledContentColor = AMedColors.TextMuted
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier
+            .heightIn(min = AMedSpacing.PrimaryButtonHeight)
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            style = AMedTextStyles.CardTitle.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Unspecified
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun OutlinedFlatButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    borderColor: Color = AMedColors.Border,
+    contentColor: Color = AMedColors.TextPrimary,
+    @DrawableRes iconRes: Int? = null
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = AMedControlShape,
+        border = BorderStroke(AMedSpacing.CardBorderWidth, borderColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = AMedColors.SurfaceCard,
+            contentColor = contentColor,
+            disabledContentColor = AMedColors.TextMuted
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        modifier = modifier.heightIn(min = AMedSpacing.MinTouchTarget)
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(
+            text = text,
+            style = AMedTextStyles.Label.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Unspecified
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun AmountText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = AMedColors.TextPrimary,
+    style: TextStyle = AMedTextStyles.NumericAmount
+) {
+    Text(
+        text = text,
+        color = color,
+        style = style.copy(fontFeatureSettings = "tnum"),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.End,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailingText: String? = null,
+    onTrailingClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = AMedTextStyles.SectionTitle,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (trailingText != null && onTrailingClick != null) {
+            Text(
+                text = trailingText,
+                style = AMedTextStyles.Label.copy(
+                    color = AMedColors.PrimaryTealDark,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                modifier = Modifier
+                    .clip(AMedControlShape)
+                    .clickable(onClick = onTrailingClick)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+enum class BannerTone { INFO, SUCCESS, WARNING, ERROR }
+
+@Composable
+fun StatusBanner(
+    message: String,
+    tone: BannerTone,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onActionClick: (() -> Unit)? = null
+) {
+    val bg: Color
+    val border: Color
+    val fg: Color
+    val iconRes: Int
+    when (tone) {
+        BannerTone.INFO -> {
+            bg = AMedColors.PrimaryTealSoft
+            border = AMedColors.PrimaryTeal.copy(alpha = 0.25f)
+            fg = AMedColors.PrimaryTealDark
+            iconRes = R.drawable.ic_lucide_info
+        }
+        BannerTone.SUCCESS -> {
+            bg = AMedColors.PaidGreenSoft
+            border = AMedColors.PaidGreen.copy(alpha = 0.25f)
+            fg = AMedColors.PaidGreen
+            iconRes = R.drawable.ic_lucide_check_circle_2
+        }
+        BannerTone.WARNING -> {
+            bg = AMedColors.WarningAmberSoft
+            border = AMedColors.WarningAmber.copy(alpha = 0.30f)
+            fg = AMedColors.WarningAmber
+            iconRes = R.drawable.ic_lucide_alert_triangle
+        }
+        BannerTone.ERROR -> {
+            bg = AMedColors.AlertRedSoft
+            border = AMedColors.AlertRed.copy(alpha = 0.30f)
+            fg = AMedColors.AlertRed
+            iconRes = R.drawable.ic_lucide_alert_circle
+        }
+    }
+
+    Surface(
+        shape = AMedCardShape,
+        color = bg,
+        border = BorderStroke(1.dp, border),
+        shadowElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = message,
+                style = AMedTextStyles.Label.copy(color = AMedColors.TextPrimary),
+                modifier = Modifier.weight(1f)
+            )
+            if (actionLabel != null && onActionClick != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = actionLabel,
+                    style = AMedTextStyles.Label.copy(
+                        color = fg,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    modifier = Modifier
+                        .clip(AMedControlShape)
+                        .clickable(onClick = onActionClick)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Custom flat info popup dialog replacing default Android tooltips.
+ */
+@Composable
+fun InfoPopupButton(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    tint: Color = AMedColors.TextMuted
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    IconButton(
+        onClick = { showDialog = true },
+        modifier = modifier.size(AMedSpacing.MinTouchTarget)
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.ic_lucide_info),
+            contentDescription = stringResource(R.string.action_info),
+            tint = tint,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            containerColor = AMedColors.SurfaceCard,
+            shape = AMedCardShape,
+            title = {
+                Text(
+                    text = title,
+                    style = AMedTextStyles.SectionTitle
+                )
+            },
+            text = {
+                Text(
+                    text = message,
+                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text(
+                        text = stringResource(R.string.action_ok),
+                        style = AMedTextStyles.Label.copy(
+                            color = AMedColors.PrimaryTealDark,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun EmptyStateCard(
+    @DrawableRes iconRes: Int,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    BentoCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(20.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(AMedCardShape)
+                    .background(AMedColors.PrimaryTealSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = AMedColors.PrimaryTeal,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = title,
+                style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}

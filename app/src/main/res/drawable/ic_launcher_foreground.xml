@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp flat white medical cross inside safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,30 C46.3,30 45,31.3 45,33 L45,45 L33,45 C31.3,45 30,46.3 30,48 L30,60 C30,61.7 31.3,63 33,63 L45,63 L45,75 C45,76.7 46.3,78 48,78 L60,78 C61.7,78 63,76.7 63,75 L63,63 L75,63 C76.7,63 78,61.7 78,60 L78,48 C78,46.3 76.7,45 75,45 L63,45 L63,33 C63,31.3 61.7,30 60,30 Z" />
+    <!-- Subtle inner teal heart-dot accent -->
+    <path
+        android:fillColor="#0F766E"
+        android:pathData="M54,49.5 C56.5,49.5 58.5,51.5 58.5,54 C58.5,56.5 56.5,58.5 54,58.5 C51.5,58.5 49.5,56.5 49.5,54 C49.5,51.5 51.5,49.5 54,49.5 Z" />
+</vector>

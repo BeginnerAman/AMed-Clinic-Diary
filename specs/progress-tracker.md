@@ -12,17 +12,17 @@
 - [x] GitHub Actions workflow `.github/workflows/android-build.yml` created (Temurin JDK 17, SDK API 36, Gradle `8.11.1` with `validate-wrappers: false` - no binary wrapper jar needed, unit tests, Secrets signing with unsigned fallback, artifact + tag release upload).
 - [x] Exact color tokens, typography (`tnum` + `FontFamily.SansSerif` for lean APK), adaptive teal launcher icon, and 40 Lucide outline vector icons added.
 - [x] 4-tab Bottom Navigation shell (`Aaj`, `Patients`, `Dawa`, `Hisab`) with light-mode lock, reusable flat Bento components, custom info popup dialog, and Edge-to-Edge safe insets.
-- [ ] **Verify:** Push to GitHub and confirm green CI build producing downloadable APK.
+- [x] **Verify:** Push to GitHub and confirm green CI build producing downloadable APK. (Run `52534666332` green on `BeginnerAman/AMed-Clinic-Diary` in 4m43s.)
 
 ## Phase 2 - Room Database, Immutable Ledgers, Pre-Seeded Data & Core Repositories
 **Goal:** Complete WAL Room schema, soft-delete + 30-day Recycle Bin fields, immutable ledgers, pre-seeded 50-60 Indian medicines + 2-3 sample entries, DataStore prefs, and core domain calculators + unit tests.
 **Target Files:** `data/local/db/AMedDatabase.kt`, `entities/*`, `dao/*`, `seed/SeedData.kt`, `data/local/prefs/AppPrefs.kt`, `domain/billing/StripUnitCalculator.kt`, `domain/billing/FifoAllocator.kt`, `domain/billing/SplitPaymentValidator.kt`, `core/search/FuzzySearchMatcher.kt`, `core/format/Formatters.kt`, `data/repository/*`, `app/src/test/**`.
-- [ ] All 15 Room entities + foreign keys + indexes created (`Long` paise money standard, phone NOT unique).
-- [ ] WAL mode enabled, `exportSchema = true`, no destructive migrations.
-- [ ] Immutable `stock_ledger`, `udhaar_ledger`, `wholesaler_ledger`, and `audit_log` DAOs (insert/query only).
-- [ ] Pre-seeded 50-60 common Indian clinic medicines + default quick services (`Fees`, `Injection`, `Dressing`, `Drip`) + default combo kits (`Bukhar Kit`, `Khansi Kit`) + 2-3 `is_sample=true` entries.
-- [ ] DataStore prefs wrapper for clinic profile, Layer 3 toggles (all default `false`), PIN hash/salt, license/backup/update meta.
-- [ ] Pure Kotlin domain calculators + fuzzy matcher + JVM unit tests.
+- [x] All 15 Room entities + foreign keys + indexes created (`Long` paise money standard, phone NOT unique).
+- [x] WAL mode enabled, `exportSchema = true`, `PRAGMA foreign_keys = ON`, no destructive migrations.
+- [x] Immutable `stock_ledger`, `udhaar_ledger`, `wholesaler_ledger`, and `audit_log` DAOs (insert/query only, plus isolated `purgeSampleEntriesOnly()`).
+- [x] Pre-seeded 62 common Indian clinic medicines + 4 default quick services (`Doctor Fees`, `Injection Lagana`, `Dressing`, `Drip / IV`) + 3 default combo kits (`Bukhar Kit`, `Khansi / Sardi Kit`, `Pet Dard / Acidity Kit`) + 3 `is_sample=true` entries (including duplicate-name & shared-phone examples).
+- [x] DataStore prefs wrapper (`AppPrefs.kt`) for clinic profile, Layer 3 toggles (all default `false`), PIN hash/salt, license/backup/update meta.
+- [x] Pure Kotlin domain calculators (`StripUnitCalculator`, `FifoAllocator`, `SplitPaymentValidator`), `CurrencyFormatter`, `FuzzySearchMatcher` + 5 JVM unit test suites.
 - [ ] **Verify:** Green GitHub Actions unit tests & APK compile.
 
 ## Phase 3 - Offline Licensing, Anti-Date-Tampering & Crash Logger
@@ -118,5 +118,6 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 1 - Complete, awaiting CI verification):** Scaffolded full Android Gradle project (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `.gitignore`), cloud CI/CD pipeline (`.github/workflows/android-build.yml` using `gradle/actions/setup-gradle@v4` with Gradle `8.11.1` and `validate-wrappers: false` so zero local wrapper jar/JDK needed), `AndroidManifest.xml`, light-locked `themes.xml` (`values/` and `values-night/`), `file_paths.xml`, `backup_rules.xml`, `data_extraction_rules.xml`, `strings.xml`, adaptive launcher icon, 40 Lucide outline vector drawables, `AMedApp.kt`, `MainActivity.kt`, `ui/theme/{Color,Shape,Type,Theme}.kt`, `ui/components/AMedComponents.kt`, `ui/navigation/{AMedDestinations,AMedNavHost}.kt`, and `app/src/test/java/com/amed/clinic/SmokeTest.kt`. Note: using system `FontFamily.SansSerif` (`tnum` enabled) to keep APK ultra-lean; can swap to static Inter TTFs later if desired. No local Gradle/Android commands executed. Next: user pushes to GitHub to verify green Actions build (secrets optional for initial unsigned/debug build), or commands **Phase 2**.
+- **2026-12-29 (Phase 2 - Code complete, verifying CI):** Added `domain/model/AppEnums.kt`, `core/format/Formatters.kt`, `core/search/FuzzySearchMatcher.kt`, `domain/billing/{StripUnitCalculator,FifoAllocator,SplitPaymentValidator}.kt`, all 15 Room entities (`data/local/db/entities/*`), all DAOs (`data/local/db/dao/*`), `AMedDatabase.kt` (WAL + FK ON + `exportSchema=true`), `SeedData.kt` (62 medicines, 4 services, 3 combo kits, 3 sample entries), `AppPrefs.kt` (DataStore), `MaintenanceRepository.kt`, `AppContainer.kt`, wired `AMedApp.kt` async idempotent seeding, and 5 JVM unit test classes. Note: KSP Room schema generation will run in CI. Next: verify green GitHub Actions run, then start **Phase 3**.
+- **2026-12-29 (Phase 1 - Verified green CI):** Scaffolded full Android Gradle project (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `libs.versions.toml`, `app/build.gradle.kts`, `proguard-rules.pro`, `.gitignore`), cloud CI/CD pipeline (`.github/workflows/android-build.yml`), `AndroidManifest.xml`, light-locked themes, XML paths/backup rules, launcher icon, 40 Lucide vectors, `AMedApp.kt`, `MainActivity.kt`, `ui/theme/*`, `ui/components/AMedComponents.kt`, `ui/navigation/*`, `SmokeTest.kt`. Public repo `BeginnerAman/AMed-Clinic-Diary` run `52534666332` passed (`AMed-release-unsigned.apk` 1.3 MB, `AMed-debug.apk` 12 MB).
 - **2026-12-29 (Specs Setup):** Created the 6 permanent specification files inside `specs/` (`project-overview.md`, `architecture.md`, `code-standards.md`, `ai-workflow-rules.md`, `ui-context.md`, `progress-tracker.md`). No application code, XML, or Gradle files created yet. Strict zero-local-build rule (GitHub Actions only) documented in `ai-workflow-rules.md` and `architecture.md`. Next step: await user command to start **Phase 1**.

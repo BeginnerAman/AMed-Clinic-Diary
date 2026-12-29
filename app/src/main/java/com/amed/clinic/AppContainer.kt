@@ -1,0 +1,19 @@
+package com.amed.clinic
+
+import android.content.Context
+import com.amed.clinic.data.local.db.AMedDatabase
+import com.amed.clinic.data.local.db.seed.DatabaseSeeder
+import com.amed.clinic.data.local.prefs.AppPrefs
+import com.amed.clinic.data.repository.MaintenanceRepository
+
+/**
+ * Lightweight manual dependency container (avoids Hilt/Dagger APK overhead).
+ */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    val prefs: AppPrefs by lazy { AppPrefs(appContext) }
+    val database: AMedDatabase by lazy { AMedDatabase.build(appContext) }
+    val seeder: DatabaseSeeder by lazy { DatabaseSeeder(database, prefs) }
+    val maintenanceRepository: MaintenanceRepository by lazy { MaintenanceRepository(database) }
+}

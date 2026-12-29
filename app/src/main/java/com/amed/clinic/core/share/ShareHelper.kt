@@ -36,9 +36,49 @@ object ShareHelper {
         }
     }
 
+    private fun launchSupportWhatsApp(
+        context: Context,
+        message: String,
+        chooserTitle: String
+    ) {
+        val rawSupport = BuildConfig.SUPPORT_WA_NUMBER.trim()
+        val waPkg = findInstalledWhatsApp(context)
+
+        val launched = when {
+            waPkg == null -> false
+            rawSupport.startsWith("http://") || rawSupport.startsWith("https://") -> {
+                val sep = if (rawSupport.contains("?")) "&" else "?"
+                val encoded = URLEncoder.encode(message, "UTF-8")
+                launchWhatsAppUrl(context, waPkg, "$rawSupport${sep}text=$encoded")
+                    || launchWhatsAppText(context, waPkg, message)
+            }
+            rawSupport.startsWith("@") || rawSupport.any { it.isLetter() } -> {
+                val handle = rawSupport.removePrefix("@").trim()
+                val encoded = URLEncoder.encode(message, "UTF-8")
+                val handleUrl = "https://wa.me/@$handle?text=$encoded"
+                launchWhatsAppUrl(context, waPkg, handleUrl)
+                    || launchWhatsAppText(context, waPkg, message)
+            }
+            rawSupport.isNotEmpty() -> {
+                val digits = normalizeIndianPhoneForWa(rawSupport)
+                if (digits.isNotEmpty()) {
+                    launchDirectWhatsApp(context, waPkg, digits, message)
+                        || launchWhatsAppText(context, waPkg, message)
+                } else {
+                    launchWhatsAppText(context, waPkg, message)
+                }
+            }
+            else -> launchWhatsAppText(context, waPkg, message)
+        }
+
+        if (!launched) {
+            shareGenericText(context, chooserTitle, message)
+        }
+    }
+
     /**
      * Opens pre-filled WhatsApp activation message containing Device ID.
-     * Developer phone is NEVER shown to the user.
+     * Developer phone/username is NEVER shown visibly to the user.
      */
     fun openLicenseActivationWhatsApp(
         context: Context,
@@ -47,34 +87,12 @@ object ShareHelper {
     ) {
         val clinicPart = if (clinicName.isNotBlank()) "\nClinic: $clinicName" else ""
         val message = "Namaste, mujhe AMed - Clinic Diary activate karwana hai.\nDevice ID: $deviceId$clinicPart"
-        val supportDigits = normalizeIndianPhoneForWa(BuildConfig.SUPPORT_WA_NUMBER)
-        val waPkg = findInstalledWhatsApp(context)
-
-        val launched = when {
-            waPkg != null && supportDigits.isNotEmpty() -> launchDirectWhatsApp(context, waPkg, supportDigits, message)
-            waPkg != null -> launchWhatsAppText(context, waPkg, message)
-            else -> false
-        }
-
-        if (!launched) {
-            shareGenericText(context, "AMed Activation Request", message)
-        }
+        launchSupportWhatsApp(context, message, "AMed Activation Request")
     }
 
     fun shareCrashReport(context: Context, report: String) {
         val trimmed = report.take(3500)
-        val supportDigits = normalizeIndianPhoneForWa(BuildConfig.SUPPORT_WA_NUMBER)
-        val waPkg = findInstalledWhatsApp(context)
-
-        val launched = when {
-            waPkg != null && supportDigits.isNotEmpty() -> launchDirectWhatsApp(context, waPkg, supportDigits, trimmed)
-            waPkg != null -> launchWhatsAppText(context, waPkg, trimmed)
-            else -> false
-        }
-
-        if (!launched) {
-            shareGenericText(context, "AMed Crash Report", trimmed)
-        }
+        launchSupportWhatsApp(context, trimmed, "AMed Crash Report")
     }
 
     /**
@@ -129,6 +147,19 @@ object ShareHelper {
             Toast.makeText(context, "Share karne ke liye koi app nahi mila.", Toast.LENGTH_SHORT).show()
         }
     }
+
+    private fun launchWhatsAppUrl(
+        context: Context,
+        waPackage: String,
+        url: String
+    ): Boolean = runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            setPackage(waPackage)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        context.startActivity(intent)
+        true
+    }.getOrDefault(false)
 
     private fun launchDirectWhatsApp(
         context: Context,

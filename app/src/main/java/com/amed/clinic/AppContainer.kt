@@ -5,6 +5,7 @@ import com.amed.clinic.data.local.db.AMedDatabase
 import com.amed.clinic.data.local.db.seed.DatabaseSeeder
 import com.amed.clinic.data.local.prefs.AppPrefs
 import com.amed.clinic.data.repository.MaintenanceRepository
+import com.amed.clinic.data.repository.PatientRepository
 import com.amed.clinic.data.repository.VisitRepository
 import com.amed.clinic.domain.licensing.LicenseManager
 
@@ -18,6 +19,7 @@ class AppContainer(context: Context) {
     val database: AMedDatabase by lazy { AMedDatabase.build(appContext) }
     val seeder: DatabaseSeeder by lazy { DatabaseSeeder(database, prefs) }
     val maintenanceRepository: MaintenanceRepository by lazy { MaintenanceRepository(database) }
+    val patientRepository: PatientRepository by lazy { PatientRepository(database) }
     val visitRepository: VisitRepository by lazy { VisitRepository(database) }
     val licenseManager: LicenseManager by lazy { LicenseManager(appContext, prefs) }
 }

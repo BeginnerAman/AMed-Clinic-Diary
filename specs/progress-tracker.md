@@ -45,16 +45,16 @@
 - [x] Quick kits, non-medicine services, medicine fuzzy picker with mic keyboard compatibility & non-blocking red zero/expired warnings.
 - [x] Quick amount presets (`₹50`, `₹100`, `₹150`, `₹200`) + payment modes (`Cash`, `UPI`, `Udhaar`, `Muft`).
 - [x] `@Transaction` save (`VisitRepository.kt`) with silent FIFO deduction, ledger inserts, 1s double-tap lock, 8s Undo snackbar, and `draft_entries` auto-save/restore on interruption.
-- [ ] **Verify:** Green GitHub Actions build.
+- [x] **Verify:** Green GitHub Actions build. (Run `52538848685` green on first try in 3m19s.)
 
 ## Phase 5 - `Patients` Directory, Fuzzy Search, History, Repeat & `+ Jama Karein`
 **Goal:** Fast paginated patient directory, duplicate-name disambiguation, patient detail with `"Pichli Baar Wali Dawa"`, and separate partial udhaar repayment passbook flow.
 **Target Files:** `ui/patients/*`, `data/repository/PatientRepository.kt`.
-- [ ] Paginated `Patients` list with sticky fuzzy search & filter chips (`Sab`, `Udhaar Wale`, `Aaj Wale`).
-- [ ] Patient Detail screen (profile summary, total due, visit history, immutable Udhaar passbook tab).
-- [ ] 1-tap `"Pichli Baar Wali Dawa"` pre-filling a new draft bill.
-- [ ] Separate `+ Jama Karein` modal appending `REPAYMENT` entry to `udhaar_ledger` (never editing past bills) with Undo & WhatsApp receipt share.
-- [ ] Edit & soft-delete patient (with PIN check when Helper Mode ON).
+- [x] Paginated `Patients` list with sticky fuzzy search (mic keyboard ready) & filter chips (`Sab`, `Udhaar Wale`, `Aaj Wale`).
+- [x] Patient Detail screen (profile summary, total due, visit history, immutable Udhaar passbook tab).
+- [x] 1-tap `"Pichli Baar Wali Dawa"` pre-filling a fresh bill draft directly in `BillEntrySheet`.
+- [x] Separate `+ Jama Karein` modal appending `REPAYMENT` entry to `udhaar_ledger` (never editing past bills) with Undo & WhatsApp/SMS receipt + Udhaar reminder share.
+- [x] Edit & soft-delete patient (30-day Recycle Bin fields; ready for Phase 8 Owner PIN hook).
 - [ ] **Verify:** Green GitHub Actions build.
 
 ## Phase 6 - `Dawa` Stock, Strip-to-Unit Math, Combo Kits & Quick Services
@@ -118,7 +118,8 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 4 - Code complete, verifying CI):** Added `data/repository/VisitRepository.kt` (ACID `@Transaction` save with silent FIFO stock deduction, immutable stock/udhaar/audit ledger appends, exact batch restore on Undo/soft-delete, draft persistence, Parchi text builder), `ui/aaj/{AajViewModel,AajScreen,BillEntrySheet}.kt`, wired into `AppContainer.kt`, `AMedNavHost.kt`, `MainActivity.kt`. Includes 1s double-tap lock, 8s Undo snackbar, auto-draft recovery with race-free save guard, 1-tap kit chips, non-blocking zero/expired warnings, sample data banner, and license banner. Next: verify green CI, then start **Phase 5**.
+- **2026-12-29 (Phase 5 - Code complete, verifying CI):** Added `data/repository/PatientRepository.kt`, `ui/patients/{PatientsViewModel,PatientsScreen,JamaKareinDialog,EditPatientDialog}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Features paginated fuzzy directory, duplicate-name disambiguation, full-screen Patient Detail with Visits & immutable Udhaar Passbook, 1-tap `"Pichli Baar Wali Dawa"`, separate `+ Jama Karein` partial repayment + Undo + WhatsApp/SMS receipt & reminder, edit & soft delete. Next: verify green CI, then start **Phase 6**.
+- **2026-12-29 (Phase 4 - Verified green CI):** Added `VisitRepository.kt`, `ui/aaj/{AajViewModel,AajScreen,BillEntrySheet}.kt`, wired into `AppContainer.kt`, `AMedNavHost.kt`, `MainActivity.kt`. Run `52538848685` green on first try (3m19s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 3 - Verified green CI):** Added `domain/licensing/*`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt`, `ui/gate/*`, `LicensingTest.kt`. Run `52537775552` green on first try (2m54s, `AMed-release-unsigned.apk` 1.6 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 2 - Verified green CI):** Added `AppEnums.kt`, `Formatters.kt`, `FuzzySearchMatcher.kt`, `StripUnitCalculator.kt`, `FifoAllocator.kt`, `SplitPaymentValidator.kt`, 15 Room entities, immutable ledger DAOs, `AMedDatabase.kt` (WAL), `SeedData.kt` (62 medicines, 4 services, 3 combo kits, 3 sample entries), `AppPrefs.kt`, `MaintenanceRepository.kt`, `AppContainer.kt`, and 5 JVM test suites. Run `52536636264` green (2m58s, `AMed-release-unsigned.apk` 1.4 MB, `AMed-debug.apk` 13 MB); CI caught & fixed `FuzzySearchMatcher` exceeded-distance branch.
 - **2026-12-29 (Phase 1 - Verified green CI):** Scaffolded full Android Gradle project (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `libs.versions.toml`, `app/build.gradle.kts`, `proguard-rules.pro`, `.gitignore`), cloud CI/CD pipeline (`.github/workflows/android-build.yml`), `AndroidManifest.xml`, light-locked themes, XML paths/backup rules, launcher icon, 40 Lucide vectors, `AMedApp.kt`, `MainActivity.kt`, `ui/theme/*`, `ui/components/AMedComponents.kt`, `ui/navigation/*`, `SmokeTest.kt`. Public repo `BeginnerAman/AMed-Clinic-Diary` run `52534666332` passed (`AMed-release-unsigned.apk` 1.3 MB, `AMed-debug.apk` 12 MB).

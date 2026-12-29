@@ -1,0 +1,771 @@
+package com.amed.clinic.ui.patients
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.amed.clinic.R
+import com.amed.clinic.core.format.CurrencyFormatter
+import com.amed.clinic.core.format.DateFormatters
+import com.amed.clinic.core.share.ShareHelper
+import com.amed.clinic.data.local.db.dao.PatientWithBalance
+import com.amed.clinic.data.local.db.entities.UdhaarLedgerEntity
+import com.amed.clinic.data.local.db.entities.VisitEntity
+import com.amed.clinic.data.repository.VisitDraftPayload
+import com.amed.clinic.domain.model.UdhaarEntryTypes
+import com.amed.clinic.ui.aaj.BillEntrySheet
+import com.amed.clinic.ui.aaj.QuickChip
+import com.amed.clinic.ui.components.AmountText
+import com.amed.clinic.ui.components.BannerTone
+import com.amed.clinic.ui.components.BentoCard
+import com.amed.clinic.ui.components.EmptyStateCard
+import com.amed.clinic.ui.components.OutlinedFlatButton
+import com.amed.clinic.ui.components.PrimaryFlatButton
+import com.amed.clinic.ui.components.StatusBanner
+import com.amed.clinic.ui.theme.AMedCardShape
+import com.amed.clinic.ui.theme.AMedChipShape
+import com.amed.clinic.ui.theme.AMedColors
+import com.amed.clinic.ui.theme.AMedControlShape
+import com.amed.clinic.ui.theme.AMedSpacing
+import com.amed.clinic.ui.theme.AMedTextStyles
+import kotlinx.coroutines.launch
+
+@Composable
+fun PatientsScreen(viewModel: PatientsViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedPatientId by viewModel.selectedPatientId.collectAsStateWithLifecycle()
+    val detailVisits by viewModel.detailVisits.collectAsStateWithLifecycle()
+    val detailPassbook by viewModel.detailPassbook.collectAsStateWithLifecycle()
+    val detailBalancePaise by viewModel.detailBalancePaise.collectAsStateWithLifecycle()
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+    val undoBanner by viewModel.undoBanner.collectAsStateWithLifecycle()
+    val errorBanner by viewModel.errorBanner.collectAsStateWithLifecycle()
+
+    var activeBillDraft by remember { mutableStateOf<VisitDraftPayload?>(null) }
+
+    val selectedPatient = remember(selectedPatientId, state.allPatients) {
+        selectedPatientId?.let { id -> state.allPatients.firstOrNull { it.id == id } }
+    }
+
+    val visiblePatients = remember(state.filteredPatients, state.visibleCount) {
+        state.filteredPatients.take(state.visibleCount)
+    }
+    val hasMore = state.filteredPatients.size > state.visibleCount
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Sticky Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AMedSpacing.ScreenHorizontal, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Patients",
+                    style = AMedTextStyles.ScreenTitle,
+                    modifier = Modifier.weight(1f)
+                )
+                if (state.totalOutstandingPaise > 0L) {
+                    Surface(
+                        shape = AMedChipShape,
+                        color = AMedColors.AlertRedSoft,
+                        border = BorderStroke(1.dp, AMedColors.AlertRed.copy(alpha = 0.3f)),
+                        shadowElevation = 0.dp
+                    ) {
+                        Text(
+                            text = "Kul Udhaar ${CurrencyFormatter.formatPaise(state.totalOutstandingPaise)}",
+                            style = AMedTextStyles.Caption.copy(
+                                color = AMedColors.AlertRed,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            // Sticky Fuzzy Search + Filters
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AMedSpacing.ScreenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = { viewModel.onQueryChange(it) },
+                    placeholder = { Text("Naam, phone, pita, ya gaon khojein") },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_lucide_search),
+                            contentDescription = null,
+                            tint = AMedColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        if (state.query.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.onQueryChange("") }) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_lucide_x),
+                                    contentDescription = "Clear",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        } else {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_lucide_mic),
+                                contentDescription = null,
+                                tint = AMedColors.TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    shape = AMedControlShape,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = AMedColors.SurfaceCard,
+                        unfocusedContainerColor = AMedColors.SurfaceCard,
+                        focusedBorderColor = AMedColors.PrimaryTeal,
+                        unfocusedBorderColor = AMedColors.Border
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PatientFilter.entries.forEach { f ->
+                        QuickChip(
+                            label = f.label,
+                            selected = state.filter == f,
+                            selectedBg = if (f == PatientFilter.UDHAAR) AMedColors.AlertRedSoft else AMedColors.PrimaryTealSoft,
+                            selectedFg = if (f == PatientFilter.UDHAAR) AMedColors.AlertRed else AMedColors.PrimaryTealDark,
+                            onClick = { viewModel.onFilterChange(f) }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = AMedSpacing.ScreenHorizontal, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (errorBanner != null) {
+                    item(key = "err_banner") {
+                        StatusBanner(
+                            message = errorBanner.orEmpty(),
+                            tone = BannerTone.ERROR,
+                            actionLabel = "OK",
+                            onActionClick = { viewModel.dismissError() }
+                        )
+                    }
+                }
+
+                if (visiblePatients.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyStateCard(
+                            iconRes = R.drawable.ic_lucide_users,
+                            title = if (state.query.isNotBlank()) "Koi patient nahi mila" else "Abhi koi patient nahi hai",
+                            subtitle = if (state.query.isNotBlank()) {
+                                "Doosri spelling, gaon, ya mobile number se khojein."
+                            } else {
+                                "Aaj tab se pehla patient aur bill save karein."
+                            }
+                        )
+                    }
+                } else {
+                    items(items = visiblePatients, key = { it.id }) { p ->
+                        PatientDirectoryCard(
+                            patient = p,
+                            onClick = { viewModel.openPatientDetail(p.id) }
+                        )
+                    }
+                    if (hasMore) {
+                        item(key = "load_more") {
+                            OutlinedFlatButton(
+                                text = "Aur Patients Dekhein (${state.filteredPatients.size - state.visibleCount} baaki)",
+                                onClick = { viewModel.loadMore() },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                item(key = "pad") { Spacer(modifier = Modifier.height(56.dp)) }
+            }
+        }
+
+        // Undo snackbar
+        undoBanner?.let { undo ->
+            Surface(
+                shape = AMedCardShape,
+                color = AMedColors.TextPrimary,
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = AMedSpacing.ScreenHorizontal, vertical = 10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = undo.message,
+                        style = AMedTextStyles.Label.copy(color = Color.White),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Undo",
+                        style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealSoft, fontWeight = FontWeight.Bold),
+                        modifier = Modifier
+                            .clip(AMedControlShape)
+                            .clickable {
+                                viewModel.dismissUndo()
+                                undo.undoAction()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    // Patient Detail Full-Screen Modal
+    selectedPatient?.let { patient ->
+        PatientDetailSheet(
+            patient = patient,
+            liveBalancePaise = detailBalancePaise,
+            visits = detailVisits,
+            passbook = detailPassbook,
+            isSaving = isSaving,
+            onDismiss = { viewModel.closePatientDetail() },
+            onNewVisit = {
+                activeBillDraft = VisitDraftPayload(
+                    selectedPatientId = patient.id,
+                    patientName = patient.name,
+                    patientPhone = patient.phone.orEmpty(),
+                    guardianName = patient.guardianName.orEmpty(),
+                    villageArea = patient.villageArea.orEmpty(),
+                    ageText = patient.age?.toString().orEmpty()
+                )
+            },
+            onRepeatVisit = {
+                scope.launch {
+                    activeBillDraft = viewModel.buildRepeatDraft(patient.id)
+                }
+            },
+            onRecordRepayment = { amt, mode, note, share, onErr, onDone ->
+                viewModel.recordRepayment(
+                    patientId = patient.id,
+                    amountPaise = amt,
+                    paymentMode = mode,
+                    note = note,
+                    shareReceipt = share,
+                    onSaved = { res, shouldShare ->
+                        onDone()
+                        if (shouldShare) {
+                            ShareHelper.shareToPatient(context, res.patientPhone, res.receiptText, "Jama Raseed Bhejein")
+                        }
+                    },
+                    onError = onErr
+                )
+            },
+            onShareReminder = {
+                val txt = viewModel.getReminderText(patient.name, detailBalancePaise)
+                ShareHelper.shareToPatient(context, patient.phone, txt, "Udhaar Reminder")
+            },
+            onShareVisit = { visit ->
+                scope.launch {
+                    val txt = viewModel.getParchiText(visit.id, patient.name)
+                    ShareHelper.shareToPatient(context, patient.phone, txt, "Parchi Bhejein")
+                }
+            },
+            onUpdatePatient = { name, phone, guardian, village, age, notes, onErr, onDone ->
+                viewModel.updatePatient(patient.id, name, phone, guardian, village, age, notes, onDone, onErr)
+            },
+            onDeletePatient = { viewModel.softDeletePatient(patient.id) }
+        )
+    }
+
+    // Reuse BillEntrySheet directly for + Nayi Parchi & Pichli Baar Wali Dawa
+    activeBillDraft?.let { draft ->
+        BillEntrySheet(
+            initialDraft = draft,
+            patients = state.allPatients,
+            medicines = state.medicines,
+            quickServices = state.quickServices,
+            comboKits = state.comboKits,
+            isSaving = isSaving,
+            onLoadKit = { kit -> viewModel.loadKitItems(kit) },
+            onSaveDraft = { /* Keep patient repeat drafts isolated */ },
+            onDiscardDraft = { activeBillDraft = null },
+            onSaveVisit = { payload, shareAfterSave, onError ->
+                viewModel.saveVisitFromPatient(
+                    draft = payload,
+                    shareAfterSave = shareAfterSave,
+                    onSaved = { saved, shouldShare ->
+                        activeBillDraft = null
+                        if (shouldShare) {
+                            ShareHelper.shareToPatient(context, saved.patientPhone, saved.parchiText)
+                        }
+                    },
+                    onError = onError
+                )
+            },
+            onDismiss = { activeBillDraft = null }
+        )
+    }
+}
+
+@Composable
+private fun PatientDirectoryCard(
+    patient: PatientWithBalance,
+    onClick: () -> Unit
+) {
+    val sub = listOfNotNull(
+        patient.guardianName,
+        patient.villageArea,
+        patient.age?.let { "$it saal" },
+        patient.phone
+    ).joinToString(" - ")
+
+    BentoCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = patient.name,
+                    style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (sub.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = sub,
+                        style = AMedTextStyles.Caption,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            if (patient.udhaarBalancePaise > 0L) {
+                Surface(
+                    shape = AMedChipShape,
+                    color = AMedColors.AlertRedSoft,
+                    border = BorderStroke(1.dp, AMedColors.AlertRed.copy(alpha = 0.25f)),
+                    shadowElevation = 0.dp
+                ) {
+                    AmountText(
+                        text = CurrencyFormatter.formatPaise(patient.udhaarBalancePaise),
+                        color = AMedColors.AlertRed,
+                        style = AMedTextStyles.Label.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            } else {
+                Surface(
+                    shape = AMedChipShape,
+                    color = AMedColors.PaidGreenSoft,
+                    border = BorderStroke(1.dp, AMedColors.PaidGreen.copy(alpha = 0.25f)),
+                    shadowElevation = 0.dp
+                ) {
+                    Text(
+                        text = "Saaf",
+                        style = AMedTextStyles.Label.copy(color = AMedColors.PaidGreen, fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientDetailSheet(
+    patient: PatientWithBalance,
+    liveBalancePaise: Long,
+    visits: List<VisitEntity>,
+    passbook: List<UdhaarLedgerEntity>,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onNewVisit: () -> Unit,
+    onRepeatVisit: () -> Unit,
+    onRecordRepayment: (Long, String, String, Boolean, (String) -> Unit, () -> Unit) -> Unit,
+    onShareReminder: () -> Unit,
+    onShareVisit: (VisitEntity) -> Unit,
+    onUpdatePatient: (String, String, String, String, Int?, String, (String) -> Unit, () -> Unit) -> Unit,
+    onDeletePatient: () -> Unit
+) {
+    var activeTab by remember { mutableIntStateOf(0) } // 0 = Visits, 1 = Udhaar Passbook
+    var showJamaDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    val sub = listOfNotNull(
+        patient.guardianName,
+        patient.villageArea,
+        patient.age?.let { "$it saal" },
+        patient.phone
+    ).joinToString(" - ")
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AMedColors.Background)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
+            // Top bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AMedColors.SurfaceCard)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_lucide_x),
+                        contentDescription = "Band Karein",
+                        tint = AMedColors.TextPrimary
+                    )
+                }
+                Text(
+                    text = patient.name,
+                    style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = { showEditDialog = true }) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_lucide_file_pen_line),
+                        contentDescription = "Edit",
+                        tint = AMedColors.TextMuted,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(onClick = { showDeleteConfirm = true }) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_lucide_trash_2),
+                        contentDescription = "Delete",
+                        tint = AMedColors.AlertRed,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+            HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(AMedSpacing.ScreenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header Summary Card
+                item(key = "header") {
+                    BentoCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = patient.name, style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp))
+                                if (sub.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(text = sub, style = AMedTextStyles.Caption)
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(text = "Udhaar Baaki", style = AMedTextStyles.Caption)
+                                AmountText(
+                                    text = if (liveBalancePaise > 0L) CurrencyFormatter.formatPaise(liveBalancePaise) else "Saaf",
+                                    color = if (liveBalancePaise > 0L) AMedColors.AlertRed else AMedColors.PaidGreen,
+                                    style = AMedTextStyles.HeroKpi
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Quick Actions (Pichli Baar Wali Dawa, + Jama Karein, + Nayi Parchi, Reminder)
+                item(key = "actions") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PrimaryFlatButton(
+                                text = "Pichli Baar Wali Dawa",
+                                iconRes = R.drawable.ic_lucide_rotate_ccw,
+                                enabled = visits.isNotEmpty(),
+                                onClick = onRepeatVisit,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedFlatButton(
+                                text = "+ Nayi Parchi",
+                                onClick = onNewVisit,
+                                borderColor = AMedColors.PrimaryTeal,
+                                contentColor = AMedColors.PrimaryTealDark,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedFlatButton(
+                                text = "+ Jama Karein",
+                                onClick = { showJamaDialog = true },
+                                borderColor = AMedColors.PaidGreen,
+                                contentColor = AMedColors.PaidGreen,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (liveBalancePaise > 0L) {
+                            OutlinedFlatButton(
+                                text = "WhatsApp Udhaar Reminder",
+                                iconRes = R.drawable.ic_lucide_message_circle,
+                                onClick = onShareReminder,
+                                borderColor = AMedColors.AlertRed.copy(alpha = 0.5f),
+                                contentColor = AMedColors.AlertRed,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                // Timeline Switcher
+                item(key = "switcher") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuickChip(
+                            label = "Visits (${visits.size})",
+                            selected = activeTab == 0,
+                            onClick = { activeTab = 0 },
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickChip(
+                            label = "Udhaar Passbook (${passbook.size})",
+                            selected = activeTab == 1,
+                            onClick = { activeTab = 1 },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                if (activeTab == 0) {
+                    if (visits.isEmpty()) {
+                        item(key = "no_visits") {
+                            EmptyStateCard(
+                                iconRes = R.drawable.ic_lucide_file_pen_line,
+                                title = "Koi visit record nahi",
+                                subtitle = "+ Nayi Parchi se pehla bill banayein."
+                            )
+                        }
+                    } else {
+                        items(items = visits, key = { it.id }) { visit ->
+                            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = visit.complaintNote?.takeIf { it.isNotBlank() } ?: "OPD Visit",
+                                            style = AMedTextStyles.CardTitle,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${DateFormatters.formatEpochDay(visit.visitDate)} - ${visit.paymentSummaryMode}",
+                                            style = AMedTextStyles.Caption
+                                        )
+                                    }
+                                    AmountText(
+                                        text = if (visit.isFree) "Muft" else CurrencyFormatter.formatPaise(visit.netAmountPaise),
+                                        color = if (visit.udhaarPaise > 0L) AMedColors.AlertRed else AMedColors.TextPrimary
+                                    )
+                                    IconButton(onClick = { onShareVisit(visit) }, modifier = Modifier.size(38.dp)) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_lucide_share_2),
+                                            contentDescription = "Share",
+                                            tint = AMedColors.TextMuted,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (passbook.isEmpty()) {
+                        item(key = "no_passbook") {
+                            EmptyStateCard(
+                                iconRes = R.drawable.ic_lucide_wallet,
+                                title = "Passbook saaf hai",
+                                subtitle = "Udhaar bill aur jama raseed yahan dikhengi."
+                            )
+                        }
+                    } else {
+                        items(items = passbook, key = { it.id }) { entry ->
+                            val isDebit = entry.deltaPaise > 0L
+                            val color = if (isDebit) AMedColors.AlertRed else AMedColors.PaidGreen
+                            val sign = if (isDebit) "+" else "-"
+                            val absAmt = kotlin.math.abs(entry.deltaPaise)
+                            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = entry.note?.takeIf { it.isNotBlank() } ?: when (entry.entryType) {
+                                                UdhaarEntryTypes.REPAYMENT -> "Jama (${entry.paymentMode})"
+                                                UdhaarEntryTypes.BILL_DUE -> "Bill Udhaar"
+                                                else -> entry.entryType
+                                            },
+                                            style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${DateFormatters.formatEpochDay(entry.entryDate)} - Balance: ${CurrencyFormatter.formatPaise(entry.balanceAfterPaise)}",
+                                            style = AMedTextStyles.Caption.copy(fontFeatureSettings = "tnum")
+                                        )
+                                    }
+                                    AmountText(
+                                        text = "$sign${CurrencyFormatter.formatPaise(absAmt)}",
+                                        color = color
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showJamaDialog) {
+        JamaKareinDialog(
+            patientName = patient.name,
+            currentDuePaise = liveBalancePaise,
+            isSaving = isSaving,
+            onSave = { amt, mode, note, share, onErr ->
+                onRecordRepayment(amt, mode, note, share, onErr) {
+                    showJamaDialog = false
+                }
+            },
+            onDismiss = { showJamaDialog = false }
+        )
+    }
+
+    if (showEditDialog) {
+        EditPatientDialog(
+            patient = patient,
+            onSave = { name, phone, guardian, village, age, notes, onErr ->
+                onUpdatePatient(name, phone, guardian, village, age, notes, onErr) {
+                    showEditDialog = false
+                }
+            },
+            onDismiss = { showEditDialog = false }
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            containerColor = AMedColors.SurfaceCard,
+            shape = AMedCardShape,
+            title = { Text("Patient Hatayein?", style = AMedTextStyles.SectionTitle) },
+            text = {
+                Text(
+                    "${patient.name} Recycle Bin me 30 din tak safe rahega.",
+                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    onDeletePatient()
+                }) {
+                    Text("Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                }
+            }
+        )
+    }
+}

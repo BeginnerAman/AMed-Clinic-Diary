@@ -44,6 +44,8 @@ import com.amed.clinic.R
 import com.amed.clinic.ui.aaj.AajScreen
 import com.amed.clinic.ui.aaj.AajViewModel
 import com.amed.clinic.ui.components.EmptyStateCard
+import com.amed.clinic.ui.patients.PatientsScreen
+import com.amed.clinic.ui.patients.PatientsViewModel
 import com.amed.clinic.ui.theme.AMedChipShape
 import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedSpacing
@@ -96,12 +98,15 @@ fun AMedRootApp(container: AppContainer) {
                 )
             }
             composable(AMedTab.PATIENTS.route) {
-                SimpleTabPlaceholder(
-                    title = stringResource(R.string.tab_patients),
-                    iconRes = R.drawable.ic_lucide_users,
-                    emptyTitle = stringResource(R.string.empty_patients_title),
-                    emptySubtitle = stringResource(R.string.empty_patients_subtitle)
+                val patientsViewModel: PatientsViewModel = viewModel(
+                    factory = PatientsViewModel.Factory(
+                        patientRepo = container.patientRepository,
+                        visitRepo = container.visitRepository,
+                        prefs = container.prefs,
+                        licenseManager = container.licenseManager
+                    )
                 )
+                PatientsScreen(viewModel = patientsViewModel)
             }
             composable(AMedTab.DAWA.route) {
                 SimpleTabPlaceholder(

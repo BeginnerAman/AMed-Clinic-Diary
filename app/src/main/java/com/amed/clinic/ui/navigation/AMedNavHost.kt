@@ -33,7 +33,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.amed.clinic.core.security.PinSecurity
+import com.amed.clinic.data.local.prefs.FeatureToggles
+import com.amed.clinic.domain.model.ActorRoles
+import com.amed.clinic.ui.components.EnterPinDialog
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -46,6 +53,7 @@ import com.amed.clinic.ui.aaj.AajViewModel
 import com.amed.clinic.ui.components.EmptyStateCard
 import com.amed.clinic.ui.dawa.DawaScreen
 import com.amed.clinic.ui.dawa.DawaViewModel
+import com.amed.clinic.ui.hisab.HisabScreen
 import com.amed.clinic.ui.patients.PatientsScreen
 import com.amed.clinic.ui.patients.PatientsViewModel
 import com.amed.clinic.ui.theme.AMedChipShape
@@ -58,6 +66,10 @@ fun AMedRootApp(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AMedTab.AAJ.route
+    val toggles by container.prefs.featureToggles.collectAsStateWithLifecycle(initialValue = FeatureToggles())
+    val role by container.sessionRoleManager.currentRole.collectAsStateWithLifecycle()
+    val isHelperLocked = toggles.helperModeEnabled && role == ActorRoles.HELPER
+    var showOwnerPinPrompt by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = AMedColors.Background,
@@ -96,6 +108,8 @@ fun AMedRootApp(container: AppContainer) {
                 )
                 AajScreen(
                     viewModel = aajViewModel,
+                    isHelperLocked = isHelperLocked,
+                    onRequestOwnerUnlock = { showOwnerPinPrompt = true },
                     onActivateLicenseKey = { key -> container.licenseManager.activateKey(key) }
                 )
             }
@@ -121,14 +135,23 @@ fun AMedRootApp(container: AppContainer) {
                 DawaScreen(viewModel = dawaViewModel)
             }
             composable(AMedTab.HISAB.route) {
-                SimpleTabPlaceholder(
-                    title = stringResource(R.string.tab_hisab),
-                    iconRes = R.drawable.ic_lucide_wallet,
-                    emptyTitle = stringResource(R.string.empty_hisab_title),
-                    emptySubtitle = stringResource(R.string.empty_hisab_subtitle)
-                )
+                HisabScreen(container = container)
             }
         }
+    }
+
+    if (showOwnerPinPrompt) {
+        EnterPinDialog(
+            onVerify = { pin ->
+                val pair = container.prefs.getOwnerPinHashPair() ?: return@EnterPinDialog false
+                PinSecurity.verifyPin(pin, pair.first, pair.second)
+            },
+            onSuccess = {
+                showOwnerPinPrompt = false
+                container.sessionRoleManager.unlockAsOwner()
+            },
+            onDismiss = { showOwnerPinPrompt = false }
+        )
     }
 }
 

@@ -71,6 +71,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun AajScreen(
     viewModel: AajViewModel,
+    isHelperLocked: Boolean = false,
+    onRequestOwnerUnlock: () -> Unit = {},
     onActivateLicenseKey: suspend (String) -> KeyVerificationResult
 ) {
     val context = LocalContext.current
@@ -198,7 +200,8 @@ fun AajScreen(
                         BentoCard(
                             modifier = Modifier.weight(1f),
                             containerColor = AMedColors.PrimaryTealSoft,
-                            borderColor = AMedColors.PrimaryTeal.copy(alpha = 0.25f)
+                            borderColor = AMedColors.PrimaryTeal.copy(alpha = 0.25f),
+                            onClick = if (isHelperLocked) onRequestOwnerUnlock else null
                         ) {
                             Text(
                                 text = stringResource(R.string.label_aaj_ki_kamai),
@@ -208,12 +211,15 @@ fun AajScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             AmountText(
-                                text = CurrencyFormatter.formatPaise(data.totals.totalEarningsPaise),
+                                text = if (isHelperLocked) "PIN" else CurrencyFormatter.formatPaise(data.totals.totalEarningsPaise),
                                 color = AMedColors.PrimaryTealDark,
                                 style = AMedTextStyles.HeroKpi
                             )
                         }
-                        BentoCard(modifier = Modifier.weight(1f)) {
+                        BentoCard(
+                            modifier = Modifier.weight(1f),
+                            onClick = if (isHelperLocked) onRequestOwnerUnlock else null
+                        ) {
                             Text(
                                 text = stringResource(R.string.label_cash_upi),
                                 style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted),
@@ -222,7 +228,7 @@ fun AajScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             AmountText(
-                                text = "${CurrencyFormatter.formatPaise(data.totals.cashCollectedPaise)} / ${CurrencyFormatter.formatPaise(data.totals.upiCollectedPaise)}",
+                                text = if (isHelperLocked) "PIN" else "${CurrencyFormatter.formatPaise(data.totals.cashCollectedPaise)} / ${CurrencyFormatter.formatPaise(data.totals.upiCollectedPaise)}",
                                 color = AMedColors.TextPrimary,
                                 style = AMedTextStyles.NumericAmount
                             )
@@ -490,11 +496,16 @@ fun AajScreen(
             },
             dismissButton = {
                 TextButton(onClick = {
-                    val id = visit.id
-                    selectedVisitForAction = null
-                    viewModel.undoVisit(id, reasonNote = "Deleted from Aaj list")
+                    if (isHelperLocked) {
+                        selectedVisitForAction = null
+                        onRequestOwnerUnlock()
+                    } else {
+                        val id = visit.id
+                        selectedVisitForAction = null
+                        viewModel.undoVisit(id, reasonNote = "Deleted from Aaj list")
+                    }
                 }) {
-                    Text("Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed))
+                    Text(if (isHelperLocked) "PIN (Delete)" else "Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed))
                 }
             },
             confirmButton = {

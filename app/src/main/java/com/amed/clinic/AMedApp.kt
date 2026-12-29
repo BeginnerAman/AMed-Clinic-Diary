@@ -5,12 +5,13 @@ import com.amed.clinic.core.crash.LocalCrashLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 /**
  * Application entry point for AMed - Clinic Diary.
  * Installs offline crash logger, initializes manual DI container, seeds starter data,
- * and evaluates offline license/clock health off the Main thread.
+ * evaluates offline license/clock health, and locks session if Helper Mode is enabled.
  */
 class AMedApp : Application() {
 
@@ -26,6 +27,10 @@ class AMedApp : Application() {
         appScope.launch {
             runCatching { container.seeder.ensureSeeded() }
             runCatching { container.licenseManager.refresh() }
+            runCatching {
+                val isHelperOn = container.prefs.featureToggles.firstOrNull()?.helperModeEnabled == true
+                if (isHelperOn) container.sessionRoleManager.lockToHelper()
+            }
         }
     }
 }

@@ -74,15 +74,15 @@
 - [x] Back-dated entry date picker preserving historical `visit_date` (`Aaj`, `Kal`, `DatePickerDialog`).
 - [x] Medicine return/exchange flow (restores qty to batch/stock ledger via reverse FIFO, adjusts cash/upi/udhaar ledger, validates max return qty).
 - [x] Bill/wholesaler photo attachment (Photo Picker / Camera via `FileProvider` -> EXIF-rotated, resized & JPEG compressed ~150-300 KB -> saved in `filesDir/photos/`).
-- [ ] **Verify:** Green GitHub Actions build.
+- [x] **Verify:** Green GitHub Actions build. (Run `52543766766` green on first try in 3m30s.)
 
 ## Phase 8 - Layer 3 Settings Toggles (Default OFF)
 **Goal:** Optional clinic modes gated cleanly behind default-OFF Settings toggles.
 **Target Files:** `core/security/PinSecurity.kt`, `ui/hisab/SettingsScreen.kt`, `ui/hisab/WholesalerScreen.kt`, `ui/hisab/ExpenseScreen.kt`, `ui/components/PinPromptDialog.kt`.
-- [ ] **Compounder / Helper Mode** with salted PBKDF2 Owner PIN (locks totals, rate edits, settings, deletes; allows patient/visit/medicine entry).
-- [ ] **Wholesaler / Agency Udhaar** tracker (directory, purchase due, payment passbook, optional bill photo).
-- [ ] **Daily Clinic Expense Log** (`- Kharcha Likhein` for tea, spirit, electricity, advance + categories).
-- [ ] **Manual Batch / Expiry Visibility** toggle (reveals batch rows in `Dawa`; background FIFO & expired warnings always stay active).
+- [x] **Compounder / Helper Mode** with salted PBKDF2 Owner PIN (locks totals, wholesaler, settings & deletes; auto-locks on launch when enabled; `PinSecurityTest.kt` added).
+- [x] **Wholesaler / Agency Udhaar** tracker (directory, bill due + optional compressed bill photo, payment passbook).
+- [x] **Daily Clinic Expense Log** (`- Kharcha Likhein` for tea, spirit, electricity, advance + categories + period filter).
+- [x] **Manual Batch / Expiry Visibility** toggle (reveals batch rows in `Dawa`; background FIFO & expired warnings always stay active).
 - [ ] **Verify:** Green GitHub Actions build.
 
 ## Phase 9 - `Hisab` Reports, WhatsApp/SMS Sharing, Recycle Bin & Sample Cleanup
@@ -118,7 +118,8 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 7 - Code complete, verifying CI):** Added `core/media/PhotoCompressor.kt` (EXIF-rotated 1280px max, iterative JPEG <=300 KB), `ui/aaj/AurOptionsDrawer.kt` (collapsible split payment + discount + back-date + camera/gallery compressed photo), wired into `BillEntrySheet.kt`; added `@Transaction` `recordMedicineReturn()` in `VisitRepository.kt` and `ui/patients/ReturnExchangeSheet.kt` wired into `PatientsViewModel.kt` & `PatientsScreen.kt`. Next: verify green CI, then start **Phase 8**.
+- **2026-12-29 (Phase 8 - Code complete, verifying CI):** Added `core/security/PinSecurity.kt` (PBKDF2WithHmacSHA256 + `SessionRoleManager`), `ui/components/PinPromptDialog.kt`, `data/repository/AccountRepository.kt`, `ui/hisab/{ExpenseScreen,WholesalerScreen,SettingsTogglesScreen}.kt`, `PinSecurityTest.kt`, and wired Helper Mode lock into `AMedApp.kt`, `AppContainer.kt`, `AajScreen.kt`, and `AMedNavHost.kt`. Next: verify green CI, then start **Phase 9**.
+- **2026-12-29 (Phase 7 - Verified green CI):** Added `core/media/PhotoCompressor.kt`, `ui/aaj/AurOptionsDrawer.kt`, `ReturnExchangeSheet.kt`, and `VisitRepository.recordMedicineReturn()`. Run `52543766766` green on first try (3m30s).
 - **2026-12-29 (Phase 6 - Verified green CI):** Added `InventoryRepository.kt`, `ui/dawa/{DawaViewModel,DawaScreen,DawaDialogs}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52542259988` green (4m15s after `AuditLogEntity` named-args fix).
 - **2026-12-29 (Phase 5 - Verified green CI):** Added `PatientRepository.kt`, `ui/patients/{PatientsViewModel,PatientsScreen,JamaKareinDialog,EditPatientDialog}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52540298588` green on first try (4m04s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 4 - Verified green CI):** Added `VisitRepository.kt`, `ui/aaj/{AajViewModel,AajScreen,BillEntrySheet}.kt`, wired into `AppContainer.kt`, `AMedNavHost.kt`, `MainActivity.kt`. Run `52538848685` green on first try (3m19s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).

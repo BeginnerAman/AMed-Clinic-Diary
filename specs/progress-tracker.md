@@ -23,18 +23,18 @@
 - [x] Pre-seeded 62 common Indian clinic medicines + 4 default quick services (`Doctor Fees`, `Injection Lagana`, `Dressing`, `Drip / IV`) + 3 default combo kits (`Bukhar Kit`, `Khansi / Sardi Kit`, `Pet Dard / Acidity Kit`) + 3 `is_sample=true` entries (including duplicate-name & shared-phone examples).
 - [x] DataStore prefs wrapper (`AppPrefs.kt`) for clinic profile, Layer 3 toggles (all default `false`), PIN hash/salt, license/backup/update meta.
 - [x] Pure Kotlin domain calculators (`StripUnitCalculator`, `FifoAllocator`, `SplitPaymentValidator`), `CurrencyFormatter`, `FuzzySearchMatcher` + 5 JVM unit test suites.
-- [ ] **Verify:** Green GitHub Actions unit tests & APK compile.
+- [x] **Verify:** Green GitHub Actions unit tests & APK compile. (Run `52536636264` green in 2m58s - caught & fixed 1 real bug in `FuzzySearchMatcher`.)
 
 ## Phase 3 - Offline Licensing, Anti-Date-Tampering & Crash Logger
 **Goal:** Hardware-locked Device ID, 15-day trial (configurable) with read-only fallback, HMAC-SHA256 key verification, non-bricking clock rollback guard, WhatsApp activation intent (hidden dev phone), and local crash logger.
 **Target Files:** `domain/licensing/*`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt`, `ui/gate/LicenseGateScreens.kt`, `ui/gate/CrashRecoveryScreen.kt`, `app/src/test/**/LicensingTest.kt`.
-- [ ] Device ID generator (`AMD-XXXX-XX`) derived from `ANDROID_ID`.
-- [ ] Trial tracker + Read-Only Fallback helper (`canWriteData()` gate checked cleanly by repositories/UI).
-- [ ] HMAC-SHA256 key verifier (`1M`, `6M`, `1Y`, `LT`) bound strictly to Device ID using `BuildConfig` secret.
-- [ ] Anti-date-tamper check (`last_seen_timestamp_ms`, 2h tolerance) + offline reset code verifier.
-- [ ] WhatsApp activation intent using hidden `BuildConfig.SUPPORT_WA_NUMBER` (zero visible display anywhere in UI) + SMS/Share fallback.
-- [ ] `LocalCrashLogger` saving compact crash file + recovery screen with 1-tap WhatsApp share.
-- [ ] Unit tests for licensing & clock rollback.
+- [x] Device ID generator (`AMD-XXXX-XX`) derived from `ANDROID_ID` with unambiguous charset.
+- [x] Trial tracker (`TRIAL_DAYS = 15`) + Read-Only Fallback helper (`canWriteData()`).
+- [x] HMAC-SHA256 key verifier (`1M`, `6M`, `1Y`, `LT`) bound strictly to Device ID using `BuildConfig.LICENSE_SECRET`.
+- [x] Anti-date-tamper check (`last_seen_timestamp_ms`, 2h tolerance) + offline reset code verifier + non-bricking `ClockTamperedScreen`.
+- [x] WhatsApp activation intent using hidden `BuildConfig.SUPPORT_WA_NUMBER` (zero visible display anywhere in UI) + SMS/Share fallback.
+- [x] `LocalCrashLogger` saving compact crash file (<8 KB) + `CrashRecoveryScreen` with 1-tap WhatsApp share.
+- [x] Unit tests for licensing, Device ID, clock rollback, and reset codes (`LicensingTest.kt`).
 - [ ] **Verify:** Green GitHub Actions build & tests.
 
 ## Phase 4 - `Aaj` Dashboard, Fast 3-Tap Billing Flow, Auto-Draft & Undo
@@ -118,6 +118,7 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 2 - Code complete, verifying CI):** Added `domain/model/AppEnums.kt`, `core/format/Formatters.kt`, `core/search/FuzzySearchMatcher.kt`, `domain/billing/{StripUnitCalculator,FifoAllocator,SplitPaymentValidator}.kt`, all 15 Room entities (`data/local/db/entities/*`), all DAOs (`data/local/db/dao/*`), `AMedDatabase.kt` (WAL + FK ON + `exportSchema=true`), `SeedData.kt` (62 medicines, 4 services, 3 combo kits, 3 sample entries), `AppPrefs.kt` (DataStore), `MaintenanceRepository.kt`, `AppContainer.kt`, wired `AMedApp.kt` async idempotent seeding, and 5 JVM unit test classes. Note: KSP Room schema generation will run in CI. Next: verify green GitHub Actions run, then start **Phase 3**.
+- **2026-12-29 (Phase 3 - Code complete, verifying CI):** Added `domain/licensing/{DeviceIdProvider,HmacLicenseVerifier,AntiTamperAndLicenseGuard,LicenseManager}.kt`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt` (hidden `BuildConfig.SUPPORT_WA_NUMBER`, SMS/Share fallback), `ui/gate/{LicenseGateScreens,CrashRecoveryScreen}.kt`, wired into `AppContainer.kt`, `AMedApp.kt`, `MainActivity.kt`, and added `LicensingTest.kt`. Key format: `<PLAN>-<EXPIRY_B36>-<SIG8>`, reset code format: `RST-<DAY_B36>-<SIG6>` (to be mirrored 1:1 in Phase 10 HTML KeyGen). Next: verify green CI, then start **Phase 4**.
+- **2026-12-29 (Phase 2 - Verified green CI):** Added `AppEnums.kt`, `Formatters.kt`, `FuzzySearchMatcher.kt`, `StripUnitCalculator.kt`, `FifoAllocator.kt`, `SplitPaymentValidator.kt`, 15 Room entities, immutable ledger DAOs, `AMedDatabase.kt` (WAL), `SeedData.kt` (62 medicines, 4 services, 3 combo kits, 3 sample entries), `AppPrefs.kt`, `MaintenanceRepository.kt`, `AppContainer.kt`, and 5 JVM test suites. Run `52536636264` green (2m58s, `AMed-release-unsigned.apk` 1.4 MB, `AMed-debug.apk` 13 MB); CI caught & fixed `FuzzySearchMatcher` exceeded-distance branch.
 - **2026-12-29 (Phase 1 - Verified green CI):** Scaffolded full Android Gradle project (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `libs.versions.toml`, `app/build.gradle.kts`, `proguard-rules.pro`, `.gitignore`), cloud CI/CD pipeline (`.github/workflows/android-build.yml`), `AndroidManifest.xml`, light-locked themes, XML paths/backup rules, launcher icon, 40 Lucide vectors, `AMedApp.kt`, `MainActivity.kt`, `ui/theme/*`, `ui/components/AMedComponents.kt`, `ui/navigation/*`, `SmokeTest.kt`. Public repo `BeginnerAman/AMed-Clinic-Diary` run `52534666332` passed (`AMed-release-unsigned.apk` 1.3 MB, `AMed-debug.apk` 12 MB).
 - **2026-12-29 (Specs Setup):** Created the 6 permanent specification files inside `specs/` (`project-overview.md`, `architecture.md`, `code-standards.md`, `ai-workflow-rules.md`, `ui-context.md`, `progress-tracker.md`). No application code, XML, or Gradle files created yet. Strict zero-local-build rule (GitHub Actions only) documented in `ai-workflow-rules.md` and `architecture.md`. Next step: await user command to start **Phase 1**.

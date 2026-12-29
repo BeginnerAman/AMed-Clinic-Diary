@@ -6,6 +6,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.amed.clinic.core.crash.LocalCrashLogger
+import com.amed.clinic.domain.licensing.LicenseState
+import com.amed.clinic.ui.gate.ClockTamperedScreen
+import com.amed.clinic.ui.gate.CrashRecoveryScreen
 import com.amed.clinic.ui.navigation.AMedRootApp
 import com.amed.clinic.ui.theme.AMedTheme
 
@@ -23,9 +33,48 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
 
+        val app = application as AMedApp
+        val licenseManager = app.container.licenseManager
+
         setContent {
             AMedTheme {
-                AMedRootApp()
+                var pendingCrash by remember {
+                    mutableStateOf(
+                        if (LocalCrashLogger.hasPendingCrash(this@MainActivity)) {
+                            LocalCrashLogger.readCrashReport(this@MainActivity)
+                        } else {
+                            null
+                        }
+                    )
+                }
+
+                val licenseState by licenseManager.state.collectAsStateWithLifecycle()
+
+                LaunchedEffect(Unit) {
+                    runCatching { licenseManager.refresh() }
+                }
+
+                when {
+                    pendingCrash != null -> {
+                        CrashRecoveryScreen(
+                            crashReport = pendingCrash.orEmpty(),
+                            onContinueToApp = {
+                                LocalCrashLogger.clearCrashReport(this@MainActivity)
+                                pendingCrash = null
+                            }
+                        )
+                    }
+                    licenseState is LicenseState.ClockTampered -> {
+                        ClockTamperedScreen(
+                            state = licenseState as LicenseState.ClockTampered,
+                            onApplyResetCode = { code -> licenseManager.applyClockResetCode(code) },
+                            onRecheckClock = { licenseManager.refresh() }
+                        )
+                    }
+                    else -> {
+                        AMedRootApp()
+                    }
+                }
             }
         }
     }

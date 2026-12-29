@@ -1,6 +1,7 @@
 package com.amed.clinic
 
 import android.app.Application
+import com.amed.clinic.core.crash.LocalCrashLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -8,7 +9,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Application entry point for AMed - Clinic Diary.
- * Initializes lightweight manual DI container and idempotently seeds starter data off Main thread.
+ * Installs offline crash logger, initializes manual DI container, seeds starter data,
+ * and evaluates offline license/clock health off the Main thread.
  */
 class AMedApp : Application() {
 
@@ -19,9 +21,11 @@ class AMedApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        LocalCrashLogger.install(this)
         container = AppContainer(this)
         appScope.launch {
             runCatching { container.seeder.ensureSeeded() }
+            runCatching { container.licenseManager.refresh() }
         }
     }
 }

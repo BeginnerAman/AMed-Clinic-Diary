@@ -77,9 +77,10 @@ object FuzzySearchMatcher {
                     tTok.contains(qTok) -> 45
                     maxAllowedDistance > 0 -> {
                         val dist = boundedLevenshtein(qTok, tTok, maxAllowedDistance)
-                        when (dist) {
-                            1 -> 35
-                            2 -> 25
+                        when {
+                            dist > maxAllowedDistance -> 0
+                            dist == 1 -> 35
+                            dist == 2 -> 25
                             else -> 0
                         }
                     }

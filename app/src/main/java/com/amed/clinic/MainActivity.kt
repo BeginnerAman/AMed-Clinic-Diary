@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     else -> {
-                        AMedRootApp()
+                        AMedRootApp(container = app.container)
                     }
                 }
             }

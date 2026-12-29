@@ -35,16 +35,16 @@
 - [x] WhatsApp activation intent using hidden `BuildConfig.SUPPORT_WA_NUMBER` (zero visible display anywhere in UI) + SMS/Share fallback.
 - [x] `LocalCrashLogger` saving compact crash file (<8 KB) + `CrashRecoveryScreen` with 1-tap WhatsApp share.
 - [x] Unit tests for licensing, Device ID, clock rollback, and reset codes (`LicensingTest.kt`).
-- [ ] **Verify:** Green GitHub Actions build & tests.
+- [x] **Verify:** Green GitHub Actions build & tests. (Run `52537775552` green on first try in 2m54s.)
 
 ## Phase 4 - `Aaj` Dashboard, Fast 3-Tap Billing Flow, Auto-Draft & Undo
 **Goal:** Complete primary daily loop: home Bento dashboard, sub-10s `Naya Patient / Bill` entry, quick services/kits/presets, 1-second double-tap save lock, auto-draft recovery, and 5-10s Undo snackbar.
 **Target Files:** `ui/aaj/*`, `data/repository/VisitRepository.kt`.
-- [ ] `Aaj` Bento grid (`Aaj ki Kamai`, `Cash/UPI`, `Aaj ka Udhaar`, `Aaj ke Patient`), quick action chips, today's visit list, thumb-friendly `+ Naya Patient / Bill` CTA.
-- [ ] Inline fast patient selector/creator (name, optional phone, guardian, village, age).
-- [ ] Quick kits, non-medicine services, medicine fuzzy picker with mic keyboard compatibility & non-blocking red zero/expired warnings.
-- [ ] Quick amount presets (`₹50`, `₹100`, `₹150`, `₹200`) + payment modes (`Cash`, `UPI`, `Udhaar`, `Muft`).
-- [ ] `@Transaction` save with silent FIFO deduction, ledger inserts, 1s double-tap lock, 5-10s Undo snackbar, and `draft_entries` auto-save/restore on interruption.
+- [x] `Aaj` Bento grid (`Aaj ki Kamai`, `Cash/UPI`, `Aaj ka Udhaar`, `Aaj ke Patient`), quick action kit chips, today's visit list, sample cleanup banner, trial/read-only banner, thumb-friendly `+ Naya Patient / Bill` CTA.
+- [x] Inline fast patient selector/creator (name, optional non-unique phone, guardian, village, age).
+- [x] Quick kits, non-medicine services, medicine fuzzy picker with mic keyboard compatibility & non-blocking red zero/expired warnings.
+- [x] Quick amount presets (`₹50`, `₹100`, `₹150`, `₹200`) + payment modes (`Cash`, `UPI`, `Udhaar`, `Muft`).
+- [x] `@Transaction` save (`VisitRepository.kt`) with silent FIFO deduction, ledger inserts, 1s double-tap lock, 8s Undo snackbar, and `draft_entries` auto-save/restore on interruption.
 - [ ] **Verify:** Green GitHub Actions build.
 
 ## Phase 5 - `Patients` Directory, Fuzzy Search, History, Repeat & `+ Jama Karein`
@@ -118,7 +118,8 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 3 - Code complete, verifying CI):** Added `domain/licensing/{DeviceIdProvider,HmacLicenseVerifier,AntiTamperAndLicenseGuard,LicenseManager}.kt`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt` (hidden `BuildConfig.SUPPORT_WA_NUMBER`, SMS/Share fallback), `ui/gate/{LicenseGateScreens,CrashRecoveryScreen}.kt`, wired into `AppContainer.kt`, `AMedApp.kt`, `MainActivity.kt`, and added `LicensingTest.kt`. Key format: `<PLAN>-<EXPIRY_B36>-<SIG8>`, reset code format: `RST-<DAY_B36>-<SIG6>` (to be mirrored 1:1 in Phase 10 HTML KeyGen). Next: verify green CI, then start **Phase 4**.
+- **2026-12-29 (Phase 4 - Code complete, verifying CI):** Added `data/repository/VisitRepository.kt` (ACID `@Transaction` save with silent FIFO stock deduction, immutable stock/udhaar/audit ledger appends, exact batch restore on Undo/soft-delete, draft persistence, Parchi text builder), `ui/aaj/{AajViewModel,AajScreen,BillEntrySheet}.kt`, wired into `AppContainer.kt`, `AMedNavHost.kt`, `MainActivity.kt`. Includes 1s double-tap lock, 8s Undo snackbar, auto-draft recovery with race-free save guard, 1-tap kit chips, non-blocking zero/expired warnings, sample data banner, and license banner. Next: verify green CI, then start **Phase 5**.
+- **2026-12-29 (Phase 3 - Verified green CI):** Added `domain/licensing/*`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt`, `ui/gate/*`, `LicensingTest.kt`. Run `52537775552` green on first try (2m54s, `AMed-release-unsigned.apk` 1.6 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 2 - Verified green CI):** Added `AppEnums.kt`, `Formatters.kt`, `FuzzySearchMatcher.kt`, `StripUnitCalculator.kt`, `FifoAllocator.kt`, `SplitPaymentValidator.kt`, 15 Room entities, immutable ledger DAOs, `AMedDatabase.kt` (WAL), `SeedData.kt` (62 medicines, 4 services, 3 combo kits, 3 sample entries), `AppPrefs.kt`, `MaintenanceRepository.kt`, `AppContainer.kt`, and 5 JVM test suites. Run `52536636264` green (2m58s, `AMed-release-unsigned.apk` 1.4 MB, `AMed-debug.apk` 13 MB); CI caught & fixed `FuzzySearchMatcher` exceeded-distance branch.
 - **2026-12-29 (Phase 1 - Verified green CI):** Scaffolded full Android Gradle project (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `libs.versions.toml`, `app/build.gradle.kts`, `proguard-rules.pro`, `.gitignore`), cloud CI/CD pipeline (`.github/workflows/android-build.yml`), `AndroidManifest.xml`, light-locked themes, XML paths/backup rules, launcher icon, 40 Lucide vectors, `AMedApp.kt`, `MainActivity.kt`, `ui/theme/*`, `ui/components/AMedComponents.kt`, `ui/navigation/*`, `SmokeTest.kt`. Public repo `BeginnerAman/AMed-Clinic-Diary` run `52534666332` passed (`AMed-release-unsigned.apk` 1.3 MB, `AMed-debug.apk` 12 MB).
 - **2026-12-29 (Specs Setup):** Created the 6 permanent specification files inside `specs/` (`project-overview.md`, `architecture.md`, `code-standards.md`, `ai-workflow-rules.md`, `ui-context.md`, `progress-tracker.md`). No application code, XML, or Gradle files created yet. Strict zero-local-build rule (GitHub Actions only) documented in `ai-workflow-rules.md` and `architecture.md`. Next step: await user command to start **Phase 1**.

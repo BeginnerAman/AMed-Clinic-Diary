@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -34,25 +33,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.amed.clinic.AppContainer
 import com.amed.clinic.R
-import com.amed.clinic.ui.components.AmountText
-import com.amed.clinic.ui.components.BentoCard
+import com.amed.clinic.ui.aaj.AajScreen
+import com.amed.clinic.ui.aaj.AajViewModel
 import com.amed.clinic.ui.components.EmptyStateCard
-import com.amed.clinic.ui.components.InfoPopupButton
-import com.amed.clinic.ui.components.PrimaryFlatButton
-import com.amed.clinic.ui.components.SectionHeader
 import com.amed.clinic.ui.theme.AMedChipShape
 import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedSpacing
 import com.amed.clinic.ui.theme.AMedTextStyles
 
 @Composable
-fun AMedRootApp() {
+fun AMedRootApp(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AMedTab.AAJ.route
@@ -84,7 +82,18 @@ fun AMedRootApp() {
                 .statusBarsPadding()
         ) {
             composable(AMedTab.AAJ.route) {
-                AajPlaceholderScreen()
+                val aajViewModel: AajViewModel = viewModel(
+                    factory = AajViewModel.Factory(
+                        visitRepo = container.visitRepository,
+                        maintenanceRepo = container.maintenanceRepository,
+                        prefs = container.prefs,
+                        licenseManager = container.licenseManager
+                    )
+                )
+                AajScreen(
+                    viewModel = aajViewModel,
+                    onActivateLicenseKey = { key -> container.licenseManager.activateKey(key) }
+                )
             }
             composable(AMedTab.PATIENTS.route) {
                 SimpleTabPlaceholder(
@@ -177,154 +186,6 @@ private fun AMedBottomBar(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun AajPlaceholderScreen() {
-    Column(modifier = Modifier.fillMaxSize()) {
-        // Top Header Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = AMedSpacing.ScreenHorizontal,
-                    end = 8.dp,
-                    top = 12.dp,
-                    bottom = 8.dp
-                ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.app_header_title),
-                style = AMedTextStyles.ScreenTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            InfoPopupButton(
-                title = stringResource(R.string.app_header_title),
-                message = "AMed offline-first clinic diary ka Phase 1 shell ready hai. Phase 2 me database aur Phase 4 me bill entry judega."
-            )
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = AMedSpacing.ScreenHorizontal,
-                vertical = 8.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(AMedSpacing.CardGap)
-        ) {
-            // Bento Grid 2x2
-            item(key = "bento_row_1") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AMedSpacing.CardGap)
-                ) {
-                    BentoCard(
-                        modifier = Modifier.weight(1f),
-                        containerColor = AMedColors.PrimaryTealSoft,
-                        borderColor = AMedColors.PrimaryTeal.copy(alpha = 0.25f)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.label_aaj_ki_kamai),
-                            style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        AmountText(
-                            text = "₹0",
-                            color = AMedColors.PrimaryTealDark,
-                            style = AMedTextStyles.HeroKpi
-                        )
-                    }
-                    BentoCard(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.label_cash_upi),
-                            style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        AmountText(
-                            text = "₹0 / ₹0",
-                            color = AMedColors.TextPrimary,
-                            style = AMedTextStyles.NumericAmount
-                        )
-                    }
-                }
-            }
-
-            item(key = "bento_row_2") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AMedSpacing.CardGap)
-                ) {
-                    BentoCard(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.label_aaj_ka_udhaar),
-                            style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        AmountText(
-                            text = "₹0",
-                            color = AMedColors.AlertRed,
-                            style = AMedTextStyles.HeroKpi
-                        )
-                    }
-                    BentoCard(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.label_aaj_ke_patient),
-                            style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        AmountText(
-                            text = "0",
-                            color = AMedColors.TextPrimary,
-                            style = AMedTextStyles.HeroKpi
-                        )
-                    }
-                }
-            }
-
-            item(key = "visits_header") {
-                SectionHeader(
-                    title = stringResource(R.string.label_aaj_ke_visits),
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            item(key = "visits_empty") {
-                EmptyStateCard(
-                    iconRes = R.drawable.ic_lucide_file_pen_line,
-                    title = stringResource(R.string.empty_visits_title),
-                    subtitle = stringResource(R.string.empty_visits_subtitle)
-                )
-            }
-        }
-
-        // Thumb-friendly primary CTA pinned above bottom nav
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(AMedColors.Background)
-                .padding(horizontal = AMedSpacing.ScreenHorizontal, vertical = 10.dp)
-        ) {
-            PrimaryFlatButton(
-                text = stringResource(R.string.action_new_patient_bill),
-                iconRes = R.drawable.ic_lucide_plus,
-                onClick = { /* Wired in Phase 4 */ },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }

@@ -58,8 +58,10 @@ import com.amed.clinic.core.share.ShareHelper
 import com.amed.clinic.data.local.db.dao.PatientWithBalance
 import com.amed.clinic.data.local.db.entities.UdhaarLedgerEntity
 import com.amed.clinic.data.local.db.entities.VisitEntity
+import com.amed.clinic.data.local.db.entities.VisitItemEntity
 import com.amed.clinic.data.repository.VisitDraftPayload
 import com.amed.clinic.domain.model.UdhaarEntryTypes
+import com.amed.clinic.domain.model.VisitEntryTypes
 import com.amed.clinic.ui.aaj.BillEntrySheet
 import com.amed.clinic.ui.aaj.QuickChip
 import com.amed.clinic.ui.components.AmountText
@@ -92,6 +94,7 @@ fun PatientsScreen(viewModel: PatientsViewModel) {
     val errorBanner by viewModel.errorBanner.collectAsStateWithLifecycle()
 
     var activeBillDraft by remember { mutableStateOf<VisitDraftPayload?>(null) }
+    var returnDialogState by remember { mutableStateOf<Pair<Long, List<VisitItemEntity>>?>(null) }
 
     val selectedPatient = remember(selectedPatientId, state.allPatients) {
         selectedPatientId?.let { id -> state.allPatients.firstOrNull { it.id == id } }
@@ -344,10 +347,28 @@ fun PatientsScreen(viewModel: PatientsViewModel) {
                     ShareHelper.shareToPatient(context, patient.phone, txt, "Parchi Bhejein")
                 }
             },
+            onReturnVisit = { visit ->
+                scope.launch {
+                    val items = viewModel.getVisitItems(visit.id)
+                    returnDialogState = visit.id to items
+                }
+            },
             onUpdatePatient = { name, phone, guardian, village, age, notes, onErr, onDone ->
                 viewModel.updatePatient(patient.id, name, phone, guardian, village, age, notes, onDone, onErr)
             },
             onDeletePatient = { viewModel.softDeletePatient(patient.id) }
+        )
+    }
+
+    returnDialogState?.let { (visitId, items) ->
+        ReturnExchangeDialog(
+            items = items,
+            onConfirmReturn = { selections, refundMode, note, onErr ->
+                viewModel.recordReturn(visitId, selections, refundMode, note, {
+                    returnDialogState = null
+                }, onErr)
+            },
+            onDismiss = { returnDialogState = null }
         )
     }
 
@@ -461,6 +482,7 @@ private fun PatientDetailSheet(
     onRecordRepayment: (Long, String, String, Boolean, (String) -> Unit, () -> Unit) -> Unit,
     onShareReminder: () -> Unit,
     onShareVisit: (VisitEntity) -> Unit,
+    onReturnVisit: (VisitEntity) -> Unit,
     onUpdatePatient: (String, String, String, String, Int?, String, (String) -> Unit, () -> Unit) -> Unit,
     onDeletePatient: () -> Unit
 ) {
@@ -652,9 +674,19 @@ private fun PatientDetailSheet(
                                     }
                                     AmountText(
                                         text = if (visit.isFree) "Muft" else CurrencyFormatter.formatPaise(visit.netAmountPaise),
-                                        color = if (visit.udhaarPaise > 0L) AMedColors.AlertRed else AMedColors.TextPrimary
+                                        color = if (visit.udhaarPaise > 0L || visit.entryType == VisitEntryTypes.RETURN) AMedColors.AlertRed else AMedColors.TextPrimary
                                     )
-                                    IconButton(onClick = { onShareVisit(visit) }, modifier = Modifier.size(38.dp)) {
+                                    if (visit.entryType == VisitEntryTypes.VISIT) {
+                                        IconButton(onClick = { onReturnVisit(visit) }, modifier = Modifier.size(36.dp)) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_lucide_arrow_left_right),
+                                                contentDescription = "Return",
+                                                tint = AMedColors.TextMuted,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    IconButton(onClick = { onShareVisit(visit) }, modifier = Modifier.size(36.dp)) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_lucide_share_2),
                                             contentDescription = "Share",

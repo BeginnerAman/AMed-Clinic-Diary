@@ -65,15 +65,15 @@
 - [x] `+ Stock Jodna` sheet adding batches with `stock_ledger` `PURCHASE` entry (live total preview, optional expiry `MM/YYYY`, ready for wholesaler/photo link in Phases 7-8).
 - [x] Stock passbook view per medicine (+ FIFO batch rows when Layer 3 toggle ON or expired batch exists).
 - [x] CRUD for customizable Combo Kits & Quick Services (non-stock items).
-- [ ] **Verify:** Green GitHub Actions build.
+- [x] **Verify:** Green GitHub Actions build. (Run `52542259988` green in 4m15s after `AuditLogEntity` named-args fix.)
 
 ## Phase 7 - Layer 2 Expandable `"Aur Options"` Drawer
 **Goal:** Keep default UI clean while giving power features inside a collapsible drawer.
 **Target Files:** `ui/aaj/AurOptionsDrawer.kt`, `core/media/PhotoCompressor.kt`, `data/repository/VisitRepository.kt` (return/exchange), `ui/patients/ReturnExchangeSheet.kt`.
-- [ ] Split payment inputs (`Cash` + `UPI` + `Udhaar` + `Chhoot/Discount`) with live validation.
-- [ ] Back-dated entry date picker preserving historical `visit_date`.
-- [ ] Medicine return/exchange flow (returns qty to batch/stock ledger, adjusts cash/udhaar ledger, validates max return qty).
-- [ ] Bill/wholesaler photo attachment (Photo Picker / Camera intent -> resized & JPEG compressed ~150-300 KB -> saved in `filesDir/photos/`).
+- [x] Split payment inputs (`Cash` + `UPI` + `Udhaar` + `Chhoot/Discount`) with live validation inside collapsible `"Aur Options"` drawer.
+- [x] Back-dated entry date picker preserving historical `visit_date` (`Aaj`, `Kal`, `DatePickerDialog`).
+- [x] Medicine return/exchange flow (restores qty to batch/stock ledger via reverse FIFO, adjusts cash/upi/udhaar ledger, validates max return qty).
+- [x] Bill/wholesaler photo attachment (Photo Picker / Camera via `FileProvider` -> EXIF-rotated, resized & JPEG compressed ~150-300 KB -> saved in `filesDir/photos/`).
 - [ ] **Verify:** Green GitHub Actions build.
 
 ## Phase 8 - Layer 3 Settings Toggles (Default OFF)
@@ -118,7 +118,8 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 6 - Code complete, verifying CI):** Added `data/repository/InventoryRepository.kt`, `ui/dawa/{DawaViewModel,DawaScreen,DawaDialogs}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Features `Stock` / `Combo Kits` / `Services` sub-tabs, `Sab` / `Kam Stock` / `Expire / Jald` filters, strip-to-unit live math, `+ Stock Jodna` inward batches with immutable `PURCHASE` stock ledger, Medicine Detail with Stock Passbook & batch rows (gated by Layer 3 toggle + always shown when expired), and full Combo Kit & Quick Service CRUD. Next: verify green CI, then start **Phase 7**.
+- **2026-12-29 (Phase 7 - Code complete, verifying CI):** Added `core/media/PhotoCompressor.kt` (EXIF-rotated 1280px max, iterative JPEG <=300 KB), `ui/aaj/AurOptionsDrawer.kt` (collapsible split payment + discount + back-date + camera/gallery compressed photo), wired into `BillEntrySheet.kt`; added `@Transaction` `recordMedicineReturn()` in `VisitRepository.kt` and `ui/patients/ReturnExchangeSheet.kt` wired into `PatientsViewModel.kt` & `PatientsScreen.kt`. Next: verify green CI, then start **Phase 8**.
+- **2026-12-29 (Phase 6 - Verified green CI):** Added `InventoryRepository.kt`, `ui/dawa/{DawaViewModel,DawaScreen,DawaDialogs}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52542259988` green (4m15s after `AuditLogEntity` named-args fix).
 - **2026-12-29 (Phase 5 - Verified green CI):** Added `PatientRepository.kt`, `ui/patients/{PatientsViewModel,PatientsScreen,JamaKareinDialog,EditPatientDialog}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52540298588` green on first try (4m04s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 4 - Verified green CI):** Added `VisitRepository.kt`, `ui/aaj/{AajViewModel,AajScreen,BillEntrySheet}.kt`, wired into `AppContainer.kt`, `AMedNavHost.kt`, `MainActivity.kt`. Run `52538848685` green on first try (3m19s, `AMed-release-unsigned.apk` 1.7 MB, `AMed-debug.apk` 13 MB).
 - **2026-12-29 (Phase 3 - Verified green CI):** Added `domain/licensing/*`, `core/crash/LocalCrashLogger.kt`, `core/share/ShareHelper.kt`, `ui/gate/*`, `LicensingTest.kt`. Run `52537775552` green on first try (2m54s, `AMed-release-unsigned.apk` 1.6 MB, `AMed-debug.apk` 13 MB).

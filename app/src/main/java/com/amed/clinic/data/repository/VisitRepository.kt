@@ -87,6 +87,16 @@ data class SaveVisitResult(
     val parchiText: String
 )
 
+data class ReturnItemSelection(
+    val visitItemId: Long,
+    val returnQtyUnits: Int
+)
+
+data class ReturnResult(
+    val returnVisitId: Long,
+    val refundPaise: Long
+)
+
 data class KitPreloadData(
     val kit: ComboKitEntity,
     val items: List<DraftBillItem>
@@ -115,6 +125,161 @@ class VisitRepository(private val db: AMedDatabase) {
 
     suspend fun getVisitItems(visitId: Long): List<VisitItemEntity> =
         db.visitDao().getItemsForVisit(visitId)
+
+    /**
+     * Records medicine return / exchange atomically:
+     * - Validates max returnable qty (`qty_units - returned_qty_units`).
+     * - Restores returned units back into original batches (reverse FIFO) + appends immutable RETURN stock_ledger row.
+     * - Creates a child RETURN visit row with negative amounts so period reports net out accurately.
+     * - Appends RETURN_CREDIT to udhaar_ledger when adjusted against due.
+     */
+    suspend fun recordMedicineReturn(
+        originalVisitId: Long,
+        selections: List<ReturnItemSelection>,
+        refundMode: String, // CASH, UPI, or UDHAAR
+        note: String?,
+        actorRole: String = ActorRoles.OWNER
+    ): AppResult<ReturnResult> {
+        val cleanSelections = selections.filter { it.returnQtyUnits > 0 }
+        if (cleanSelections.isEmpty()) {
+            return AppResult.Error("Wapas karne ke liye kam se kam 1 dawa chunein.")
+        }
+        val now = System.currentTimeMillis()
+        val today = DateFormatters.todayEpochDay()
+
+        return try {
+            val result = db.withTransaction {
+                val original = db.visitDao().getVisitById(originalVisitId)
+                    ?: throw IllegalStateException("Original bill nahi mila.")
+                if (original.entryType != VisitEntryTypes.VISIT) {
+                    throw IllegalStateException("Return bill ka dubara return nahi ho sakta.")
+                }
+
+                val existingItems = db.visitDao().getItemsForVisit(originalVisitId).associateBy { it.id }
+                var totalRefundPaise = 0L
+                val returnVisitItems = mutableListOf<VisitItemEntity>()
+
+                for (sel in cleanSelections) {
+                    val item = existingItems[sel.visitItemId]
+                        ?: throw IllegalStateException("Bill item nahi mila.")
+                    val maxReturnable = (item.qtyUnits - item.returnedQtyUnits).coerceAtLeast(0)
+                    if (sel.returnQtyUnits > maxReturnable) {
+                        throw IllegalArgumentException("${item.itemNameSnapshot}: max $maxReturnable ${item.unitLabelSnapshot} wapas kar sakte hain.")
+                    }
+
+                    val lineRefund = StripUnitCalculator.calculateLineTotalPaise(item.unitPricePaise, sel.returnQtyUnits)
+                    totalRefundPaise += lineRefund
+                    db.visitDao().incrementReturnedQty(item.id, sel.returnQtyUnits)
+
+                    if (item.itemType == VisitItemTypes.MEDICINE && item.medicineId != null) {
+                        val originalAllocs: List<BatchAllocation> = item.batchAllocationsJson?.let { raw ->
+                            runCatching { json.decodeFromString<List<BatchAllocation>>(raw) }.getOrNull()
+                        }.orEmpty()
+                        val restorePlan = FifoAllocator.planReturnRestore(originalAllocs, sel.returnQtyUnits)
+                        var runningBal = db.medicineDao().getTotalStockUnits(item.medicineId)
+                        for (alloc in restorePlan) {
+                            if (alloc.batchId != null) {
+                                db.medicineDao().adjustBatchQty(alloc.batchId, alloc.qtyUnits, now)
+                            }
+                            runningBal += alloc.qtyUnits
+                            db.stockLedgerDao().insert(
+                                StockLedgerEntity(
+                                    medicineId = item.medicineId,
+                                    batchId = alloc.batchId,
+                                    deltaUnits = alloc.qtyUnits,
+                                    balanceAfterUnits = runningBal,
+                                    reason = StockLedgerReasons.RETURN,
+                                    refVisitId = originalVisitId,
+                                    note = note?.trim()?.ifEmpty { null } ?: "Return (Bill #$originalVisitId)",
+                                    entryTimestamp = now,
+                                    actorRole = actorRole
+                                )
+                            )
+                        }
+                    }
+
+                    returnVisitItems.add(
+                        VisitItemEntity(
+                            visitId = 0L, // replaced after insert
+                            itemType = item.itemType,
+                            medicineId = item.medicineId,
+                            serviceId = item.serviceId,
+                            itemNameSnapshot = item.itemNameSnapshot,
+                            qtyUnits = sel.returnQtyUnits,
+                            unitLabelSnapshot = item.unitLabelSnapshot,
+                            unitPricePaise = item.unitPricePaise,
+                            lineTotalPaise = -lineRefund,
+                            dosageNote = "Wapsi / Return"
+                        )
+                    )
+                }
+
+                val refundCash = if (refundMode == PaymentModes.CASH) -totalRefundPaise else 0L
+                val refundUpi = if (refundMode == PaymentModes.UPI) -totalRefundPaise else 0L
+                val refundUdhaar = if (refundMode == PaymentModes.UDHAAR) -totalRefundPaise else 0L
+
+                val retVisitId = db.visitDao().insertVisit(
+                    VisitEntity(
+                        patientId = original.patientId,
+                        visitDate = today,
+                        visitTimestamp = now,
+                        complaintNote = "Return (Bill #$originalVisitId)" + (note?.trim()?.takeIf { it.isNotEmpty() }?.let { " - $it" }.orEmpty()),
+                        totalAmountPaise = -totalRefundPaise,
+                        discountPaise = 0L,
+                        netAmountPaise = -totalRefundPaise,
+                        paidCashPaise = refundCash,
+                        paidUpiPaise = refundUpi,
+                        udhaarPaise = refundUdhaar,
+                        isFree = false,
+                        paymentSummaryMode = refundMode,
+                        entryType = VisitEntryTypes.RETURN,
+                        parentVisitId = originalVisitId,
+                        isSample = false,
+                        createdAt = now,
+                        updatedAt = now
+                    )
+                )
+                db.visitDao().insertItems(returnVisitItems.map { it.copy(visitId = retVisitId) })
+
+                if (refundMode == PaymentModes.UDHAAR && totalRefundPaise > 0L) {
+                    val prevBal = db.udhaarLedgerDao().getBalanceForPatient(original.patientId)
+                    db.udhaarLedgerDao().insert(
+                        UdhaarLedgerEntity(
+                            patientId = original.patientId,
+                            visitId = retVisitId,
+                            deltaPaise = -totalRefundPaise,
+                            balanceAfterPaise = prevBal - totalRefundPaise,
+                            entryType = UdhaarEntryTypes.RETURN_CREDIT,
+                            paymentMode = PaymentModes.ADJUST,
+                            entryDate = today,
+                            note = "Dawa wapsi (Bill #$originalVisitId)",
+                            isSample = false,
+                            entryTimestamp = now,
+                            actorRole = actorRole
+                        )
+                    )
+                }
+
+                db.auditLogDao().insert(
+                    AuditLogEntity(
+                        entityType = "VISIT",
+                        entityId = retVisitId,
+                        action = AuditActions.RETURN,
+                        summaryNote = "Return against #$originalVisitId - ${CurrencyFormatter.formatPaise(totalRefundPaise)} ($refundMode)",
+                        actorRole = actorRole,
+                        timestamp = now
+                    )
+                )
+
+                ReturnResult(returnVisitId = retVisitId, refundPaise = totalRefundPaise)
+            }
+            AppResult.Success(result)
+        } catch (e: SQLiteFullException) {
+            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+        } catch (e: Exception) {
+            AppResult.Error(e.message ?: "Return save nahi ho saka.", e)
+        }
+    }
 
     suspend fun loadKitPreload(kit: ComboKitEntity): KitPreloadData {
         val rawItems: List<ComboKitItemEntity> = db.comboKitDao().getItemsForKit(kit.id)

@@ -320,6 +320,28 @@ class PatientsViewModel(
         return visitRepo.buildParchiTextForVisit(visitId, patientName, profile.clinicName, profile.doctorName)
     }
 
+    suspend fun getVisitItems(visitId: Long) = visitRepo.getVisitItems(visitId)
+
+    fun recordReturn(
+        originalVisitId: Long,
+        selections: List<com.amed.clinic.data.repository.ReturnItemSelection>,
+        refundMode: String,
+        note: String,
+        onDone: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (!licenseManager.canWriteData()) {
+            onError("Trial khatam ho gaya hai - return save karne ke liye license activate karein.")
+            return
+        }
+        viewModelScope.launch {
+            when (val res = visitRepo.recordMedicineReturn(originalVisitId, selections, refundMode, note, ActorRoles.OWNER)) {
+                is AppResult.Success -> onDone()
+                is AppResult.Error -> onError(res.message)
+            }
+        }
+    }
+
     fun getReminderText(patientName: String, duePaise: Long): String {
         val p = uiState.value.clinicProfile
         return patientRepo.buildUdhaarReminderText(p.clinicName, p.doctorName, patientName, duePaise)

@@ -701,7 +701,7 @@ fun BillEntrySheet(
                             ).forEach { (mode, label) ->
                                 QuickChip(
                                     label = label,
-                                    selected = draft.paymentMode == mode,
+                                    selected = !draft.isSplitMode && draft.paymentMode == mode,
                                     selectedBg = if (mode == PaymentModes.UDHAAR) AMedColors.AlertRedSoft else AMedColors.PrimaryTealSoft,
                                     selectedFg = if (mode == PaymentModes.UDHAAR) AMedColors.AlertRed else AMedColors.PrimaryTealDark,
                                     onClick = {
@@ -712,6 +712,15 @@ fun BillEntrySheet(
                             }
                         }
                     }
+                }
+
+                // Layer 2: Expandable "Aur Options" Drawer (hidden by default)
+                item(key = "aur_options") {
+                    AurOptionsDrawer(
+                        draft = draft,
+                        effectiveTotalPaise = effectiveTotalPaise,
+                        onDraftChange = { updated -> draft = updated }
+                    )
                 }
             }
 

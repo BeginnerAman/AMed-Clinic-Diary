@@ -46,7 +46,7 @@
 ## 6. Text, UI & Formatting Standards
 - **Hyphen Rule:** ALWAYS use standard ASCII hyphen `-` (never em dash `—` or en dash `–`) in all user-facing strings, WhatsApp messages, and UI text.
 - **Zero Emojis:** NEVER put emojis in UI buttons, headings, tabs, cards, or alerts. Use Lucide vector icons only.
-- **Hinglish Clarity:** Keep strings short, natural, and respectful (see Glossary in `specs/ui-context.md`). Centralize reusable strings cleanly.
+- **UI Copy Tone (Professional Medical English):** Use crisp, short, respectful **simple English** across all buttons, labels, settings, error messages, and WhatsApp receipts/reminders (e.g., `Today`, `Patients`, `Medicines`, `Accounts`, `Save`, `Cancel`, `Delete`, `Due`, `Collect Payment`, `Add Expense`, `Free`, `Paid`). Avoid raw/heavy Hinglish verbs or developer jargon (`Layer 1/2/3`, `Default OFF`, `FIFO`, `Phase N`). Centralize reusable strings cleanly.
 - **Currency & Numbers:** Format INR with Indian digit grouping (`₹1,250`, `₹1,25,000`). Omit `.00` when paise is zero. Apply `fontFeatureSettings = "tnum"` on every numeric/amount `Text`.
 - **Alignment:** Left-align text/names; right-align all `₹` amounts and stock counts.
 - **Tooltips:** Use custom flat in-app info popups/dialogs rather than default Android tooltips.

@@ -15,12 +15,12 @@ object UnitTypes {
     val ALL = listOf(TABLET, CAPSULE, ML, INJECTION, BOTTLE, SACHET, TUBE, DROP)
 
     fun singularLabel(unitType: String): String = when (unitType) {
-        TABLET -> "goli"
-        CAPSULE -> "capsule"
+        TABLET -> "tab"
+        CAPSULE -> "cap"
         ML -> "ml"
         INJECTION -> "inj"
         BOTTLE -> "bottle"
-        SACHET -> "packet"
+        SACHET -> "sachet"
         TUBE -> "tube"
         DROP -> "bottle"
         else -> "unit"
@@ -29,7 +29,7 @@ object UnitTypes {
     fun packLabel(unitType: String, unitsPerStrip: Int): String {
         if (unitsPerStrip <= 1) return singularLabel(unitType)
         return when (unitType) {
-            TABLET, CAPSULE -> "patta"
+            TABLET, CAPSULE -> "strip"
             INJECTION -> "box"
             SACHET -> "box"
             else -> "pack"
@@ -39,9 +39,9 @@ object UnitTypes {
     fun pluralPackLabel(unitType: String, unitsPerStrip: Int): String {
         if (unitsPerStrip <= 1) return singularLabel(unitType)
         return when (unitType) {
-            TABLET, CAPSULE -> "patte"
-            INJECTION, SACHET -> "box"
-            else -> "pack"
+            TABLET, CAPSULE -> "strips"
+            INJECTION, SACHET -> "boxes"
+            else -> "packs"
         }
     }
 }

@@ -29,7 +29,7 @@ object BackupCrypto {
     }
 
     fun encrypt(plainBytes: ByteArray, pin: String): Result<ByteArray> = runCatching {
-        require(pin.length >= 4) { "Backup PIN kam se kam 4 digit ka hona chahiye." }
+        require(pin.length >= 4) { "Backup PIN must be at least 4 digits." }
         val rng = SecureRandom()
         val salt = ByteArray(SALT_LEN).also { rng.nextBytes(it) }
         val iv = ByteArray(IV_LEN).also { rng.nextBytes(it) }
@@ -48,8 +48,8 @@ object BackupCrypto {
     }
 
     fun decrypt(encryptedBytes: ByteArray, pin: String): Result<ByteArray> = runCatching {
-        require(isEncryptedBackup(encryptedBytes)) { "Ye valid encrypted AMed backup file nahi hai." }
-        require(encryptedBytes.size > HEADER_LEN + 16) { "Backup file adhoori ya kharab hai." }
+        require(isEncryptedBackup(encryptedBytes)) { "Invalid AMed encrypted backup file." }
+        require(encryptedBytes.size > HEADER_LEN + 16) { "Backup file is incomplete or corrupted." }
 
         val salt = encryptedBytes.copyOfRange(MAGIC.size, MAGIC.size + SALT_LEN)
         val iv = encryptedBytes.copyOfRange(MAGIC.size + SALT_LEN, HEADER_LEN)

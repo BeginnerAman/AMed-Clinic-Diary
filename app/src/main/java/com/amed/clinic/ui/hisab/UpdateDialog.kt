@@ -39,11 +39,11 @@ fun UpdateAvailableDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text("Naya Update: v${info.versionName}", style = AMedTextStyles.ScreenTitle) },
+        title = { Text("Update Available: v${info.versionName}", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Purana data bina hataye seedhe update ho jayega.",
+                    "Installs directly over your current app without losing any clinic data.",
                     style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
                 )
                 if (info.changelog.isNotBlank()) {
@@ -54,7 +54,7 @@ fun UpdateAvailableDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Baad Me", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Later", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {
@@ -62,12 +62,12 @@ fun UpdateAvailableDialog(
                 enabled = !downloading,
                 onClick = {
                     if (!updater.canInstallUnknownApps()) {
-                        statusMsg = "Pehle 'Install unknown apps' permission ON karein." to BannerTone.WARNING
+                        statusMsg = "Enable 'Install unknown apps' permission first." to BannerTone.WARNING
                         updater.openInstallPermissionSettings(context)
                         return@TextButton
                     }
                     downloading = true
-                    statusMsg = "Update download ho raha hai..." to BannerTone.INFO
+                    statusMsg = "Downloading update..." to BannerTone.INFO
                     scope.launch {
                         when (val res = updater.downloadAndVerifyApk(info)) {
                             is AppResult.Success -> {
@@ -83,7 +83,7 @@ fun UpdateAvailableDialog(
                 }
             ) {
                 Text(
-                    text = if (downloading) "Downloading..." else "Update Karein",
+                    text = if (downloading) "Downloading..." else "Update Now",
                     style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)
                 )
             }

@@ -131,8 +131,8 @@ class DatabaseSeeder(
                 // 3 default combo kits
                 val bukharKitId = db.comboKitDao().insertKit(
                     ComboKitEntity(
-                        name = "Bukhar Kit",
-                        nameNormalized = FuzzySearchMatcher.normalize("Bukhar Kit Fever"),
+                        name = "Fever Kit",
+                        nameNormalized = FuzzySearchMatcher.normalize("Fever Kit Bukhar"),
                         defaultFeePaise = 10000L,
                         sortOrder = 1,
                         createdAt = now,
@@ -149,8 +149,8 @@ class DatabaseSeeder(
 
                 val khansiKitId = db.comboKitDao().insertKit(
                     ComboKitEntity(
-                        name = "Khansi / Sardi Kit",
-                        nameNormalized = FuzzySearchMatcher.normalize("Khansi Sardi Cold Cough Kit"),
+                        name = "Cold & Cough Kit",
+                        nameNormalized = FuzzySearchMatcher.normalize("Cold Cough Khansi Sardi Kit"),
                         defaultFeePaise = 12000L,
                         sortOrder = 2,
                         createdAt = now,
@@ -167,8 +167,8 @@ class DatabaseSeeder(
 
                 val petKitId = db.comboKitDao().insertKit(
                     ComboKitEntity(
-                        name = "Pet Dard / Acidity Kit",
-                        nameNormalized = FuzzySearchMatcher.normalize("Pet Dard Gas Acidity Loose Motion Kit"),
+                        name = "Acidity & Pain Kit",
+                        nameNormalized = FuzzySearchMatcher.normalize("Acidity Gas Pain Loose Motion Kit"),
                         defaultFeePaise = 10000L,
                         sortOrder = 3,
                         createdAt = now,
@@ -235,7 +235,7 @@ class DatabaseSeeder(
                         patientId = p1,
                         visitDate = today,
                         visitTimestamp = now - 3600_000L,
-                        complaintNote = "Bukhar Kit (Sample)",
+                        complaintNote = "Fever Kit (Sample)",
                         totalAmountPaise = 10000L,
                         netAmountPaise = 10000L,
                         paidCashPaise = 10000L,
@@ -266,7 +266,7 @@ class DatabaseSeeder(
                         patientId = p2,
                         visitDate = today,
                         visitTimestamp = now - 2400_000L,
-                        complaintNote = "Khansi aur Sardi (Sample)",
+                        complaintNote = "Cold & Cough (Sample)",
                         totalAmountPaise = 15000L,
                         netAmountPaise = 15000L,
                         paidUpiPaise = 15000L,
@@ -283,7 +283,7 @@ class DatabaseSeeder(
                             visitId = v2,
                             itemType = VisitItemTypes.SERVICE,
                             serviceId = feesId,
-                            itemNameSnapshot = "Khansi / Sardi Kit",
+                            itemNameSnapshot = "Cold & Cough Kit",
                             qtyUnits = 1,
                             unitLabelSnapshot = "kit",
                             unitPricePaise = 15000L,
@@ -297,7 +297,7 @@ class DatabaseSeeder(
                         patientId = p3,
                         visitDate = today,
                         visitTimestamp = now - 1200_000L,
-                        complaintNote = "Acidity (Sample Udhaar)",
+                        complaintNote = "Acidity (Sample Due)",
                         totalAmountPaise = 12000L,
                         netAmountPaise = 12000L,
                         udhaarPaise = 12000L,
@@ -314,7 +314,7 @@ class DatabaseSeeder(
                             visitId = v3,
                             itemType = VisitItemTypes.SERVICE,
                             serviceId = feesId,
-                            itemNameSnapshot = "Pet Dard / Acidity Kit",
+                            itemNameSnapshot = "Acidity & Pain Kit",
                             qtyUnits = 1,
                             unitLabelSnapshot = "kit",
                             unitPricePaise = 12000L,
@@ -331,7 +331,7 @@ class DatabaseSeeder(
                         entryType = UdhaarEntryTypes.BILL_DUE,
                         paymentMode = PaymentModes.UDHAAR,
                         entryDate = today,
-                        note = "Sample Udhaar entry",
+                        note = "Sample due entry",
                         isSample = true,
                         entryTimestamp = now - 1200_000L,
                         actorRole = ActorRoles.OWNER

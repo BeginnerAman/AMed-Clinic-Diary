@@ -104,7 +104,7 @@ fun MedicineFormDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text(if (existing == null) "Nayi Dawa Jodein" else "Dawa Edit Karein", style = AMedTextStyles.ScreenTitle) },
+        title = { Text(if (existing == null) "Add Medicine" else "Edit Medicine", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(
                 modifier = Modifier
@@ -115,7 +115,7 @@ fun MedicineFormDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; errorMsg = null },
-                    label = { Text("Dawa ka Naam") },
+                    label = { Text("Medicine Name") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -150,7 +150,7 @@ fun MedicineFormDialog(
                     OutlinedTextField(
                         value = perStripText,
                         onValueChange = { perStripText = it.filter { c -> c.isDigit() }.take(3) },
-                        label = { Text("1 patta me goli") },
+                        label = { Text("Units per Strip") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -160,7 +160,7 @@ fun MedicineFormDialog(
                     OutlinedTextField(
                         value = lowText,
                         onValueChange = { lowText = it.filter { c -> c.isDigit() }.take(4) },
-                        label = { Text("Low alert (units)") },
+                        label = { Text("Low Stock Alert") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -176,7 +176,7 @@ fun MedicineFormDialog(
                     OutlinedTextField(
                         value = sellText,
                         onValueChange = { sellText = it },
-                        label = { Text("Bechne ka Rate (₹)") },
+                        label = { Text("Sell Price (₹)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -186,7 +186,7 @@ fun MedicineFormDialog(
                     OutlinedTextField(
                         value = buyText,
                         onValueChange = { buyText = it },
-                        label = { Text("Kharid Rate (₹)") },
+                        label = { Text("Purchase Price (₹)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -198,7 +198,7 @@ fun MedicineFormDialog(
                     OutlinedTextField(
                         value = openingStripsText,
                         onValueChange = { openingStripsText = it.filter { c -> c.isDigit() }.take(4) },
-                        label = { Text("Shuruati Stock (patte/bottles)") },
+                        label = { Text("Opening Stock (strips/bottles)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -213,7 +213,7 @@ fun MedicineFormDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {
@@ -284,7 +284,7 @@ fun StockInwardDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text("+ Stock Jodna", style = AMedTextStyles.ScreenTitle) },
+        title = { Text("Add Stock", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(
                 modifier = Modifier
@@ -301,7 +301,7 @@ fun StockInwardDialog(
                     OutlinedTextField(
                         value = stripsText,
                         onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
-                        label = { Text(if (medicine.unitsPerStrip > 1) "Patte" else "Qty") },
+                        label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Quantity") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -312,7 +312,7 @@ fun StockInwardDialog(
                         OutlinedTextField(
                             value = looseText,
                             onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
-                            label = { Text("Khulli ${UnitTypes.singularLabel(medicine.unitType)}") },
+                            label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             shape = AMedControlShape,
@@ -323,7 +323,7 @@ fun StockInwardDialog(
                 }
                 if (totalUnits > 0) {
                     StatusBanner(
-                        message = "Total joda jayega: ${StripUnitCalculator.formatStockUnits(totalUnits, medicine.unitsPerStrip, medicine.unitType)}",
+                        message = "Total to add: ${StripUnitCalculator.formatStockUnits(totalUnits, medicine.unitsPerStrip, medicine.unitType)}",
                         tone = BannerTone.SUCCESS
                     )
                 }
@@ -351,7 +351,7 @@ fun StockInwardDialog(
                 OutlinedTextField(
                     value = buyText,
                     onValueChange = { buyText = it },
-                    label = { Text("Kharid Rate / patta (₹)") },
+                    label = { Text("Purchase Price / Pack (₹)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -361,7 +361,7 @@ fun StockInwardDialog(
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
-                    label = { Text("Note / Agency (Opt.)") },
+                    label = { Text("Supplier / Note (Optional)") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = colors,
@@ -374,7 +374,7 @@ fun StockInwardDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {
@@ -385,7 +385,7 @@ fun StockInwardDialog(
                         null
                     } else {
                         parseMonthYearToEpochDay(expiryText) ?: run {
-                            errorMsg = "Expiry sahi format me dalein: MM/YYYY (jaise 08/2027)"
+                            errorMsg = "Invalid expiry format. Use MM/YYYY (e.g. 08/2027)."
                             return@TextButton
                         }
                     }
@@ -428,13 +428,13 @@ fun QuickServiceDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text(if (existing == null) "Nayi Service" else "Service Edit", style = AMedTextStyles.ScreenTitle) },
+        title = { Text(if (existing == null) "New Service" else "Edit Service", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; errorMsg = null },
-                    label = { Text("Service ka Naam") },
+                    label = { Text("Service Name") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = colors,
@@ -457,7 +457,7 @@ fun QuickServiceDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {
@@ -503,7 +503,7 @@ fun ComboKitDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text(if (existing == null) "Naya Combo Kit" else "Kit Edit Karein", style = AMedTextStyles.ScreenTitle) },
+        title = { Text(if (existing == null) "New Quick Kit" else "Edit Quick Kit", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(
                 modifier = Modifier
@@ -515,7 +515,7 @@ fun ComboKitDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; errorMsg = null },
-                    label = { Text("Kit ka Naam (jaise Bukhar Kit)") },
+                    label = { Text("Kit Name (e.g. Fever Kit)") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -527,7 +527,7 @@ fun ComboKitDialog(
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
-                    placeholder = { Text("Dawa search karke jodein") },
+                    placeholder = { Text("Search and add medicine...") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -555,7 +555,7 @@ fun ComboKitDialog(
                         Text("+", style = AMedTextStyles.SectionTitle.copy(color = AMedColors.PrimaryTealDark))
                     }
                 }
-                Text("Services Jodein", style = AMedTextStyles.Caption)
+                Text("Add Services", style = AMedTextStyles.Caption)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -621,7 +621,7 @@ fun ComboKitDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {

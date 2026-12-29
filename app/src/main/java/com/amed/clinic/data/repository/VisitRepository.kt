@@ -142,7 +142,7 @@ class VisitRepository(private val db: AMedDatabase) {
     ): AppResult<ReturnResult> {
         val cleanSelections = selections.filter { it.returnQtyUnits > 0 }
         if (cleanSelections.isEmpty()) {
-            return AppResult.Error("Wapas karne ke liye kam se kam 1 dawa chunein.")
+            return AppResult.Error("Select at least 1 item to return.")
         }
         val now = System.currentTimeMillis()
         val today = DateFormatters.todayEpochDay()
@@ -150,9 +150,9 @@ class VisitRepository(private val db: AMedDatabase) {
         return try {
             val result = db.withTransaction {
                 val original = db.visitDao().getVisitById(originalVisitId)
-                    ?: throw IllegalStateException("Original bill nahi mila.")
+                    ?: throw IllegalStateException("Original bill not found.")
                 if (original.entryType != VisitEntryTypes.VISIT) {
-                    throw IllegalStateException("Return bill ka dubara return nahi ho sakta.")
+                    throw IllegalStateException("Cannot return items from a return entry.")
                 }
 
                 val existingItems = db.visitDao().getItemsForVisit(originalVisitId).associateBy { it.id }
@@ -161,10 +161,10 @@ class VisitRepository(private val db: AMedDatabase) {
 
                 for (sel in cleanSelections) {
                     val item = existingItems[sel.visitItemId]
-                        ?: throw IllegalStateException("Bill item nahi mila.")
+                        ?: throw IllegalStateException("Bill item not found.")
                     val maxReturnable = (item.qtyUnits - item.returnedQtyUnits).coerceAtLeast(0)
                     if (sel.returnQtyUnits > maxReturnable) {
-                        throw IllegalArgumentException("${item.itemNameSnapshot}: max $maxReturnable ${item.unitLabelSnapshot} wapas kar sakte hain.")
+                        throw IllegalArgumentException("${item.itemNameSnapshot}: max $maxReturnable ${item.unitLabelSnapshot} returnable.")
                     }
 
                     val lineRefund = StripUnitCalculator.calculateLineTotalPaise(item.unitPricePaise, sel.returnQtyUnits)
@@ -209,7 +209,7 @@ class VisitRepository(private val db: AMedDatabase) {
                             unitLabelSnapshot = item.unitLabelSnapshot,
                             unitPricePaise = item.unitPricePaise,
                             lineTotalPaise = -lineRefund,
-                            dosageNote = "Wapsi / Return"
+                            dosageNote = "Return"
                         )
                     )
                 }
@@ -252,7 +252,7 @@ class VisitRepository(private val db: AMedDatabase) {
                             entryType = UdhaarEntryTypes.RETURN_CREDIT,
                             paymentMode = PaymentModes.ADJUST,
                             entryDate = today,
-                            note = "Dawa wapsi (Bill #$originalVisitId)",
+                            note = "Medicine return (Bill #$originalVisitId)",
                             isSample = false,
                             entryTimestamp = now,
                             actorRole = actorRole
@@ -275,9 +275,9 @@ class VisitRepository(private val db: AMedDatabase) {
             }
             AppResult.Success(result)
         } catch (e: SQLiteFullException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: Exception) {
-            AppResult.Error(e.message ?: "Return save nahi ho saka.", e)
+            AppResult.Error(e.message ?: "Unable to save return.", e)
         }
     }
 
@@ -329,7 +329,7 @@ class VisitRepository(private val db: AMedDatabase) {
     ): AppResult<SaveVisitResult> {
         val cleanName = draft.patientName.trim()
         if (draft.selectedPatientId == null && cleanName.isEmpty()) {
-            return AppResult.Error("Patient ka naam dalein.")
+            return AppResult.Error("Enter patient name.")
         }
 
         val itemsTotal = draft.items.sumOf {
@@ -371,7 +371,7 @@ class VisitRepository(private val db: AMedDatabase) {
                 val patient = if (draft.selectedPatientId != null) {
                     db.patientDao().getById(draft.selectedPatientId)?.also { existing ->
                         db.patientDao().update(existing.copy(updatedAt = now))
-                    } ?: throw IllegalStateException("Chuna hua patient nahi mila.")
+                    } ?: throw IllegalStateException("Selected patient not found.")
                 } else {
                     val ageInt = draft.ageText.trim().toIntOrNull()?.takeIf { it in 0..130 }
                     val newPatient = PatientEntity(
@@ -549,11 +549,11 @@ class VisitRepository(private val db: AMedDatabase) {
             }
             AppResult.Success(result)
         } catch (e: SQLiteFullException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: IOException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: Exception) {
-            AppResult.Error(e.message ?: "Save karte waqt dikkat aayi.", e)
+            AppResult.Error(e.message ?: "Unable to save bill.", e)
         }
     }
 
@@ -634,7 +634,7 @@ class VisitRepository(private val db: AMedDatabase) {
         }
     }.fold(
         onSuccess = { AppResult.Success(Unit) },
-        onFailure = { AppResult.Error("Undo karne me dikkat aayi.", it) }
+        onFailure = { AppResult.Error("Unable to undo visit.", it) }
     )
 
     suspend fun saveDraft(draft: VisitDraftPayload) {
@@ -733,16 +733,16 @@ class VisitRepository(private val db: AMedDatabase) {
         }
         appendLine("------------------------")
         if (isFree) {
-            appendLine("Bill: Muft (Free)")
+            appendLine("Bill: Free")
         } else {
             if (discountPaise > 0L) {
                 appendLine("Total: ${CurrencyFormatter.formatPaise(totalPaise)}")
-                appendLine("Chhoot: -${CurrencyFormatter.formatPaise(discountPaise)}")
+                appendLine("Discount: -${CurrencyFormatter.formatPaise(discountPaise)}")
             }
             appendLine("Net Bill: ${CurrencyFormatter.formatPaise(netPaise)}")
             if (paidCashPaise > 0L) appendLine("Cash: ${CurrencyFormatter.formatPaise(paidCashPaise)}")
             if (paidUpiPaise > 0L) appendLine("UPI: ${CurrencyFormatter.formatPaise(paidUpiPaise)}")
-            if (udhaarPaise > 0L) appendLine("Udhaar Baaki: ${CurrencyFormatter.formatPaise(udhaarPaise)}")
+            if (udhaarPaise > 0L) appendLine("Balance Due: ${CurrencyFormatter.formatPaise(udhaarPaise)}")
         }
     }.trimEnd()
 }

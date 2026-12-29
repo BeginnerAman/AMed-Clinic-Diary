@@ -147,7 +147,7 @@ class AajViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - naya bill save karne ke liye license activate karein.")
+            onError("Trial expired. Activate license to save new bills.")
             return
         }
 
@@ -173,16 +173,16 @@ class AajViewModel(
                     val saved = result.data
                     val warn = when {
                         saved.usedExpiredWarning && saved.usedZeroStockWarning ->
-                            "Expire aur zero-stock dawa use hui - stock check karein."
+                            "Expired and zero-stock items used. Review stock."
                         saved.usedExpiredWarning ->
-                            "Expire dawa use hui - batch check karein."
+                            "Expired batch used. Review expiry dates."
                         saved.usedZeroStockWarning ->
-                            "Stock khatam tha - bill ban gaya."
+                            "Zero-stock item billed."
                         else -> null
                     }
                     showUndoSnackbar(
                         visitId = saved.visitId,
-                        message = "Save ho gaya - ${saved.patientName}",
+                        message = "Saved - ${saved.patientName}",
                         warningNote = warn
                     )
                     onSaved(saved, shareAfterSave)

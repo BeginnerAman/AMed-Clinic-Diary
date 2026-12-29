@@ -4,32 +4,32 @@
     <string name="app_header_title">AMed - Clinic Diary</string>
 
     <!-- Bottom navigation tabs -->
-    <string name="tab_aaj">Aaj</string>
+    <string name="tab_aaj">Today</string>
     <string name="tab_patients">Patients</string>
-    <string name="tab_dawa">Dawa</string>
-    <string name="tab_hisab">Hisab</string>
+    <string name="tab_dawa">Medicines</string>
+    <string name="tab_hisab">Accounts</string>
 
     <!-- Common actions -->
-    <string name="action_new_patient_bill">Naya Patient / Bill</string>
-    <string name="action_jama_karein">Jama Karein</string>
-    <string name="action_kharcha_likhein">Kharcha Likhein</string>
-    <string name="action_ok">Theek Hai</string>
-    <string name="action_cancel">Radd Karein</string>
-    <string name="action_info">Jaankari</string>
+    <string name="action_new_patient_bill">New Bill</string>
+    <string name="action_jama_karein">Collect Payment</string>
+    <string name="action_kharcha_likhein">Add Expense</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_info">Info</string>
     <string name="action_search">Search</string>
 
-    <!-- Phase 1 shell labels -->
-    <string name="label_aaj_ki_kamai">Aaj ki Kamai</string>
+    <!-- Dashboard labels -->
+    <string name="label_aaj_ki_kamai">Today Earnings</string>
     <string name="label_cash_upi">Cash / UPI</string>
-    <string name="label_aaj_ka_udhaar">Aaj ka Udhaar</string>
-    <string name="label_aaj_ke_patient">Aaj ke Patient</string>
-    <string name="label_aaj_ke_visits">Aaj ke Visits</string>
-    <string name="empty_visits_title">Abhi koi visit nahi hai</string>
-    <string name="empty_visits_subtitle">Neeche button se pehla patient ya bill jodein.</string>
-    <string name="empty_patients_title">Patient list taiyaar ho rahi hai</string>
-    <string name="empty_patients_subtitle">Phase 2 me database aur Phase 5 me poori directory judegi.</string>
-    <string name="empty_dawa_title">Dawa stock taiyaar ho raha hai</string>
-    <string name="empty_dawa_subtitle">Phase 2 me 50+ dawa seed hongi aur Phase 6 me stock flow judega.</string>
-    <string name="empty_hisab_title">Hisab aur Settings taiyaar ho raha hai</string>
-    <string name="empty_hisab_subtitle">Backup, Helper PIN, License aur Reports aage ke phases me judenge.</string>
+    <string name="label_aaj_ka_udhaar">Today Due</string>
+    <string name="label_aaj_ke_patient">Today Patients</string>
+    <string name="label_aaj_ke_visits">Today Visits</string>
+    <string name="empty_visits_title">No visits yet today</string>
+    <string name="empty_visits_subtitle">Tap the button below to create your first bill.</string>
+    <string name="empty_patients_title">No patients yet</string>
+    <string name="empty_patients_subtitle">Patients will appear here after your first bill.</string>
+    <string name="empty_dawa_title">No medicines found</string>
+    <string name="empty_dawa_subtitle">Tap + Add Medicine to add clinic stock.</string>
+    <string name="empty_hisab_title">No records found</string>
+    <string name="empty_hisab_subtitle">Reports and summaries will appear here.</string>
 </resources>

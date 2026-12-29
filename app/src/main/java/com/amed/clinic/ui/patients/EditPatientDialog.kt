@@ -53,7 +53,7 @@ fun EditPatientDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text("Patient Edit Karein", style = AMedTextStyles.ScreenTitle) },
+        title = { Text("Edit Patient", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(
                 modifier = Modifier
@@ -64,7 +64,7 @@ fun EditPatientDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; errorMsg = null },
-                    label = { Text("Naam") },
+                    label = { Text("Name") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -84,7 +84,7 @@ fun EditPatientDialog(
                 OutlinedTextField(
                     value = guardian,
                     onValueChange = { guardian = it },
-                    label = { Text("Pita / Pati ka Naam") },
+                    label = { Text("Father / Husband Name") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = colors,
@@ -94,7 +94,7 @@ fun EditPatientDialog(
                     OutlinedTextField(
                         value = village,
                         onValueChange = { village = it },
-                        label = { Text("Gaon / Mohalla") },
+                        label = { Text("Village / Area") },
                         singleLine = true,
                         shape = AMedControlShape,
                         colors = colors,
@@ -103,7 +103,7 @@ fun EditPatientDialog(
                     OutlinedTextField(
                         value = ageText,
                         onValueChange = { ageText = it.filter { c -> c.isDigit() }.take(3) },
-                        label = { Text("Umar") },
+                        label = { Text("Age") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -114,7 +114,7 @@ fun EditPatientDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Extra Note (Optional)") },
+                    label = { Text("Notes (Optional)") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = colors,
@@ -127,7 +127,7 @@ fun EditPatientDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {

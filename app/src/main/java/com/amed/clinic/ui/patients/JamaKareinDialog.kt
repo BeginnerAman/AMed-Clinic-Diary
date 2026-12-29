@@ -62,7 +62,7 @@ fun JamaKareinDialog(
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
         title = {
-            Text(text = "+ Jama Karein", style = AMedTextStyles.ScreenTitle)
+            Text(text = "Collect Payment", style = AMedTextStyles.ScreenTitle)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -72,9 +72,9 @@ fun JamaKareinDialog(
                 )
                 StatusBanner(
                     message = if (currentDuePaise > 0L) {
-                        "Baaki Udhaar: ${CurrencyFormatter.formatPaise(currentDuePaise)}"
+                        "Balance Due: ${CurrencyFormatter.formatPaise(currentDuePaise)}"
                     } else {
-                        "Abhi koi udhaar baaki nahi hai (Saaf)."
+                        "No pending dues (Paid in Full)."
                     },
                     tone = if (currentDuePaise > 0L) BannerTone.ERROR else BannerTone.SUCCESS
                 )
@@ -85,7 +85,7 @@ fun JamaKareinDialog(
                         amountText = it
                         errorMsg = null
                     },
-                    label = { Text("Jama Amount (₹)") },
+                    label = { Text("Amount Received (₹)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -104,7 +104,7 @@ fun JamaKareinDialog(
                 ) {
                     if (currentDuePaise > 0L) {
                         QuickChip(
-                            label = "Poora",
+                            label = "Full",
                             selected = CurrencyFormatter.parseRupeesToPaise(amountText) == currentDuePaise,
                             onClick = {
                                 amountText = CurrencyFormatter.formatPaise(currentDuePaise, includeSymbol = false).replace(",", "")
@@ -167,7 +167,7 @@ fun JamaKareinDialog(
                         onClick = {
                             val paise = CurrencyFormatter.parseRupeesToPaise(amountText)
                             if (paise == null || paise <= 0L) {
-                                errorMsg = "Sahi amount dalein."
+                                errorMsg = "Enter a valid amount."
                                 return@OutlinedFlatButton
                             }
                             onSave(paise, paymentMode, noteText, true) { err -> errorMsg = err }
@@ -180,7 +180,7 @@ fun JamaKareinDialog(
                         onClick = {
                             val paise = CurrencyFormatter.parseRupeesToPaise(amountText)
                             if (paise == null || paise <= 0L) {
-                                errorMsg = "Sahi amount dalein."
+                                errorMsg = "Enter a valid amount."
                                 return@PrimaryFlatButton
                             }
                             onSave(paise, paymentMode, noteText, false) { err -> errorMsg = err }
@@ -192,7 +192,7 @@ fun JamaKareinDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Band Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Close", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         }
     )

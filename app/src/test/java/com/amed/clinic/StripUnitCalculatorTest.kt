@@ -19,12 +19,12 @@ class StripUnitCalculatorTest {
     }
 
     @Test
-    fun formatsHinglishStockStrings() {
-        assertEquals("4 patte + 6 goli", StripUnitCalculator.formatStockUnits(46, 10, UnitTypes.TABLET))
-        assertEquals("1 patta", StripUnitCalculator.formatStockUnits(10, 10, UnitTypes.TABLET))
-        assertEquals("6 goli", StripUnitCalculator.formatStockUnits(6, 10, UnitTypes.TABLET))
-        assertEquals("0 goli", StripUnitCalculator.formatStockUnits(0, 10, UnitTypes.TABLET))
+    fun formatsProfessionalStockStrings() {
+        assertEquals("4 strips + 6 tab", StripUnitCalculator.formatStockUnits(46, 10, UnitTypes.TABLET))
+        assertEquals("1 strip", StripUnitCalculator.formatStockUnits(10, 10, UnitTypes.TABLET))
+        assertEquals("6 tab", StripUnitCalculator.formatStockUnits(6, 10, UnitTypes.TABLET))
+        assertEquals("0 tab", StripUnitCalculator.formatStockUnits(0, 10, UnitTypes.TABLET))
         assertEquals("5 bottle", StripUnitCalculator.formatStockUnits(5, 1, UnitTypes.BOTTLE))
-        assertEquals("1 patta = 10 goli", StripUnitCalculator.formatStripHint(10, UnitTypes.TABLET))
+        assertEquals("1 strip = 10 tab", StripUnitCalculator.formatStripHint(10, UnitTypes.TABLET))
     }
 }

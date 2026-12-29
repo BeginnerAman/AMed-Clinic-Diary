@@ -99,7 +99,7 @@ object AntiTamperAndLicenseGuard {
         } else {
             LicenseState.ReadOnlyExpired(
                 deviceId = deviceId,
-                reasonMessage = "Trial khatam ho gaya hai - aapka data safe hai (sirf dekhne aur backup ke liye)."
+                reasonMessage = "Trial expired. Read-only mode active (your data is safe)."
             )
         }
     }

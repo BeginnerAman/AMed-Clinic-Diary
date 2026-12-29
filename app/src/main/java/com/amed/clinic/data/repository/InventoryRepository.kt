@@ -64,7 +64,7 @@ class InventoryRepository(private val db: AMedDatabase) {
         actorRole: String = ActorRoles.OWNER
     ): AppResult<Long> {
         val cleanName = name.trim()
-        if (cleanName.isEmpty()) return AppResult.Error("Dawa ka naam zaroori hai.")
+        if (cleanName.isEmpty()) return AppResult.Error("Enter medicine name.")
         val safePerStrip = unitsPerStrip.coerceAtLeast(1)
         val safeSell = stripSellPricePaise.coerceAtLeast(0L)
         val safeBuy = stripBuyPricePaise.coerceAtLeast(0L)
@@ -133,7 +133,7 @@ class InventoryRepository(private val db: AMedDatabase) {
                     medId
                 } else {
                     val existing = db.medicineDao().getById(id)
-                        ?: throw IllegalStateException("Dawa nahi mili.")
+                        ?: throw IllegalStateException("Medicine not found.")
                     db.medicineDao().updateMedicine(
                         existing.copy(
                             name = cleanName,
@@ -163,11 +163,11 @@ class InventoryRepository(private val db: AMedDatabase) {
             }
             AppResult.Success(savedId)
         } catch (e: SQLiteFullException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: IOException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: Exception) {
-            AppResult.Error(e.message ?: "Dawa save nahi ho saki.", e)
+            AppResult.Error(e.message ?: "Unable to save medicine.", e)
         }
     }
 
@@ -191,10 +191,10 @@ class InventoryRepository(private val db: AMedDatabase) {
         return try {
             val batchId = db.withTransaction {
                 val med = db.medicineDao().getById(medicineId)
-                    ?: throw IllegalStateException("Dawa nahi mili.")
+                    ?: throw IllegalStateException("Medicine not found.")
                 val totalUnits = StripUnitCalculator.toTotalUnits(strips, looseUnits, med.unitsPerStrip)
                 if (totalUnits <= 0) {
-                    throw IllegalArgumentException("Kam se kam 1 unit stock dalein.")
+                    throw IllegalArgumentException("Enter at least 1 unit of stock.")
                 }
 
                 val bId = db.medicineDao().insertBatch(
@@ -258,11 +258,11 @@ class InventoryRepository(private val db: AMedDatabase) {
             }
             AppResult.Success(batchId)
         } catch (e: SQLiteFullException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: IOException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: Exception) {
-            AppResult.Error(e.message ?: "Stock add nahi ho saka.", e)
+            AppResult.Error(e.message ?: "Unable to add stock.", e)
         }
     }
 
@@ -284,7 +284,7 @@ class InventoryRepository(private val db: AMedDatabase) {
             }
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error("Dawa hatane me dikkat aayi.", it) }
+            onFailure = { AppResult.Error("Unable to delete medicine.", it) }
         )
 
     // Quick Services CRUD (never touches stock)
@@ -295,7 +295,7 @@ class InventoryRepository(private val db: AMedDatabase) {
         actorRole: String = ActorRoles.OWNER
     ): AppResult<Unit> {
         val clean = name.trim()
-        if (clean.isEmpty()) return AppResult.Error("Service ka naam dalein.")
+        if (clean.isEmpty()) return AppResult.Error("Enter service name.")
         val now = System.currentTimeMillis()
         return runCatching {
             db.withTransaction {
@@ -320,7 +320,7 @@ class InventoryRepository(private val db: AMedDatabase) {
                         )
                     )
                 } else {
-                    val existing = db.quickServiceDao().getById(id) ?: throw IllegalStateException("Service nahi mili.")
+                    val existing = db.quickServiceDao().getById(id) ?: throw IllegalStateException("Service not found.")
                     db.quickServiceDao().update(
                         existing.copy(
                             name = clean,
@@ -342,7 +342,7 @@ class InventoryRepository(private val db: AMedDatabase) {
             }
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error(it.message ?: "Service save nahi ho saki.", it) }
+            onFailure = { AppResult.Error(it.message ?: "Unable to save service.", it) }
         )
     }
 
@@ -350,7 +350,7 @@ class InventoryRepository(private val db: AMedDatabase) {
         db.quickServiceDao().softDelete(id, System.currentTimeMillis())
     }.fold(
         onSuccess = { AppResult.Success(Unit) },
-        onFailure = { AppResult.Error("Service hatane me dikkat aayi.", it) }
+        onFailure = { AppResult.Error("Unable to delete service.", it) }
     )
 
     // Combo Kits CRUD
@@ -361,8 +361,8 @@ class InventoryRepository(private val db: AMedDatabase) {
         actorRole: String = ActorRoles.OWNER
     ): AppResult<Unit> {
         val clean = name.trim()
-        if (clean.isEmpty()) return AppResult.Error("Kit ka naam dalein.")
-        if (items.isEmpty()) return AppResult.Error("Kam se kam 1 dawa ya service chunein.")
+        if (clean.isEmpty()) return AppResult.Error("Enter kit name.")
+        if (items.isEmpty()) return AppResult.Error("Select at least 1 medicine or service.")
         val now = System.currentTimeMillis()
         val normalized = FuzzySearchMatcher.normalize(clean)
 
@@ -416,7 +416,7 @@ class InventoryRepository(private val db: AMedDatabase) {
             }
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error(it.message ?: "Kit save nahi ho saka.", it) }
+            onFailure = { AppResult.Error(it.message ?: "Unable to save kit.", it) }
         )
     }
 
@@ -424,6 +424,6 @@ class InventoryRepository(private val db: AMedDatabase) {
         db.comboKitDao().softDelete(id, System.currentTimeMillis())
     }.fold(
         onSuccess = { AppResult.Success(Unit) },
-        onFailure = { AppResult.Error("Kit hatane me dikkat aayi.", it) }
+        onFailure = { AppResult.Error("Unable to delete kit.", it) }
     )
 }

@@ -64,7 +64,7 @@ fun ReturnExchangeDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text("Dawa Return / Badle", style = AMedTextStyles.ScreenTitle) },
+        title = { Text("Return / Exchange", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(
                 modifier = Modifier
@@ -74,13 +74,13 @@ fun ReturnExchangeDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    "Wapas ki gayi dawa stock me automatically wapas jud jayegi.",
+                    "Returned medicines are automatically added back to stock.",
                     style = AMedTextStyles.Caption
                 )
 
                 val returnableItems = items.filter { it.qtyUnits > it.returnedQtyUnits }
                 if (returnableItems.isEmpty()) {
-                    StatusBanner(message = "Is bill ke sabhi items pehle hi return ho chuke hain.", tone = BannerTone.INFO)
+                    StatusBanner(message = "All items in this bill have already been returned.", tone = BannerTone.INFO)
                 } else {
                     returnableItems.forEach { item ->
                         val maxQty = item.qtyUnits - item.returnedQtyUnits
@@ -133,16 +133,16 @@ fun ReturnExchangeDialog(
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("Wapsi ka Tareeka", style = AMedTextStyles.Caption)
+                Text("Refund Mode", style = AMedTextStyles.Caption)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     QuickChip("Cash", refundMode == PaymentModes.CASH, { refundMode = PaymentModes.CASH }, Modifier.weight(1f))
                     QuickChip("UPI", refundMode == PaymentModes.UPI, { refundMode = PaymentModes.UPI }, Modifier.weight(1f))
-                    QuickChip("Udhaar Kam", refundMode == PaymentModes.UDHAAR, { refundMode = PaymentModes.UDHAAR }, Modifier.weight(1f))
+                    QuickChip("Credit Due", refundMode == PaymentModes.UDHAAR, { refundMode = PaymentModes.UDHAAR }, Modifier.weight(1f))
                 }
 
                 if (totalRefundPaise > 0L) {
                     StatusBanner(
-                        message = "Wapsi amount: ${CurrencyFormatter.formatPaise(totalRefundPaise)}",
+                        message = "Refund amount: ${CurrencyFormatter.formatPaise(totalRefundPaise)}",
                         tone = BannerTone.WARNING
                     )
                 }
@@ -150,7 +150,7 @@ fun ReturnExchangeDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Kaaran / Note (Optional)") },
+                    label = { Text("Reason (Optional)") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -167,7 +167,7 @@ fun ReturnExchangeDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {
@@ -180,7 +180,7 @@ fun ReturnExchangeDialog(
                     onConfirmReturn(selections, refundMode, note) { err -> errorMsg = err }
                 }
             ) {
-                Text("Return Save", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                Text("Save Return", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
             }
         }
     )

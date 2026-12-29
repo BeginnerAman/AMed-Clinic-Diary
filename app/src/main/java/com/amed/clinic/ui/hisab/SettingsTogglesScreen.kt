@@ -144,10 +144,10 @@ fun HisabScreen(container: AppContainer) {
                 .padding(horizontal = AMedSpacing.ScreenHorizontal, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "Hisab & Settings", style = AMedTextStyles.ScreenTitle, modifier = Modifier.weight(1f))
+            Text(text = "Accounts & Settings", style = AMedTextStyles.ScreenTitle, modifier = Modifier.weight(1f))
             if (toggles.helperModeEnabled) {
                 OutlinedFlatButton(
-                    text = if (isHelperLocked) "Owner Unlock" else "Helper Lock",
+                    text = if (isHelperLocked) "Owner Unlock" else "Staff Lock",
                     iconRes = if (isHelperLocked) R.drawable.ic_lucide_lock else R.drawable.ic_lucide_unlock,
                     borderColor = if (isHelperLocked) AMedColors.WarningAmber else AMedColors.PrimaryTeal,
                     contentColor = if (isHelperLocked) AMedColors.WarningAmber else AMedColors.PrimaryTealDark,
@@ -170,7 +170,7 @@ fun HisabScreen(container: AppContainer) {
             if (isHelperLocked) {
                 item(key = "helper_banner") {
                     StatusBanner(
-                        message = "Helper Mode active hai - kamai, reports aur settings Owner PIN se locked hain.",
+                        message = "Staff Mode active. Earnings, reports, and settings require Owner PIN.",
                         tone = BannerTone.WARNING,
                         actionLabel = "Unlock",
                         onActionClick = { showVerifyPinDialog = { container.sessionRoleManager.unlockAsOwner() } }
@@ -184,9 +184,9 @@ fun HisabScreen(container: AppContainer) {
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    QuickChip("Aaj", periodTab == 0, { periodTab = 0 })
-                    QuickChip("7 Din", periodTab == 1, { periodTab = 1 })
-                    QuickChip("30 Din", periodTab == 2, { periodTab = 2 })
+                    QuickChip("Today", periodTab == 0, { periodTab = 0 })
+                    QuickChip("7 Days", periodTab == 1, { periodTab = 1 })
+                    QuickChip("30 Days", periodTab == 2, { periodTab = 2 })
                     QuickChip("Custom", periodTab == 3, { periodTab = 3 })
                 }
             }
@@ -214,7 +214,7 @@ fun HisabScreen(container: AppContainer) {
                 if (isHelperLocked) {
                     BentoCard(modifier = Modifier.fillMaxWidth(), onClick = { showVerifyPinDialog = { container.sessionRoleManager.unlockAsOwner() } }) {
                         Text("Reports Locked", style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
-                        Text("Tap karke Owner PIN dalein.", style = AMedTextStyles.Caption)
+                        Text("Tap to enter Owner PIN.", style = AMedTextStyles.Caption)
                     }
                 } else {
                     val netBachat = totals.totalEarningsPaise - expenseTotal
@@ -225,7 +225,7 @@ fun HisabScreen(container: AppContainer) {
                                 containerColor = AMedColors.PrimaryTealSoft,
                                 borderColor = AMedColors.PrimaryTeal.copy(alpha = 0.25f)
                             ) {
-                                Text("Kul Kamai (${totals.visitCount} bill)", style = AMedTextStyles.Caption.copy(color = AMedColors.PrimaryTealDark))
+                                Text("Earnings (${totals.visitCount} bills)", style = AMedTextStyles.Caption.copy(color = AMedColors.PrimaryTealDark))
                                 Spacer(modifier = Modifier.height(4.dp))
                                 AmountText(CurrencyFormatter.formatPaise(totals.totalEarningsPaise), color = AMedColors.PrimaryTealDark, style = AMedTextStyles.HeroKpi)
                             }
@@ -240,12 +240,12 @@ fun HisabScreen(container: AppContainer) {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BentoCard(modifier = Modifier.weight(1f)) {
-                                Text("Udhaar Diya", style = AMedTextStyles.Caption)
+                                Text("Due Issued", style = AMedTextStyles.Caption)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 AmountText(CurrencyFormatter.formatPaise(totals.udhaarGivenPaise), color = if (totals.udhaarGivenPaise > 0L) AMedColors.AlertRed else AMedColors.TextPrimary)
                             }
                             BentoCard(modifier = Modifier.weight(1f)) {
-                                Text("Udhaar Vasool", style = AMedTextStyles.Caption)
+                                Text("Due Collected", style = AMedTextStyles.Caption)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 AmountText(CurrencyFormatter.formatPaise(repayments), color = AMedColors.PaidGreen)
                             }
@@ -253,17 +253,17 @@ fun HisabScreen(container: AppContainer) {
                         if (toggles.expenseLogEnabled) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 BentoCard(modifier = Modifier.weight(1f), onClick = { showExpenseSheet = true }) {
-                                    Text("Kharcha", style = AMedTextStyles.Caption)
+                                    Text("Expenses", style = AMedTextStyles.Caption)
                                     AmountText(CurrencyFormatter.formatPaise(expenseTotal), color = AMedColors.WarningAmber)
                                 }
                                 BentoCard(modifier = Modifier.weight(1f)) {
-                                    Text("Net Bachat", style = AMedTextStyles.Caption)
+                                    Text("Net Profit", style = AMedTextStyles.Caption)
                                     AmountText(CurrencyFormatter.formatPaise(netBachat), color = if (netBachat >= 0L) AMedColors.PaidGreen else AMedColors.AlertRed)
                                 }
                             }
                         }
                         OutlinedFlatButton(
-                            text = "WhatsApp par Summary Bhejein",
+                            text = "Share Summary Report",
                             iconRes = R.drawable.ic_lucide_share_2,
                             borderColor = AMedColors.PrimaryTeal,
                             contentColor = AMedColors.PrimaryTealDark,
@@ -275,17 +275,17 @@ fun HisabScreen(container: AppContainer) {
                                     appendLine("------------------------")
                                     appendLine("Report: ${DateFormatters.formatEpochDay(startDay)} to ${DateFormatters.formatEpochDay(endDay)}")
                                     appendLine("Bills: ${totals.visitCount}")
-                                    appendLine("Kul Kamai: ${CurrencyFormatter.formatPaise(totals.totalEarningsPaise)}")
+                                    appendLine("Total Earnings: ${CurrencyFormatter.formatPaise(totals.totalEarningsPaise)}")
                                     appendLine("Cash: ${CurrencyFormatter.formatPaise(totals.cashCollectedPaise)}")
                                     appendLine("UPI: ${CurrencyFormatter.formatPaise(totals.upiCollectedPaise)}")
-                                    appendLine("Udhaar Diya: ${CurrencyFormatter.formatPaise(totals.udhaarGivenPaise)}")
-                                    appendLine("Udhaar Vasool: ${CurrencyFormatter.formatPaise(repayments)}")
+                                    appendLine("Due Issued: ${CurrencyFormatter.formatPaise(totals.udhaarGivenPaise)}")
+                                    appendLine("Due Collected: ${CurrencyFormatter.formatPaise(repayments)}")
                                     if (toggles.expenseLogEnabled) {
-                                        appendLine("Kharcha: ${CurrencyFormatter.formatPaise(expenseTotal)}")
-                                        appendLine("Net Bachat: ${CurrencyFormatter.formatPaise(netBachat)}")
+                                        appendLine("Expenses: ${CurrencyFormatter.formatPaise(expenseTotal)}")
+                                        appendLine("Net Profit: ${CurrencyFormatter.formatPaise(netBachat)}")
                                     }
                                 }.trimEnd()
-                                ShareHelper.shareToPatient(context, null, summary, "Hisab Share Karein")
+                                ShareHelper.shareToPatient(context, null, summary, "Share Summary")
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -301,16 +301,16 @@ fun HisabScreen(container: AppContainer) {
                             BentoCard(modifier = Modifier.weight(1f), onClick = { showExpenseSheet = true }) {
                                 Icon(painter = painterResource(id = R.drawable.ic_lucide_minus_circle), contentDescription = null, tint = AMedColors.WarningAmber, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text("Daily Kharcha", style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
-                                Text("- Kharcha Likhein", style = AMedTextStyles.Caption)
+                                Text("Expenses", style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
+                                Text("Track daily costs", style = AMedTextStyles.Caption)
                             }
                         }
                         if (toggles.wholesalerEnabled) {
                             BentoCard(modifier = Modifier.weight(1f), onClick = { requireOwner { showWholesalerSheet = true } }) {
                                 Icon(painter = painterResource(id = R.drawable.ic_lucide_truck), contentDescription = null, tint = AMedColors.PrimaryTealDark, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text("Wholesaler", style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
-                                Text("Agency Udhaar", style = AMedTextStyles.Caption)
+                                Text("Suppliers", style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
+                                Text("Distributor dues", style = AMedTextStyles.Caption)
                             }
                         }
                     }
@@ -318,28 +318,28 @@ fun HisabScreen(container: AppContainer) {
             }
 
             // Clinic & Diary
-            item(key = "clinic_hdr") { SectionHeader(title = "Clinic & Diary") }
+            item(key = "clinic_hdr") { SectionHeader(title = "Clinic") }
             item(key = "clinic_card") {
                 BentoCard(modifier = Modifier.fillMaxWidth()) {
                     NavRow(
                         iconRes = R.drawable.ic_lucide_file_pen_line,
-                        title = "Clinic Details",
-                        subtitle = clinicProfile.clinicName.ifBlank { "Clinic aur Doctor ka naam set karein" },
+                        title = "Clinic Profile",
+                        subtitle = clinicProfile.clinicName.ifBlank { "Set clinic and doctor name" },
                         onClick = { requireOwner { showClinicProfileDialog = true } }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                     NavRow(
                         iconRes = R.drawable.ic_lucide_archive_restore,
-                        title = "Recycle Bin (30 Din)",
-                        subtitle = "Hataye gaye records wapas layein",
+                        title = "Recycle Bin (30 Days)",
+                        subtitle = "Restore recently deleted records",
                         onClick = { requireOwner { showRecycleBin = true } }
                     )
                     if (sampleCount > 0) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                         NavRow(
                             iconRes = R.drawable.ic_lucide_trash_2,
-                            title = "Sample hatayein aur apna clinic shuru karein",
-                            subtitle = "Sirf $sampleCount sample entries hatengi",
+                            title = "Remove Sample Data",
+                            subtitle = "Removes $sampleCount sample entries only",
                             tint = AMedColors.AlertRed,
                             onClick = { requireOwner { showSampleConfirm = true } }
                         )
@@ -347,14 +347,14 @@ fun HisabScreen(container: AppContainer) {
                 }
             }
 
-            // Layer 3 On/Off Toggles (Default OFF)
-            item(key = "toggles_hdr") { SectionHeader(title = "Extra Features (Default OFF)") }
+            // Optional Features
+            item(key = "toggles_hdr") { SectionHeader(title = "Optional Features") }
             item(key = "toggles_card") {
                 BentoCard(modifier = Modifier.fillMaxWidth()) {
                     ToggleRow(
                         iconRes = R.drawable.ic_lucide_lock,
-                        title = "Compounder / Helper Mode",
-                        subtitle = "Totals, reports, settings aur delete par Owner PIN lagayein",
+                        title = "Staff / Helper Mode",
+                        subtitle = "Lock reports, prices, settings, and deletes with Owner PIN",
                         checked = toggles.helperModeEnabled,
                         onCheckedChange = { wantOn ->
                             if (wantOn) {
@@ -385,7 +385,7 @@ fun HisabScreen(container: AppContainer) {
                     if (toggles.helperModeEnabled) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Owner PIN Badlein",
+                            text = "Change Owner PIN",
                             style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.clickable { requireOwner { showSetPinDialog = {} } }.padding(vertical = 4.dp)
                         )
@@ -393,24 +393,24 @@ fun HisabScreen(container: AppContainer) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                     ToggleRow(
                         iconRes = R.drawable.ic_lucide_truck,
-                        title = "Wholesaler / Agency Udhaar",
-                        subtitle = "Medical agency bills aur payment passbook",
+                        title = "Supplier / Distributor Ledger",
+                        subtitle = "Track agency bills and payments",
                         checked = toggles.wholesalerEnabled,
                         onCheckedChange = { wantOn -> requireOwner { scope.launch { container.prefs.setWholesalerEnabled(wantOn) } } }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                     ToggleRow(
                         iconRes = R.drawable.ic_lucide_minus_circle,
-                        title = "Daily Kharcha Log",
-                        subtitle = "Chai, spirit, bijli aur staff advance ka hisab",
+                        title = "Clinic Expense Log",
+                        subtitle = "Track daily tea, supplies, rent, and advances",
                         checked = toggles.expenseLogEnabled,
                         onCheckedChange = { wantOn -> requireOwner { scope.launch { container.prefs.setExpenseLogEnabled(wantOn) } } }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                     ToggleRow(
                         iconRes = R.drawable.ic_lucide_calendar,
-                        title = "Batch / Expiry Dikhaayein",
-                        subtitle = "Dawa detail me manually batch aur expiry rows dikhayein",
+                        title = "Show Batch & Expiry Details",
+                        subtitle = "Display manual batch rows inside medicine details",
                         checked = toggles.batchExpiryVisible,
                         onCheckedChange = { wantOn -> requireOwner { scope.launch { container.prefs.setBatchExpiryVisible(wantOn) } } }
                     )
@@ -422,15 +422,15 @@ fun HisabScreen(container: AppContainer) {
                 BentoCard(modifier = Modifier.fillMaxWidth()) {
                     NavRow(
                         iconRes = R.drawable.ic_lucide_shield_check,
-                        title = "Backup & Restore (3-Layer)",
-                        subtitle = "Auto 7-day, SAF folder, PIN-encrypted export",
+                        title = "Backup & Restore",
+                        subtitle = "Auto backup, folder backup, encrypted export",
                         onClick = { requireOwner { showBackupSheet = true } }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                     NavRow(
                         iconRes = R.drawable.ic_lucide_refresh_cw,
-                        title = "Update Check Karein",
-                        subtitle = updateCheckMessage ?: "App version ${com.amed.clinic.BuildConfig.VERSION_NAME}",
+                        title = "Check for Updates",
+                        subtitle = updateCheckMessage ?: "Version ${com.amed.clinic.BuildConfig.VERSION_NAME}",
                         onClick = {
                             scope.launch {
                                 val res = container.githubUpdater.checkForUpdate(forceManual = true)
@@ -438,7 +438,7 @@ fun HisabScreen(container: AppContainer) {
                                     updateInfo = res
                                     updateCheckMessage = null
                                 } else {
-                                    updateCheckMessage = "Aap latest version par hain (ya offline hain)."
+                                    updateCheckMessage = "You are on the latest version (or offline)."
                                 }
                             }
                         }
@@ -455,8 +455,8 @@ fun HisabScreen(container: AppContainer) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                         NavRow(
                             iconRes = R.drawable.ic_lucide_bug,
-                            title = "Offline Crash Report Bhejein",
-                            subtitle = "WhatsApp par technical report share karein",
+                            title = "Share Crash Report",
+                            subtitle = "Send diagnostic log on WhatsApp",
                             tint = AMedColors.AlertRed,
                             onClick = { ShareHelper.shareCrashReport(context, lastCrash) }
                         )
@@ -520,14 +520,14 @@ fun HisabScreen(container: AppContainer) {
             onDismissRequest = { showSampleConfirm = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Sample hatayein aur apna clinic shuru karein", style = AMedTextStyles.SectionTitle) },
-            text = { Text("Sirf sample entries hatengi. Aapki dawa stock aur asli data bilkul safe rahega.", style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)) },
-            dismissButton = { TextButton(onClick = { showSampleConfirm = false }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
+            title = { Text("Remove Sample Data?", style = AMedTextStyles.SectionTitle) },
+            text = { Text("Only sample entries will be removed. Your medicines and real data remain safe.", style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)) },
+            dismissButton = { TextButton(onClick = { showSampleConfirm = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
             confirmButton = {
                 TextButton(onClick = {
                     showSampleConfirm = false
                     scope.launch { container.maintenanceRepository.removeSampleDataOnly(currentRole) }
-                }) { Text("Haan, Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold)) }
+                }) { Text("Remove", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold)) }
             }
         )
     }

@@ -106,13 +106,13 @@ fun ClockTamperedScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Phone ki Date Theek Karein",
+            text = "Correct Device Date",
             style = AMedTextStyles.ScreenTitle,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Phone ki date peeche chali gayi hai - aapka saara clinic data safe hai. Date sahi karke dubara check karein ya offline reset code dalein.",
+            text = "Your device date appears to be set in the past. Your clinic data is safe. Fix the date or enter an offline reset code.",
             style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted),
             textAlign = TextAlign.Center
         )
@@ -141,20 +141,20 @@ fun ClockTamperedScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
         PrimaryFlatButton(
-            text = "Date Settings Kholein",
+            text = "Open Date Settings",
             iconRes = R.drawable.ic_lucide_calendar,
             onClick = {
                 runCatching {
                     context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS))
                 }.onFailure {
-                    Toast.makeText(context, "Phone Settings > Date & Time kholein.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Open Settings > Date & Time.", Toast.LENGTH_SHORT).show()
                 }
             },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(10.dp))
         OutlinedFlatButton(
-            text = "Maine Date Theek Kar Di",
+            text = "I Have Fixed the Date",
             iconRes = R.drawable.ic_lucide_refresh_cw,
             onClick = {
                 if (busy) return@OutlinedFlatButton
@@ -196,7 +196,7 @@ fun ClockTamperedScreen(
             }
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedFlatButton(
-                text = "Reset Code Verify Karein",
+                text = "Verify Reset Code",
                 iconRes = R.drawable.ic_lucide_key_round,
                 enabled = resetCode.isNotBlank() && !busy,
                 onClick = {
@@ -205,7 +205,7 @@ fun ClockTamperedScreen(
                     scope.launch {
                         val ok = onApplyResetCode(resetCode)
                         busy = false
-                        if (!ok) errorMsg = "Reset code galat hai ya is Device ID ke liye nahi hai."
+                        if (!ok) errorMsg = "Invalid reset code for this Device ID."
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -233,12 +233,12 @@ fun LicenseActivationDialog(
     var busy by remember { mutableStateOf(false) }
 
     val statusText = when (state) {
-        is LicenseState.Trial -> "Trial active - ${state.daysLeft} din baaki"
+        is LicenseState.Trial -> "Trial active - ${state.daysLeft} days left"
         is LicenseState.Licensed -> {
             if (state.plan == LicensePlan.LIFETIME) {
                 "Lifetime License Active"
             } else {
-                "${state.plan.label} Active - ${DateFormatters.formatEpochDay(state.expiryEpochDay)} tak"
+                "${state.plan.label} Active - valid till ${DateFormatters.formatEpochDay(state.expiryEpochDay)}"
             }
         }
         is LicenseState.ReadOnlyExpired -> state.reasonMessage
@@ -278,7 +278,7 @@ fun LicenseActivationDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Aapka Device ID", style = AMedTextStyles.Caption)
+                            Text(text = "Your Device ID", style = AMedTextStyles.Caption)
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = state.deviceId,
@@ -298,7 +298,7 @@ fun LicenseActivationDialog(
 
                 // Developer phone number is NEVER displayed visibly in the app UI.
                 PrimaryFlatButton(
-                    text = "WhatsApp par Activate Karein",
+                    text = "Activate via WhatsApp",
                     iconRes = R.drawable.ic_lucide_message_circle,
                     onClick = {
                         ShareHelper.openLicenseActivationWhatsApp(
@@ -316,7 +316,7 @@ fun LicenseActivationDialog(
                         keyInput = it.uppercase()
                         feedbackMessage = null
                     },
-                    label = { Text("Activation Key Dalein") },
+                    label = { Text("Enter Activation Key") },
                     placeholder = { Text("1Y-XXXX-XXXXXXXX") },
                     singleLine = true,
                     shape = AMedControlShape,
@@ -332,7 +332,7 @@ fun LicenseActivationDialog(
                 }
 
                 OutlinedFlatButton(
-                    text = "Key Activate Karein",
+                    text = "Activate License",
                     iconRes = R.drawable.ic_lucide_key_round,
                     enabled = keyInput.isNotBlank() && !busy,
                     onClick = {
@@ -341,7 +341,7 @@ fun LicenseActivationDialog(
                             when (val res = onActivateKey(keyInput)) {
                                 is KeyVerificationResult.Valid -> {
                                     feedbackTone = BannerTone.SUCCESS
-                                    feedbackMessage = "AMed activate ho gaya - ${res.plan.label}."
+                                    feedbackMessage = "License activated - ${res.plan.label}."
                                     keyInput = ""
                                 }
                                 is KeyVerificationResult.Invalid -> {
@@ -359,7 +359,7 @@ fun LicenseActivationDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Band Karein",
+                    text = "Close",
                     style = AMedTextStyles.Label.copy(
                         color = AMedColors.PrimaryTealDark,
                         fontWeight = FontWeight.SemiBold
@@ -374,6 +374,6 @@ private fun copyToClipboard(context: Context, label: String, text: String) {
     runCatching {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(context, "Device ID copy ho gaya", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "Device ID copied", Toast.LENGTH_SHORT).show()
     }
 }

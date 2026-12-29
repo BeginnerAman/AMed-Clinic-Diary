@@ -131,7 +131,7 @@ fun PatientsScreen(
                         shadowElevation = 0.dp
                     ) {
                         Text(
-                            text = "Kul Udhaar ${CurrencyFormatter.formatPaise(state.totalOutstandingPaise)}",
+                            text = "Total Due ${CurrencyFormatter.formatPaise(state.totalOutstandingPaise)}",
                             style = AMedTextStyles.Caption.copy(
                                 color = AMedColors.AlertRed,
                                 fontWeight = FontWeight.SemiBold,
@@ -153,7 +153,7 @@ fun PatientsScreen(
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = { viewModel.onQueryChange(it) },
-                    placeholder = { Text("Naam, phone, pita, ya gaon khojein") },
+                    placeholder = { Text("Search name, phone, guardian, or village") },
                     leadingIcon = {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_lucide_search),
@@ -233,11 +233,11 @@ fun PatientsScreen(
                     item(key = "empty") {
                         EmptyStateCard(
                             iconRes = R.drawable.ic_lucide_users,
-                            title = if (state.query.isNotBlank()) "Koi patient nahi mila" else "Abhi koi patient nahi hai",
+                            title = if (state.query.isNotBlank()) "No matching patients" else "No patients yet",
                             subtitle = if (state.query.isNotBlank()) {
-                                "Doosri spelling, gaon, ya mobile number se khojein."
+                                "Try a different spelling, village, or phone number."
                             } else {
-                                "Aaj tab se pehla patient aur bill save karein."
+                                "Create your first bill from the Today tab."
                             }
                         )
                     }
@@ -251,7 +251,7 @@ fun PatientsScreen(
                     if (hasMore) {
                         item(key = "load_more") {
                             OutlinedFlatButton(
-                                text = "Aur Patients Dekhein (${state.filteredPatients.size - state.visibleCount} baaki)",
+                                text = "Load More (${state.filteredPatients.size - state.visibleCount} left)",
                                 onClick = { viewModel.loadMore() },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -335,7 +335,7 @@ fun PatientsScreen(
                     onSaved = { res, shouldShare ->
                         onDone()
                         if (shouldShare) {
-                            ShareHelper.shareToPatient(context, res.patientPhone, res.receiptText, "Jama Raseed Bhejein")
+                            ShareHelper.shareToPatient(context, res.patientPhone, res.receiptText, "Share Receipt")
                         }
                     },
                     onError = onErr
@@ -343,12 +343,12 @@ fun PatientsScreen(
             },
             onShareReminder = {
                 val txt = viewModel.getReminderText(patient.name, detailBalancePaise)
-                ShareHelper.shareToPatient(context, patient.phone, txt, "Udhaar Reminder")
+                ShareHelper.shareToPatient(context, patient.phone, txt, "Payment Reminder")
             },
             onShareVisit = { visit ->
                 scope.launch {
                     val txt = viewModel.getParchiText(visit.id, patient.name)
-                    ShareHelper.shareToPatient(context, patient.phone, txt, "Parchi Bhejein")
+                    ShareHelper.shareToPatient(context, patient.phone, txt, "Share Prescription")
                 }
             },
             onReturnVisit = { visit ->
@@ -416,7 +416,7 @@ private fun PatientDirectoryCard(
     val sub = listOfNotNull(
         patient.guardianName,
         patient.villageArea,
-        patient.age?.let { "$it saal" },
+        patient.age?.let { "${it}y" },
         patient.phone
     ).joinToString(" - ")
 
@@ -465,7 +465,7 @@ private fun PatientDirectoryCard(
                     shadowElevation = 0.dp
                 ) {
                     Text(
-                        text = "Saaf",
+                        text = "Paid",
                         style = AMedTextStyles.Label.copy(color = AMedColors.PaidGreen, fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
@@ -500,7 +500,7 @@ private fun PatientDetailSheet(
     val sub = listOfNotNull(
         patient.guardianName,
         patient.villageArea,
-        patient.age?.let { "$it saal" },
+        patient.age?.let { "${it}y" },
         patient.phone
     ).joinToString(" - ")
 
@@ -527,7 +527,7 @@ private fun PatientDetailSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_lucide_x),
-                        contentDescription = "Band Karein",
+                        contentDescription = "Close",
                         tint = AMedColors.TextPrimary
                     )
                 }
@@ -580,9 +580,9 @@ private fun PatientDetailSheet(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(horizontalAlignment = Alignment.End) {
-                                Text(text = "Udhaar Baaki", style = AMedTextStyles.Caption)
+                                Text(text = "Balance Due", style = AMedTextStyles.Caption)
                                 AmountText(
-                                    text = if (liveBalancePaise > 0L) CurrencyFormatter.formatPaise(liveBalancePaise) else "Saaf",
+                                    text = if (liveBalancePaise > 0L) CurrencyFormatter.formatPaise(liveBalancePaise) else "Paid",
                                     color = if (liveBalancePaise > 0L) AMedColors.AlertRed else AMedColors.PaidGreen,
                                     style = AMedTextStyles.HeroKpi
                                 )
@@ -596,7 +596,7 @@ private fun PatientDetailSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PrimaryFlatButton(
-                                text = "Pichli Baar Wali Dawa",
+                                text = "Repeat Last Prescription",
                                 iconRes = R.drawable.ic_lucide_rotate_ccw,
                                 enabled = visits.isNotEmpty(),
                                 onClick = onRepeatVisit,
@@ -605,14 +605,14 @@ private fun PatientDetailSheet(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedFlatButton(
-                                text = "+ Nayi Parchi",
+                                text = "+ New Bill",
                                 onClick = onNewVisit,
                                 borderColor = AMedColors.PrimaryTeal,
                                 contentColor = AMedColors.PrimaryTealDark,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedFlatButton(
-                                text = "+ Jama Karein",
+                                text = "+ Collect Payment",
                                 onClick = { showJamaDialog = true },
                                 borderColor = AMedColors.PaidGreen,
                                 contentColor = AMedColors.PaidGreen,
@@ -621,7 +621,7 @@ private fun PatientDetailSheet(
                         }
                         if (liveBalancePaise > 0L) {
                             OutlinedFlatButton(
-                                text = "WhatsApp Udhaar Reminder",
+                                text = "Send Payment Reminder",
                                 iconRes = R.drawable.ic_lucide_message_circle,
                                 onClick = onShareReminder,
                                 borderColor = AMedColors.AlertRed.copy(alpha = 0.5f),
@@ -642,7 +642,7 @@ private fun PatientDetailSheet(
                             modifier = Modifier.weight(1f)
                         )
                         QuickChip(
-                            label = "Udhaar Passbook (${passbook.size})",
+                            label = "Payment History (${passbook.size})",
                             selected = activeTab == 1,
                             onClick = { activeTab = 1 },
                             modifier = Modifier.weight(1f)
@@ -655,8 +655,8 @@ private fun PatientDetailSheet(
                         item(key = "no_visits") {
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_file_pen_line,
-                                title = "Koi visit record nahi",
-                                subtitle = "+ Nayi Parchi se pehla bill banayein."
+                                title = "No visits recorded",
+                                subtitle = "Tap + New Bill to create a prescription."
                             )
                         }
                     } else {
@@ -679,7 +679,7 @@ private fun PatientDetailSheet(
                                         )
                                     }
                                     AmountText(
-                                        text = if (visit.isFree) "Muft" else CurrencyFormatter.formatPaise(visit.netAmountPaise),
+                                        text = if (visit.isFree) "Free" else CurrencyFormatter.formatPaise(visit.netAmountPaise),
                                         color = if (visit.udhaarPaise > 0L || visit.entryType == VisitEntryTypes.RETURN) AMedColors.AlertRed else AMedColors.TextPrimary
                                     )
                                     if (visit.entryType == VisitEntryTypes.VISIT) {
@@ -709,8 +709,8 @@ private fun PatientDetailSheet(
                         item(key = "no_passbook") {
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_wallet,
-                                title = "Passbook saaf hai",
-                                subtitle = "Udhaar bill aur jama raseed yahan dikhengi."
+                                title = "No pending dues",
+                                subtitle = "Dues and payments will appear here."
                             )
                         }
                     } else {
@@ -727,8 +727,8 @@ private fun PatientDetailSheet(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = entry.note?.takeIf { it.isNotBlank() } ?: when (entry.entryType) {
-                                                UdhaarEntryTypes.REPAYMENT -> "Jama (${entry.paymentMode})"
-                                                UdhaarEntryTypes.BILL_DUE -> "Bill Udhaar"
+                                                UdhaarEntryTypes.REPAYMENT -> "Payment (${entry.paymentMode})"
+                                                UdhaarEntryTypes.BILL_DUE -> "Bill Due"
                                                 else -> entry.entryType
                                             },
                                             style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium),
@@ -784,16 +784,16 @@ private fun PatientDetailSheet(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Patient Hatayein?", style = AMedTextStyles.SectionTitle) },
+            title = { Text("Delete Patient?", style = AMedTextStyles.SectionTitle) },
             text = {
                 Text(
-                    "${patient.name} Recycle Bin me 30 din tak safe rahega.",
+                    "${patient.name} will remain in the Recycle Bin for 30 days.",
                     style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
                 )
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
                 }
             },
             confirmButton = {
@@ -801,7 +801,7 @@ private fun PatientDetailSheet(
                     showDeleteConfirm = false
                     onDeletePatient()
                 }) {
-                    Text("Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                    Text("Delete", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
                 }
             }
         )

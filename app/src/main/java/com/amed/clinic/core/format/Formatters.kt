@@ -108,7 +108,7 @@ object DateFormatters {
     }
 
     fun formatExpiryEpochDay(epochDay: Long?): String {
-        if (epochDay == null) return "Expiry nahi"
+        if (epochDay == null) return "No expiry"
         return LocalDate.ofEpochDay(epochDay).format(monthYearFormatter)
     }
 

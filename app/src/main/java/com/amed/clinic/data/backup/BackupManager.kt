@@ -162,7 +162,7 @@ class BackupManager(
             prefs.saveSafBackupTreeUri(uri.toString())
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error("Folder permission save nahi ho saki.", it) }
+            onFailure = { AppResult.Error("Unable to save folder permission.", it) }
         )
     }
 
@@ -176,9 +176,9 @@ class BackupManager(
 
     suspend fun writeExternalSafBackup(includePhotos: Boolean): AppResult<String> = withContext(Dispatchers.IO) {
         val treeUriStr = prefs.safBackupTreeUri.first()
-            ?: return@withContext AppResult.Error("Pehle backup folder chunein.")
+            ?: return@withContext AppResult.Error("Select a backup folder first.")
         if (!hasValidSafPermission(treeUriStr)) {
-            return@withContext AppResult.Error("Folder permission hat gayi hai - folder dubara chunein.")
+            return@withContext AppResult.Error("Folder permission expired. Please select the folder again.")
         }
 
         runCatching {
@@ -193,19 +193,19 @@ class BackupManager(
                 parentDocUri,
                 "application/zip",
                 fileName
-            ) ?: throw IllegalStateException("External folder me file nahi ban saki.")
+            ) ?: throw IllegalStateException("Unable to create file in selected folder.")
 
             val bytes = buildZipBytes(includePhotos = includePhotos)
             appContext.contentResolver.openOutputStream(createdUri)?.use { os ->
                 os.write(bytes)
                 os.flush()
-            } ?: throw IllegalStateException("Backup likhne me dikkat aayi.")
+            } ?: throw IllegalStateException("Unable to write backup file.")
 
             prefs.setLastExternalBackupMs(System.currentTimeMillis())
             fileName
         }.fold(
             onSuccess = { AppResult.Success(it) },
-            onFailure = { AppResult.Error(it.message ?: "External backup save nahi ho saka.", it) }
+            onFailure = { AppResult.Error(it.message ?: "External backup failed.", it) }
         )
     }
 
@@ -224,7 +224,7 @@ class BackupManager(
             outFile
         }.fold(
             onSuccess = { AppResult.Success(it) },
-            onFailure = { AppResult.Error(it.message ?: "Encrypted backup nahi ban saka.", it) }
+            onFailure = { AppResult.Error(it.message ?: "Encrypted backup failed.", it) }
         )
     }
 
@@ -237,7 +237,7 @@ class BackupManager(
                 putExtra(Intent.EXTRA_SUBJECT, "AMed Backup File")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, "Backup Share Karein"))
+            context.startActivity(Intent.createChooser(intent, "Share Backup"))
         }
     }
 
@@ -248,7 +248,7 @@ class BackupManager(
     suspend fun inspectBackupUri(uri: Uri, pin: String?): AppResult<BackupPreview> = withContext(Dispatchers.IO) {
         runCatching {
             val rawBytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IllegalStateException("Backup file padh nahi sake.")
+                ?: throw IllegalStateException("Unable to read backup file.")
 
             val isEncrypted = BackupCrypto.isEncryptedBackup(rawBytes)
             val zipBytes = if (isEncrypted) {
@@ -256,7 +256,7 @@ class BackupManager(
                     throw IllegalArgumentException("NEED_PIN")
                 }
                 BackupCrypto.decrypt(rawBytes, pin).getOrElse {
-                    throw IllegalArgumentException("Galat backup PIN ya kharab file.")
+                    throw IllegalArgumentException("Incorrect backup PIN or corrupted file.")
                 }
             } else {
                 rawBytes
@@ -287,7 +287,7 @@ class BackupManager(
 
             val stagedDb = File(stage, AMedDatabase.DB_NAME)
             if (!stagedDb.exists()) {
-                throw IllegalStateException("Backup me clinic database nahi mila.")
+                throw IllegalStateException("Clinic database not found in backup.")
             }
 
             // Run SQLite integrity check on staged copy BEFORE touching live DB.
@@ -301,7 +301,7 @@ class BackupManager(
                 }
             }
             if (!checkOk) {
-                throw IllegalStateException("Backup database corrupt hai - restore roka gaya.")
+                throw IllegalStateException("Backup file is corrupted. Restore cancelled.")
             }
 
             val manifestFile = File(stage, "manifest.json")
@@ -321,7 +321,7 @@ class BackupManager(
             BackupPreview(manifest = manifest, stagedDir = stage, wasEncrypted = isEncrypted)
         }.fold(
             onSuccess = { AppResult.Success(it) },
-            onFailure = { AppResult.Error(it.message ?: "Backup verify nahi ho saka.", it) }
+            onFailure = { AppResult.Error(it.message ?: "Unable to verify backup.", it) }
         )
     }
 
@@ -332,7 +332,7 @@ class BackupManager(
     suspend fun applyStagedRestore(stagedDir: File): AppResult<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val stagedDb = File(stagedDir, AMedDatabase.DB_NAME)
-            require(stagedDb.exists()) { "Staged database missing." }
+            require(stagedDb.exists()) { "Backup database not found." }
 
             // Auto pre-restore safety snapshot
             checkpointWal()
@@ -359,7 +359,7 @@ class BackupManager(
             stagedDir.deleteRecursively()
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error(it.message ?: "Restore fail hua.", it) }
+            onFailure = { AppResult.Error(it.message ?: "Restore failed.", it) }
         )
     }
 

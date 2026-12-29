@@ -83,7 +83,7 @@ fun RecycleBinSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(painter = painterResource(id = R.drawable.ic_lucide_x), contentDescription = "Close")
                 }
-                Text("Recycle Bin (30 Din)", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
+                Text("Recycle Bin (30 Days)", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
             }
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
 
@@ -96,8 +96,8 @@ fun RecycleBinSheet(
                     item(key = "empty") {
                         EmptyStateCard(
                             iconRes = R.drawable.ic_lucide_archive_restore,
-                            title = "Recycle Bin khaali hai",
-                            subtitle = "Hatayi gayi entries 30 din tak yahan safe rehti hain."
+                            title = "Recycle Bin is empty",
+                            subtitle = "Deleted items remain recoverable for 30 days."
                         )
                     }
                 } else {
@@ -112,7 +112,7 @@ fun RecycleBinSheet(
                         }
                     }
                     if (deletedMeds.isNotEmpty()) {
-                        item(key = "hdr_m") { Text("Dawa", style = AMedTextStyles.SectionTitle) }
+                        item(key = "hdr_m") { Text("Medicines", style = AMedTextStyles.SectionTitle) }
                         items(items = deletedMeds, key = { "m_${it.id}" }) { m ->
                             RestoreRowCard(
                                 title = m.name,
@@ -132,7 +132,7 @@ fun RecycleBinSheet(
                         }
                     }
                     if (deletedExpenses.isNotEmpty()) {
-                        item(key = "hdr_e") { Text("Kharcha", style = AMedTextStyles.SectionTitle) }
+                        item(key = "hdr_e") { Text("Expenses", style = AMedTextStyles.SectionTitle) }
                         items(items = deletedExpenses, key = { "e_${it.id}" }) { e ->
                             RestoreRowCard(
                                 title = e.description,

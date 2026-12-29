@@ -55,10 +55,10 @@ object PhotoCompressor {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.openInputStream(sourceUri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, bounds)
-            } ?: return@withContext AppResult.Error("Photo padh nahi sake.")
+            } ?: return@withContext AppResult.Error("Unable to read image.")
 
             val maxDim = max(bounds.outWidth, bounds.outHeight)
-            if (maxDim <= 0) return@withContext AppResult.Error("Galat image file.")
+            if (maxDim <= 0) return@withContext AppResult.Error("Invalid image file.")
 
             var sampleSize = 1
             while (maxDim / sampleSize > MAX_EDGE_PX * 2) {
@@ -68,7 +68,7 @@ object PhotoCompressor {
             val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
             val rawBitmap = resolver.openInputStream(sourceUri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, decodeOpts)
-            } ?: return@withContext AppResult.Error("Photo load nahi ho saki.")
+            } ?: return@withContext AppResult.Error("Unable to load image.")
 
             // 2. Read EXIF rotation safely.
             val rotationDegrees = runCatching {
@@ -128,11 +128,11 @@ object PhotoCompressor {
                 )
             )
         } catch (e: IOException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: OutOfMemoryError) {
-            AppResult.Error("Photo bahut badi hai - dubara chhota photo chunein.", e)
+            AppResult.Error("Image too large. Select a smaller photo.", e)
         } catch (e: Exception) {
-            AppResult.Error("Photo save nahi ho saki.", e)
+            AppResult.Error("Unable to save photo.", e)
         }
     }
 

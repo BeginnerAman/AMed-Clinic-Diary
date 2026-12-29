@@ -198,12 +198,12 @@ fun BillEntrySheet(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_lucide_x),
-                        contentDescription = "Band Karein",
+                        contentDescription = "Close",
                         tint = AMedColors.TextPrimary
                     )
                 }
                 Text(
-                    text = "Naya Patient / Bill",
+                    text = "New Bill",
                     style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp),
                     modifier = Modifier.weight(1f)
                 )
@@ -252,7 +252,7 @@ fun BillEntrySheet(
                         ) {
                             Text(text = "Patient", style = AMedTextStyles.SectionTitle)
                             Text(
-                                text = if (showExtraPatientFields) "Kam Fields" else "+ Pita / Gaon / Umar",
+                                text = if (showExtraPatientFields) "Less Fields" else "+ More Details",
                                 style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark),
                                 modifier = Modifier
                                     .clip(AMedControlShape)
@@ -270,8 +270,8 @@ fun BillEntrySheet(
                                 draft = draft.copy(selectedPatientId = null, patientName = input)
                                 showPatientDropdown = true
                             },
-                            label = { Text("Patient ka Naam") },
-                            placeholder = { Text("Naam ya mobile likhein / bol kar type karein") },
+                            label = { Text("Patient Name") },
+                            placeholder = { Text("Name or phone number") },
                             trailingIcon = {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_lucide_mic),
@@ -293,7 +293,7 @@ fun BillEntrySheet(
                         if (draft.selectedPatientId != null) {
                             Spacer(modifier = Modifier.height(6.dp))
                             StatusBanner(
-                                message = "Purana patient chuna gaya: ${draft.patientName}",
+                                message = "Selected: ${draft.patientName}",
                                 tone = BannerTone.INFO,
                                 actionLabel = "Change",
                                 onActionClick = {
@@ -317,7 +317,7 @@ fun BillEntrySheet(
                                     val sub = listOfNotNull(
                                         p.guardianName,
                                         p.villageArea,
-                                        p.age?.let { "$it saal" },
+                                        p.age?.let { "${it}y" },
                                         p.phone
                                     ).joinToString(" - ")
                                     Row(
@@ -383,7 +383,7 @@ fun BillEntrySheet(
                             OutlinedTextField(
                                 value = draft.guardianName,
                                 onValueChange = { draft = draft.copy(guardianName = it) },
-                                label = { Text("Pita / Pati ka Naam") },
+                                label = { Text("Father / Husband Name") },
                                 singleLine = true,
                                 shape = AMedControlShape,
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -397,7 +397,7 @@ fun BillEntrySheet(
                                 OutlinedTextField(
                                     value = draft.villageArea,
                                     onValueChange = { draft = draft.copy(villageArea = it) },
-                                    label = { Text("Gaon / Mohalla") },
+                                    label = { Text("Village / Area") },
                                     singleLine = true,
                                     shape = AMedControlShape,
                                     colors = OutlinedTextFieldDefaults.colors(
@@ -409,7 +409,7 @@ fun BillEntrySheet(
                                 OutlinedTextField(
                                     value = draft.ageText,
                                     onValueChange = { draft = draft.copy(ageText = it.filter { c -> c.isDigit() }.take(3)) },
-                                    label = { Text("Umar") },
+                                    label = { Text("Age") },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
                                     shape = AMedControlShape,
@@ -427,7 +427,7 @@ fun BillEntrySheet(
                 // 2. Quick Combo Kits & Services (1-tap)
                 item(key = "quick_add") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = "Combo Kits (1-Tap)", style = AMedTextStyles.SectionTitle)
+                        Text(text = "Quick Kits", style = AMedTextStyles.SectionTitle)
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier
@@ -455,7 +455,7 @@ fun BillEntrySheet(
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = "Services (Stock nahi ghatta)", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                        Text(text = "Services (no stock deduction)", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
                             modifier = Modifier
@@ -492,12 +492,12 @@ fun BillEntrySheet(
                 // 3. Medicines Picker (fuzzy search + zero/expired warning)
                 item(key = "med_picker") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = "Dawa Jodein", style = AMedTextStyles.SectionTitle)
+                        Text(text = "Add Medicines", style = AMedTextStyles.SectionTitle)
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedTextField(
                             value = medQuery,
                             onValueChange = { medQuery = it },
-                            placeholder = { Text("Dawa ka naam (typo chalega)") },
+                            placeholder = { Text("Search medicine...") },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_lucide_search),
@@ -586,10 +586,10 @@ fun BillEntrySheet(
                                     val medInfo = item.medicineId?.let { medById[it] }
                                     val warningTag = when {
                                         medInfo == null -> null
-                                        medInfo.totalUnitsRemaining <= 0 -> "Stock khatam hai"
-                                        medInfo.hasExpiredStock -> "Expire dawa check karein"
-                                        medInfo.earliestExpiryDate != null && medInfo.earliestExpiryDate < today -> "Expire dawa"
-                                        item.qtyUnits > medInfo.totalUnitsRemaining -> "Stock kam hai"
+                                        medInfo.totalUnitsRemaining <= 0 -> "Out of stock"
+                                        medInfo.hasExpiredStock -> "Expired batch available"
+                                        medInfo.earliestExpiryDate != null && medInfo.earliestExpiryDate < today -> "Expired"
+                                        item.qtyUnits > medInfo.totalUnitsRemaining -> "Low stock"
                                         else -> null
                                     }
                                     Row(
@@ -657,7 +657,7 @@ fun BillEntrySheet(
                                     draft = draft.copy(manualTotalOverridePaise = parsed)
                                 }
                             },
-                            label = { Text("Kul Bill (₹)") },
+                            label = { Text("Total Bill (₹)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             shape = AMedControlShape,
@@ -696,8 +696,8 @@ fun BillEntrySheet(
                             listOf(
                                 PaymentModes.CASH to "Cash",
                                 PaymentModes.UPI to "UPI",
-                                PaymentModes.UDHAAR to "Udhaar",
-                                PaymentModes.MUFT to "Muft"
+                                PaymentModes.UDHAAR to "Due",
+                                PaymentModes.MUFT to "Free"
                             ).forEach { (mode, label) ->
                                 QuickChip(
                                     label = label,
@@ -749,7 +749,7 @@ fun BillEntrySheet(
                     modifier = Modifier.weight(1f)
                 )
                 PrimaryFlatButton(
-                    text = if (isSaving) "Saving..." else "Save Karein",
+                    text = if (isSaving) "Saving..." else "Save",
                     iconRes = R.drawable.ic_lucide_check_circle_2,
                     enabled = !isSaving,
                     onClick = {

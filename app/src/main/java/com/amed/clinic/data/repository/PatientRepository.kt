@@ -62,13 +62,13 @@ class PatientRepository(private val db: AMedDatabase) {
         actorRole: String = ActorRoles.OWNER
     ): AppResult<Unit> {
         val cleanName = name.trim()
-        if (cleanName.isEmpty()) return AppResult.Error("Patient ka naam zaroori hai.")
+        if (cleanName.isEmpty()) return AppResult.Error("Patient name is required.")
 
         return runCatching {
             val now = System.currentTimeMillis()
             db.withTransaction {
                 val existing = db.patientDao().getById(id)
-                    ?: throw IllegalStateException("Patient nahi mila.")
+                    ?: throw IllegalStateException("Patient not found.")
                 val cleanPhone = phone?.trim()?.ifEmpty { null }
                 val cleanGuardian = guardianName?.trim()?.ifEmpty { null }
                 val cleanVillage = villageArea?.trim()?.ifEmpty { null }
@@ -101,7 +101,7 @@ class PatientRepository(private val db: AMedDatabase) {
             }
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error(it.message ?: "Patient update nahi ho saka.", it) }
+            onFailure = { AppResult.Error(it.message ?: "Unable to update patient.", it) }
         )
     }
 
@@ -124,7 +124,7 @@ class PatientRepository(private val db: AMedDatabase) {
             }
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error("Patient hatane me dikkat aayi.", it) }
+            onFailure = { AppResult.Error("Unable to delete patient.", it) }
         )
 
     /**
@@ -133,7 +133,7 @@ class PatientRepository(private val db: AMedDatabase) {
      */
     suspend fun buildRepeatVisitDraft(patientId: Long): AppResult<VisitDraftPayload> = runCatching {
         val patient = db.patientDao().getById(patientId)
-            ?: throw IllegalStateException("Patient nahi mila.")
+            ?: throw IllegalStateException("Patient not found.")
         val lastVisit = db.visitDao().getLatestVisitForPatient(patientId)
         val items = if (lastVisit != null) {
             db.visitDao().getItemsForVisit(lastVisit.id).mapIndexed { idx, row ->
@@ -170,7 +170,7 @@ class PatientRepository(private val db: AMedDatabase) {
         )
     }.fold(
         onSuccess = { AppResult.Success(it) },
-        onFailure = { AppResult.Error(it.message ?: "Pichli parchi load nahi ho saki.", it) }
+        onFailure = { AppResult.Error(it.message ?: "Unable to load previous prescription.", it) }
     )
 
     /**
@@ -187,7 +187,7 @@ class PatientRepository(private val db: AMedDatabase) {
         actorRole: String = ActorRoles.OWNER
     ): AppResult<RepaymentResult> {
         if (amountPaise <= 0L) {
-            return AppResult.Error("Sahi jama amount dalein.")
+            return AppResult.Error("Enter a valid payment amount.")
         }
         val safeMode = if (paymentMode == PaymentModes.UPI) PaymentModes.UPI else PaymentModes.CASH
         val now = System.currentTimeMillis()
@@ -196,10 +196,10 @@ class PatientRepository(private val db: AMedDatabase) {
         return try {
             val res = db.withTransaction {
                 val patient = db.patientDao().getById(patientId)
-                    ?: throw IllegalStateException("Patient nahi mila.")
+                    ?: throw IllegalStateException("Patient not found.")
                 val prevBalance = db.udhaarLedgerDao().getBalanceForPatient(patientId)
                 val newBalance = prevBalance - amountPaise
-                val entryNote = note?.trim()?.ifEmpty { null } ?: "Udhaar jama ($safeMode)"
+                val entryNote = note?.trim()?.ifEmpty { null } ?: "Payment received ($safeMode)"
 
                 val ledgerId = db.udhaarLedgerDao().insert(
                     UdhaarLedgerEntity(
@@ -249,11 +249,11 @@ class PatientRepository(private val db: AMedDatabase) {
             }
             AppResult.Success(res)
         } catch (e: SQLiteFullException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: IOException) {
-            AppResult.Error("Phone me jagah kam hai - thodi files hata kar dubara try karein.", e)
+            AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: Exception) {
-            AppResult.Error(e.message ?: "Jama entry save nahi ho saki.", e)
+            AppResult.Error(e.message ?: "Unable to save payment.", e)
         }
     }
 
@@ -277,7 +277,7 @@ class PatientRepository(private val db: AMedDatabase) {
                     entryType = UdhaarEntryTypes.ADJUSTMENT,
                     paymentMode = PaymentModes.ADJUST,
                     entryDate = DateFormatters.todayEpochDay(),
-                    note = "Undo jama entry",
+                    note = "Undo payment entry",
                     isSample = false,
                     entryTimestamp = now,
                     actorRole = actorRole
@@ -286,7 +286,7 @@ class PatientRepository(private val db: AMedDatabase) {
         }
     }.fold(
         onSuccess = { AppResult.Success(Unit) },
-        onFailure = { AppResult.Error("Undo karne me dikkat aayi.", it) }
+        onFailure = { AppResult.Error("Unable to undo entry.", it) }
     )
 
     fun buildRepaymentReceiptText(
@@ -302,14 +302,14 @@ class PatientRepository(private val db: AMedDatabase) {
         if (clinicName.isNotBlank()) appendLine(clinicName)
         if (doctorName.isNotBlank()) appendLine("Dr. $doctorName")
         appendLine("------------------------")
-        appendLine("Jama Raseed (Payment Receipt)")
+        appendLine("Payment Receipt")
         appendLine("Patient: $patientName")
         appendLine("Date: ${DateFormatters.formatEpochDay(entryDate)}")
-        appendLine("Jama Kiya: ${CurrencyFormatter.formatPaise(paidPaise)} ($paymentMode)")
+        appendLine("Received: ${CurrencyFormatter.formatPaise(paidPaise)} ($paymentMode)")
         if (remainingBalancePaise > 0L) {
-            appendLine("Baaki Udhaar: ${CurrencyFormatter.formatPaise(remainingBalancePaise)}")
+            appendLine("Balance Due: ${CurrencyFormatter.formatPaise(remainingBalancePaise)}")
         } else {
-            appendLine("Hisab: Saaf (Zero Due)")
+            appendLine("Status: Paid in Full")
         }
     }.trimEnd()
 
@@ -323,8 +323,8 @@ class PatientRepository(private val db: AMedDatabase) {
         if (clinicName.isNotBlank()) appendLine(clinicName)
         if (doctorName.isNotBlank()) appendLine("Dr. $doctorName")
         appendLine("------------------------")
-        appendLine("Namaste $patientName ji,")
-        appendLine("Clinic par aapka ${CurrencyFormatter.formatPaise(duePaise)} udhaar baaki hai.")
-        appendLine("Kripya suvidha anusar jama karwa dein. Dhanyavaad.")
+        appendLine("Hello $patientName,")
+        appendLine("Your pending balance at the clinic is ${CurrencyFormatter.formatPaise(duePaise)}.")
+        appendLine("Kindly clear the dues at your convenience. Thank you.")
     }.trimEnd()
 }

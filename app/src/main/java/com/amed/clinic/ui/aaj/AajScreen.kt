@@ -118,7 +118,7 @@ fun AajScreen(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_lucide_file_pen_line),
-                            contentDescription = "Draft Kholein",
+                            contentDescription = "Open Draft",
                             tint = AMedColors.WarningAmber,
                             modifier = Modifier.size(20.dp)
                         )
@@ -134,7 +134,7 @@ fun AajScreen(
                 }
                 InfoPopupButton(
                     title = stringResource(R.string.app_header_title),
-                    message = "Fast clinic entry ke liye neeche button dabayein. Save ke baad 8 second tak Undo kar sakte hain."
+                    message = "Tap + New Bill for quick patient billing. You can undo any entry within 8 seconds."
                 )
             }
 
@@ -171,7 +171,7 @@ fun AajScreen(
                     is LicenseState.Trial -> if (ls.showWarningBanner) {
                         item(key = "license_warn") {
                             StatusBanner(
-                                message = "Trial ke ${ls.daysLeft} din baaki hain.",
+                                message = "${ls.daysLeft} days left in trial.",
                                 tone = BannerTone.WARNING,
                                 actionLabel = "Activate",
                                 onActionClick = { showLicenseDialog = true }
@@ -185,7 +185,7 @@ fun AajScreen(
                 if (showBackupReminder && !isHelperLocked) {
                     item(key = "backup_reminder") {
                         StatusBanner(
-                            message = "3 din se external backup nahi hua - abhi backup lein.",
+                            message = "No external backup in over 3 days.",
                             tone = BannerTone.WARNING,
                             actionLabel = "Backup",
                             onActionClick = onOpenBackup
@@ -197,9 +197,9 @@ fun AajScreen(
                 if (data.samplePatientCount > 0) {
                     item(key = "sample_banner") {
                         StatusBanner(
-                            message = "Sample data dikh raha hai - shuru karne ke liye hata dein.",
+                            message = "Viewing sample data.",
                             tone = BannerTone.INFO,
-                            actionLabel = "Hatayein",
+                            actionLabel = "Remove",
                             onActionClick = { showSampleConfirm = true }
                         )
                     }
@@ -321,7 +321,7 @@ fun AajScreen(
                 item(key = "visits_header") {
                     SectionHeader(
                         title = stringResource(R.string.label_aaj_ke_visits),
-                        trailingText = if (hasSavedDraft) "Draft Resume" else null,
+                        trailingText = if (hasSavedDraft) "Resume Draft" else null,
                         onTrailingClick = {
                             scope.launch {
                                 activeSheetDraft = viewModel.loadDraft() ?: VisitDraftPayload()
@@ -414,7 +414,7 @@ fun AajScreen(
             }
 
             PrimaryFlatButton(
-                text = if (hasSavedDraft) "Draft Poora Karein / Naya Bill" else stringResource(R.string.action_new_patient_bill),
+                text = if (hasSavedDraft) "Resume Draft / New Bill" else stringResource(R.string.action_new_patient_bill),
                 iconRes = R.drawable.ic_lucide_plus,
                 onClick = {
                     if (!licenseState.canWriteData) {
@@ -463,16 +463,16 @@ fun AajScreen(
             onDismissRequest = { showSampleConfirm = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Sample hatayein aur apna clinic shuru karein", style = AMedTextStyles.SectionTitle) },
+            title = { Text("Remove Sample Data?", style = AMedTextStyles.SectionTitle) },
             text = {
                 Text(
-                    "Sirf sample patient aur sample visit hatengi. Aapki dawa stock aur asli entries bilkul safe rahengi.",
+                    "Only sample patients and sample visits will be removed. Your medicines and real entries remain safe.",
                     style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
                 )
             },
             dismissButton = {
                 TextButton(onClick = { showSampleConfirm = false }) {
-                    Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
                 }
             },
             confirmButton = {
@@ -480,7 +480,7 @@ fun AajScreen(
                     showSampleConfirm = false
                     viewModel.removeSampleData()
                 }) {
-                    Text("Haan, Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                    Text("Remove", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
                 }
             }
         )
@@ -519,7 +519,7 @@ fun AajScreen(
                         viewModel.undoVisit(id, reasonNote = "Deleted from Aaj list")
                     }
                 }) {
-                    Text(if (isHelperLocked) "PIN (Delete)" else "Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed))
+                    Text(if (isHelperLocked) "PIN (Delete)" else "Delete", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed))
                 }
             },
             confirmButton = {
@@ -532,7 +532,7 @@ fun AajScreen(
                         ShareHelper.shareToPatient(context, phone, parchi)
                     }
                 }) {
-                    Text("Share Parchi", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
+                    Text("Share", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
                 }
             }
         )
@@ -571,12 +571,12 @@ private fun VisitRowCard(
         PaymentModes.UDHAAR -> {
             badgeBg = AMedColors.AlertRedSoft
             badgeFg = AMedColors.AlertRed
-            badgeText = "Udhaar"
+            badgeText = "Due"
         }
         PaymentModes.MUFT -> {
             badgeBg = AMedColors.Background
             badgeFg = AMedColors.TextMuted
-            badgeText = "Muft"
+            badgeText = "Free"
         }
         else -> {
             badgeBg = AMedColors.WarningAmberSoft
@@ -615,7 +615,7 @@ private fun VisitRowCard(
             Spacer(modifier = Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 AmountText(
-                    text = if (visit.isFree) "Muft" else CurrencyFormatter.formatPaise(visit.netAmountPaise),
+                    text = if (visit.isFree) "Free" else CurrencyFormatter.formatPaise(visit.netAmountPaise),
                     color = if (visit.paymentSummaryMode == PaymentModes.UDHAAR) AMedColors.AlertRed else AMedColors.TextPrimary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -638,7 +638,7 @@ private fun VisitRowCard(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_lucide_share_2),
-                    contentDescription = "Share Parchi",
+                    contentDescription = "Share",
                     tint = AMedColors.TextMuted,
                     modifier = Modifier.size(18.dp)
                 )

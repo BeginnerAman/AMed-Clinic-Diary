@@ -194,7 +194,7 @@ fun AurOptionsDrawer(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Aur Options",
+                text = "More Options",
                 style = AMedTextStyles.SectionTitle,
                 modifier = Modifier.weight(1f)
             )
@@ -226,7 +226,7 @@ fun AurOptionsDrawer(
                     val parsed = CurrencyFormatter.parseRupeesToPaise(input)
                     if (parsed != null) onDraftChange(draft.copy(discountPaise = parsed))
                 },
-                label = { Text("Chhoot / Discount (₹)") },
+                label = { Text("Discount (₹)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 shape = AMedControlShape,
@@ -244,7 +244,7 @@ fun AurOptionsDrawer(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Split Payment", style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium))
-                    Text("Cash + UPI + Udhaar ek hi bill me", style = AMedTextStyles.Caption)
+                    Text("Combine Cash, UPI, and Due in one bill", style = AMedTextStyles.Caption)
                 }
                 Switch(
                     checked = draft.isSplitMode,
@@ -296,7 +296,7 @@ fun AurOptionsDrawer(
                             val p = CurrencyFormatter.parseRupeesToPaise(input) ?: 0L
                             onDraftChange(draft.copy(splitUdhaarPaise = p))
                         },
-                        label = { Text("Udhaar") },
+                        label = { Text("Due") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -313,7 +313,7 @@ fun AurOptionsDrawer(
                     udhaarPaise = draft.splitUdhaarPaise
                 )
                 when (check) {
-                    is PaymentValidationResult.Valid -> StatusBanner("Split barabar hai (${CurrencyFormatter.formatPaise(check.breakdown.netAmountPaise)})", BannerTone.SUCCESS)
+                    is PaymentValidationResult.Valid -> StatusBanner("Split balanced (${CurrencyFormatter.formatPaise(check.breakdown.netAmountPaise)})", BannerTone.SUCCESS)
                     is PaymentValidationResult.Invalid -> StatusBanner(check.message, BannerTone.WARNING)
                 }
             }
@@ -324,7 +324,7 @@ fun AurOptionsDrawer(
 
             // 3. Back-dated Visit Date
             val selectedDay = draft.visitDateEpochDay ?: today
-            Text("Visit Date (Purani Entry)", style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium))
+            Text("Visit Date", style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium))
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -332,12 +332,12 @@ fun AurOptionsDrawer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 QuickChip(
-                    label = "Aaj",
+                    label = "Today",
                     selected = selectedDay == today,
                     onClick = { onDraftChange(draft.copy(visitDateEpochDay = today)) }
                 )
                 QuickChip(
-                    label = "Kal",
+                    label = "Yesterday",
                     selected = selectedDay == today - 1L,
                     onClick = { onDraftChange(draft.copy(visitDateEpochDay = today - 1L)) }
                 )
@@ -368,7 +368,7 @@ fun AurOptionsDrawer(
             Spacer(modifier = Modifier.height(10.dp))
 
             // 4. Bill Photo Attachment (~150-300 KB compressed)
-            Text("Parchi / Wholesaler Bill Photo (Optional)", style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium))
+            Text("Attach Bill Photo (Optional)", style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium))
             Spacer(modifier = Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedFlatButton(
@@ -381,9 +381,9 @@ fun AurOptionsDrawer(
                             pendingCameraUri = pair.first
                             pendingCameraFile = pair.second
                             runCatching { cameraLauncher.launch(pair.first) }
-                                .onFailure { photoFeedback = "Camera kholne me dikkat aayi." }
+                                .onFailure { photoFeedback = "Unable to open camera." }
                         } else {
-                            photoFeedback = "Camera file nahi ban saki."
+                            photoFeedback = "Unable to create temporary photo file."
                         }
                     },
                     modifier = Modifier.weight(1f)
@@ -397,7 +397,7 @@ fun AurOptionsDrawer(
                             galleryLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
-                        }.onFailure { photoFeedback = "Gallery nahi khul saki." }
+                        }.onFailure { photoFeedback = "Unable to open gallery." }
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -429,14 +429,14 @@ fun AurOptionsDrawer(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Photo Jud Gayi", style = AMedTextStyles.Label.copy(fontWeight = FontWeight.SemiBold))
+                        Text("Photo Attached", style = AMedTextStyles.Label.copy(fontWeight = FontWeight.SemiBold))
                         Text(
                             photoSizeKb?.let { "Size: ~$it KB" } ?: "Compressed JPEG",
                             style = AMedTextStyles.Caption
                         )
                     }
                     Text(
-                        text = "Hatayein",
+                        text = "Remove",
                         style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold),
                         modifier = Modifier
                             .clip(AMedControlShape)

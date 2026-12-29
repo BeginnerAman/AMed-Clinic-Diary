@@ -107,11 +107,11 @@ fun DawaScreen(
                 .padding(horizontal = AMedSpacing.ScreenHorizontal, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "Dawa", style = AMedTextStyles.ScreenTitle, modifier = Modifier.weight(1f))
+            Text(text = "Medicines", style = AMedTextStyles.ScreenTitle, modifier = Modifier.weight(1f))
             OutlinedFlatButton(
                 text = when (subTab) {
-                    0 -> "+ Nayi Dawa"
-                    1 -> "+ Naya Kit"
+                    0 -> "+ Add Medicine"
+                    1 -> "+ New Kit"
                     else -> "+ Service"
                 },
                 borderColor = AMedColors.PrimaryTeal,
@@ -134,7 +134,7 @@ fun DawaScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             QuickChip(label = "Stock (${state.allMedicines.size})", selected = subTab == 0, onClick = { subTab = 0 }, modifier = Modifier.weight(1f))
-            QuickChip(label = "Combo Kits", selected = subTab == 1, onClick = { subTab = 1 }, modifier = Modifier.weight(1f))
+            QuickChip(label = "Quick Kits", selected = subTab == 1, onClick = { subTab = 1 }, modifier = Modifier.weight(1f))
             QuickChip(label = "Services", selected = subTab == 2, onClick = { subTab = 2 }, modifier = Modifier.weight(1f))
         }
 
@@ -150,7 +150,7 @@ fun DawaScreen(
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = { viewModel.onQueryChange(it) },
-                    placeholder = { Text("Dawa ya salt khojein") },
+                    placeholder = { Text("Search medicine or salt...") },
                     leadingIcon = {
                         Icon(painter = painterResource(id = R.drawable.ic_lucide_search), contentDescription = null, tint = AMedColors.TextMuted, modifier = Modifier.size(18.dp))
                     },
@@ -210,8 +210,8 @@ fun DawaScreen(
                         item(key = "empty_med") {
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_pill,
-                                title = "Koi dawa nahi mili",
-                                subtitle = "+ Nayi Dawa button se stock jodein."
+                                title = "No medicines found",
+                                subtitle = "Tap + Add Medicine to add clinic stock."
                             )
                         }
                     } else {
@@ -221,10 +221,10 @@ fun DawaScreen(
                             val isSoonExp = !med.hasExpiredStock && med.earliestExpiryDate != null && med.earliestExpiryDate <= soonExpiry
 
                             val badgeText = when {
-                                med.hasExpiredStock -> "Expire"
-                                isOut -> "Khatam"
-                                isSoonExp -> "Jald Expire"
-                                isLow -> "Kam Stock"
+                                med.hasExpiredStock -> "Expired"
+                                isOut -> "Out of Stock"
+                                isSoonExp -> "Expiring Soon"
+                                isLow -> "Low Stock"
                                 else -> null
                             }
                             val badgeColor = if (med.hasExpiredStock || isOut) AMedColors.AlertRed else AMedColors.WarningAmber
@@ -288,8 +288,8 @@ fun DawaScreen(
                         item(key = "empty_kit") {
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_sliders_horizontal,
-                                title = "Koi combo kit nahi hai",
-                                subtitle = "Bukhar Kit jaise 1-tap presets banayein."
+                                title = "No quick kits yet",
+                                subtitle = "Create 1-tap presets like Fever Kit."
                             )
                         }
                     } else {
@@ -306,7 +306,7 @@ fun DawaScreen(
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(text = kit.name, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
-                                        Text(text = "Tap karke dawa edit karein", style = AMedTextStyles.Caption)
+                                        Text(text = "Tap to edit items", style = AMedTextStyles.Caption)
                                     }
                                     IconButton(onClick = {
                                         if (isHelperLocked) onRequestOwnerUnlock() else viewModel.deleteComboKit(kit.id)
@@ -323,8 +323,8 @@ fun DawaScreen(
                         item(key = "empty_svc") {
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_check_circle_2,
-                                title = "Koi service nahi hai",
-                                subtitle = "Fees, Injection, Dressing, Drip jodein."
+                                title = "No services yet",
+                                subtitle = "Add Fees, Injection, Dressing, or Drip."
                             )
                         }
                     } else {
@@ -335,7 +335,7 @@ fun DawaScreen(
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(text = svc.name, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
-                                        Text(text = "Stock par koi asar nahi", style = AMedTextStyles.Caption)
+                                        Text(text = "Does not affect stock", style = AMedTextStyles.Caption)
                                     }
                                     AmountText(text = CurrencyFormatter.formatPaise(svc.defaultAmountPaise))
                                     IconButton(onClick = {
@@ -515,14 +515,14 @@ private fun MedicineDetailSheet(
                         )
                         if (medicine.hasExpiredStock) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            StatusBanner(message = "Expire dawa stock me maujood hai - check karke dein.", tone = BannerTone.ERROR)
+                            StatusBanner(message = "Expired batch in stock. Please verify before dispensing.", tone = BannerTone.ERROR)
                         }
                     }
                 }
 
                 item(key = "cta") {
                     PrimaryFlatButton(
-                        text = "+ Stock Jodna (Inward)",
+                        text = "+ Add Stock",
                         iconRes = R.drawable.ic_lucide_plus,
                         onClick = onAddStock,
                         modifier = Modifier.fillMaxWidth()
@@ -531,7 +531,7 @@ private fun MedicineDetailSheet(
 
                 if (showBatches && batches.isNotEmpty()) {
                     item(key = "batch_hdr") {
-                        Text("Batches & Expiry (FIFO Order)", style = AMedTextStyles.SectionTitle)
+                        Text("Batches & Expiry", style = AMedTextStyles.SectionTitle)
                     }
                     items(items = batches, key = { "b_${it.id}" }) { batch ->
                         val isExpired = batch.expiryDate != null && batch.expiryDate < today
@@ -555,14 +555,14 @@ private fun MedicineDetailSheet(
                 }
 
                 item(key = "pb_hdr") {
-                    Text("Stock Passbook (${passbook.size})", style = AMedTextStyles.SectionTitle)
+                    Text("Stock History (${passbook.size})", style = AMedTextStyles.SectionTitle)
                 }
                 if (passbook.isEmpty()) {
                     item(key = "pb_empty") {
                         EmptyStateCard(
                             iconRes = R.drawable.ic_lucide_hard_drive,
-                            title = "Koi stock history nahi",
-                            subtitle = "Stock jodne ya bill katne par yahan dikhega."
+                            title = "No stock history yet",
+                            subtitle = "Stock additions and sales will appear here."
                         )
                     }
                 } else {
@@ -594,14 +594,14 @@ private fun MedicineDetailSheet(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Dawa Hatayein?", style = AMedTextStyles.SectionTitle) },
-            text = { Text("${medicine.name} Recycle Bin me 30 din tak safe rahegi.", style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)) },
+            title = { Text("Delete Medicine?", style = AMedTextStyles.SectionTitle) },
+            text = { Text("${medicine.name} will remain in the Recycle Bin for 30 days.", style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)) },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) }
             },
             confirmButton = {
                 TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
-                    Text("Hatayein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                    Text("Delete", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
                 }
             }
         )

@@ -47,7 +47,7 @@ fun ClinicProfileDialog(
         onDismissRequest = onDismiss,
         containerColor = AMedColors.SurfaceCard,
         shape = AMedCardShape,
-        title = { Text("Clinic Details", style = AMedTextStyles.ScreenTitle) },
+        title = { Text("Clinic Profile", style = AMedTextStyles.ScreenTitle) },
         text = {
             Column(
                 modifier = Modifier
@@ -56,13 +56,13 @@ fun ClinicProfileDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    "Ye naam har WhatsApp aur SMS Parchi ke upar dikhega.",
+                    "Displayed at the top of every WhatsApp/SMS prescription and receipt.",
                     style = AMedTextStyles.Caption
                 )
                 OutlinedTextField(
                     value = clinicName,
                     onValueChange = { clinicName = it },
-                    label = { Text("Clinic ka Naam") },
+                    label = { Text("Clinic Name") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -72,7 +72,7 @@ fun ClinicProfileDialog(
                 OutlinedTextField(
                     value = doctorName,
                     onValueChange = { doctorName = it },
-                    label = { Text("Doctor ka Naam (bina Dr. ke)") },
+                    label = { Text("Doctor Name") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -92,7 +92,7 @@ fun ClinicProfileDialog(
                 OutlinedTextField(
                     value = clinicAddress,
                     onValueChange = { clinicAddress = it },
-                    label = { Text("Pata / Address (Optional)") },
+                    label = { Text("Address (Optional)") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = colors,
@@ -102,7 +102,7 @@ fun ClinicProfileDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {

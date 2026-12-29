@@ -65,7 +65,7 @@ import com.amed.clinic.ui.theme.AMedSpacing
 import com.amed.clinic.ui.theme.AMedTextStyles
 import kotlinx.coroutines.launch
 
-private val EXPENSE_CATEGORIES = listOf("Chai / Nashta", "Spirit / Saafai", "Bijli / Rent", "Staff Advance", "Anya")
+private val EXPENSE_CATEGORIES = listOf("Tea / Refreshments", "Cleaning / Supplies", "Electricity / Rent", "Staff Advance", "Other")
 
 @Composable
 fun ExpenseSheet(
@@ -114,7 +114,7 @@ fun ExpenseSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(painter = painterResource(id = R.drawable.ic_lucide_x), contentDescription = "Close")
                 }
-                Text("Daily Kharcha Log", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
+                Text("Clinic Expenses", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
             }
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
 
@@ -125,9 +125,9 @@ fun ExpenseSheet(
                         .padding(horizontal = AMedSpacing.ScreenHorizontal, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    QuickChip("Aaj", rangeMode == 0, { rangeMode = 0 }, Modifier.weight(1f))
-                    QuickChip("7 Din", rangeMode == 1, { rangeMode = 1 }, Modifier.weight(1f))
-                    QuickChip("30 Din", rangeMode == 2, { rangeMode = 2 }, Modifier.weight(1f))
+                    QuickChip("Today", rangeMode == 0, { rangeMode = 0 }, Modifier.weight(1f))
+                    QuickChip("7 Days", rangeMode == 1, { rangeMode = 1 }, Modifier.weight(1f))
+                    QuickChip("30 Days", rangeMode == 2, { rangeMode = 2 }, Modifier.weight(1f))
                 }
 
                 LazyColumn(
@@ -141,7 +141,7 @@ fun ExpenseSheet(
                             borderColor = AMedColors.WarningAmber.copy(alpha = 0.3f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Kul Kharcha", style = AMedTextStyles.Label.copy(color = AMedColors.WarningAmber))
+                            Text("Total Expenses", style = AMedTextStyles.Label.copy(color = AMedColors.WarningAmber))
                             Spacer(modifier = Modifier.height(4.dp))
                             AmountText(
                                 text = CurrencyFormatter.formatPaise(totalPaise),
@@ -155,8 +155,8 @@ fun ExpenseSheet(
                         item(key = "empty") {
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_minus_circle,
-                                title = "Koi kharcha nahi likha",
-                                subtitle = "Chai, spirit, bijli ya advance likhne ke liye neeche button dabayein."
+                                title = "No expenses recorded",
+                                subtitle = "Tap Add Expense to track daily clinic costs."
                             )
                         }
                     } else {
@@ -184,7 +184,7 @@ fun ExpenseSheet(
 
                 Column(modifier = Modifier.padding(AMedSpacing.ScreenHorizontal)) {
                     PrimaryFlatButton(
-                        text = "- Kharcha Likhein",
+                        text = "Add Expense",
                         iconRes = R.drawable.ic_lucide_minus_circle,
                         enabled = canWrite,
                         onClick = { showAddDialog = true },
@@ -207,7 +207,7 @@ fun ExpenseSheet(
             onDismissRequest = { showAddDialog = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("- Kharcha Likhein", style = AMedTextStyles.ScreenTitle) },
+            title = { Text("Add Expense", style = AMedTextStyles.ScreenTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -236,7 +236,7 @@ fun ExpenseSheet(
                     OutlinedTextField(
                         value = desc,
                         onValueChange = { desc = it },
-                        label = { Text("Vivran (Optional)") },
+                        label = { Text("Note (Optional)") },
                         singleLine = true,
                         shape = AMedControlShape,
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AMedColors.PrimaryTeal, unfocusedBorderColor = AMedColors.Border),
@@ -250,13 +250,13 @@ fun ExpenseSheet(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) }
+                TextButton(onClick = { showAddDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val paise = CurrencyFormatter.parseRupeesToPaise(amtText)
                     if (paise == null || paise <= 0L) {
-                        err = "Sahi amount dalein."
+                        err = "Enter a valid amount."
                         return@TextButton
                     }
                     scope.launch {

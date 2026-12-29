@@ -35,9 +35,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class PatientFilter(val label: String) {
-    ALL("Sab"),
-    UDHAAR("Udhaar Wale"),
-    TODAY("Aaj Wale")
+    ALL("All"),
+    UDHAAR("With Due"),
+    TODAY("Today")
 }
 
 @Immutable
@@ -198,7 +198,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - jama entry ke liye license activate karein.")
+            onError("Trial expired. Activate license to record payments.")
             return
         }
         val now = System.currentTimeMillis()
@@ -221,7 +221,7 @@ class PatientsViewModel(
             when (res) {
                 is AppResult.Success -> {
                     val data = res.data
-                    showUndo("Jama save hua - ${data.patientName}") {
+                    showUndo("Payment recorded - ${data.patientName}") {
                         viewModelScope.launch {
                             patientRepo.undoRepayment(data.patientId, data.paidPaise, ActorRoles.OWNER)
                         }
@@ -245,7 +245,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - edit ke liye license activate karein.")
+            onError("Trial expired. Activate license to edit patients.")
             return
         }
         viewModelScope.launch {
@@ -258,7 +258,7 @@ class PatientsViewModel(
 
     fun softDeletePatient(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial khatam ho gaya hai - delete ke liye license activate karein."
+            _errorBanner.value = "Trial expired. Activate license to delete patients."
             return
         }
         viewModelScope.launch {
@@ -288,7 +288,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - naya bill save karne ke liye license activate karein.")
+            onError("Trial expired. Activate license to save new bills.")
             return
         }
         val now = System.currentTimeMillis()
@@ -303,7 +303,7 @@ class PatientsViewModel(
             when (res) {
                 is AppResult.Success -> {
                     val saved = res.data
-                    showUndo("Save ho gaya - ${saved.patientName}") {
+                    showUndo("Saved - ${saved.patientName}") {
                         viewModelScope.launch {
                             visitRepo.undoOrSoftDeleteVisit(saved.visitId, ActorRoles.OWNER, "Undo from Patients")
                         }
@@ -331,7 +331,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - return save karne ke liye license activate karein.")
+            onError("Trial expired. Activate license to save returns.")
             return
         }
         viewModelScope.launch {

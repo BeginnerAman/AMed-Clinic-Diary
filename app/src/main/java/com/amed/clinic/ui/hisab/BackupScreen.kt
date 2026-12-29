@@ -96,7 +96,7 @@ fun BackupSheet(
         if (uri != null) {
             scope.launch {
                 when (val res = backupManager.saveSafFolderUri(uri)) {
-                    is AppResult.Success -> statusMsg = "External backup folder set ho gaya." to BannerTone.SUCCESS
+                    is AppResult.Success -> statusMsg = "Backup folder saved." to BannerTone.SUCCESS
                     is AppResult.Error -> statusMsg = res.message to BannerTone.ERROR
                 }
             }
@@ -145,7 +145,7 @@ fun BackupSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(painter = painterResource(id = R.drawable.ic_lucide_x), contentDescription = "Close")
                 }
-                Text("3-Layer Backup & Restore", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
+                Text("Backup & Restore", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
             }
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
 
@@ -160,33 +160,33 @@ fun BackupSheet(
 
                 if (externalOverdue) {
                     item(key = "overdue") {
-                        StatusBanner("3 din se external backup nahi hua - abhi backup lein.", BannerTone.WARNING)
+                        StatusBanner("No external backup in over 3 days.", BannerTone.WARNING)
                     }
                 }
 
                 // Layer 1: Internal rolling 7-day
                 item(key = "layer1") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("Layer 1 - Auto Internal Backup (7 Din)", style = AMedTextStyles.SectionTitle)
+                        Text("Auto Backup (7 Days)", style = AMedTextStyles.SectionTitle)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (lastInternalMs > 0L) {
                                 "$internalCount rolling backups saved - Last: ${DateFormatters.formatDateTime(lastInternalMs)}"
                             } else {
-                                "Automatic daily internal backup active hai."
+                                "Daily automatic internal backup is enabled."
                             },
                             style = AMedTextStyles.Caption
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedFlatButton(
-                            text = "Abhi Internal Backup Lein",
+                            text = "Back Up Now",
                             iconRes = R.drawable.ic_lucide_hard_drive,
                             enabled = !busy,
                             onClick = {
                                 busy = true
                                 scope.launch {
                                     when (val res = backupManager.runInternalBackupIfDue(force = true)) {
-                                        is AppResult.Success -> statusMsg = "Internal backup save ho gaya." to BannerTone.SUCCESS
+                                        is AppResult.Success -> statusMsg = "Internal backup saved." to BannerTone.SUCCESS
                                         is AppResult.Error -> statusMsg = res.message to BannerTone.ERROR
                                     }
                                     busy = false
@@ -200,14 +200,14 @@ fun BackupSheet(
                 // Layer 2: External SAF folder
                 item(key = "layer2") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("Layer 2 - External Folder (Uninstall Safe)", style = AMedTextStyles.SectionTitle)
+                        Text("External Folder Backup", style = AMedTextStyles.SectionTitle)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = when {
-                                safUriStr.isNullOrBlank() -> "Koi folder nahi chuna gaya."
-                                !hasValidSaf -> "Folder permission hat gayi - dubara chunein."
+                                safUriStr.isNullOrBlank() -> "No folder selected."
+                                !hasValidSaf -> "Folder permission expired. Select again."
                                 lastExternalMs > 0L -> "Last external backup: ${DateFormatters.formatDateTime(lastExternalMs)}"
-                                else -> "Folder ready hai - backup lein."
+                                else -> "Folder ready for backup."
                             },
                             style = AMedTextStyles.Caption.copy(
                                 color = if (!safUriStr.isNullOrBlank() && !hasValidSaf) AMedColors.AlertRed else AMedColors.TextMuted
@@ -216,7 +216,7 @@ fun BackupSheet(
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedFlatButton(
-                                text = if (hasValidSaf) "Folder Badlein" else "Folder Chunein",
+                                text = if (hasValidSaf) "Change Folder" else "Choose Folder",
                                 iconRes = R.drawable.ic_lucide_download,
                                 onClick = { runCatching { folderPicker.launch(null) } },
                                 modifier = Modifier.weight(1f)
@@ -243,9 +243,9 @@ fun BackupSheet(
                 // Layer 3: PIN-Encrypted Export to WhatsApp / Drive
                 item(key = "layer3") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("Layer 3 - Encrypted Backup Share (.amedbak)", style = AMedTextStyles.SectionTitle)
+                        Text("Encrypted Backup (.amedbak)", style = AMedTextStyles.SectionTitle)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("WhatsApp ya Google Drive par bhejne ke liye PIN se lock karein.", style = AMedTextStyles.Caption)
+                        Text("Protect with a PIN before sharing to WhatsApp or Google Drive.", style = AMedTextStyles.Caption)
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -253,7 +253,7 @@ fun BackupSheet(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = if (includePhotos) "Mode: Data + Photos" else "Mode: Data Only (Chhota file)",
+                                text = if (includePhotos) "Include: Data + Photos" else "Include: Data Only",
                                 style = AMedTextStyles.Label
                             )
                             Switch(
@@ -276,15 +276,15 @@ fun BackupSheet(
                 // Safe Restore
                 item(key = "restore") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("Safe Restore", style = AMedTextStyles.SectionTitle)
+                        Text("Restore Backup", style = AMedTextStyles.SectionTitle)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "Restore se pehle file check aur record preview dikhega, aur live data ka safety snapshot banega.",
+                            "Files are verified before restore, and a safety snapshot of current data is saved automatically.",
                             style = AMedTextStyles.Caption
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedFlatButton(
-                            text = "Backup File Chunein (.amedbak / .zip)",
+                            text = "Select Backup File (.amedbak / .zip)",
                             iconRes = R.drawable.ic_lucide_upload,
                             enabled = !busy,
                             borderColor = AMedColors.PrimaryTeal,
@@ -305,10 +305,10 @@ fun BackupSheet(
             onDismissRequest = { showExportPinDialog = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Backup PIN Set Karein", style = AMedTextStyles.SectionTitle) },
+            title = { Text("Set Backup PIN", style = AMedTextStyles.SectionTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Ye PIN restore karte waqt zaroori hoga - ise yaad rakhein.", style = AMedTextStyles.Caption)
+                    Text("You will need this PIN to restore this backup.", style = AMedTextStyles.Caption)
                     OutlinedTextField(
                         value = pin,
                         onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); err = null },
@@ -323,16 +323,16 @@ fun BackupSheet(
                     if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
                 }
             },
-            dismissButton = { TextButton(onClick = { showExportPinDialog = false }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
+            dismissButton = { TextButton(onClick = { showExportPinDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
             confirmButton = {
                 TextButton(onClick = {
-                    if (pin.length < 4) { err = "Kam se kam 4 digit ka PIN dalein."; return@TextButton }
+                    if (pin.length < 4) { err = "Enter at least 4 digits."; return@TextButton }
                     showExportPinDialog = false
                     busy = true
                     scope.launch {
                         when (val res = backupManager.exportEncryptedBackup(pin, includePhotos)) {
                             is AppResult.Success -> {
-                                statusMsg = "Encrypted backup ready - share karein." to BannerTone.SUCCESS
+                                statusMsg = "Encrypted backup ready to share." to BannerTone.SUCCESS
                                 backupManager.shareExportFile(context, res.data)
                             }
                             is AppResult.Error -> statusMsg = res.message to BannerTone.ERROR
@@ -351,7 +351,7 @@ fun BackupSheet(
             onDismissRequest = { showRestorePinDialog = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Backup PIN Dalein", style = AMedTextStyles.SectionTitle) },
+            title = { Text("Enter Backup PIN", style = AMedTextStyles.SectionTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -367,7 +367,7 @@ fun BackupSheet(
                     if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
                 }
             },
-            dismissButton = { TextButton(onClick = { showRestorePinDialog = false }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
+            dismissButton = { TextButton(onClick = { showRestorePinDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
             confirmButton = {
                 TextButton(onClick = {
                     val uri = pendingRestoreUri ?: return@TextButton
@@ -380,7 +380,7 @@ fun BackupSheet(
                             is AppResult.Error -> err = res.message
                         }
                     }
-                }) { Text("Check Backup", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)) }
+                }) { Text("Verify Backup", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)) }
             }
         )
     }
@@ -391,19 +391,19 @@ fun BackupSheet(
             onDismissRequest = { restorePreview = null },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Restore se pehle check karein", style = AMedTextStyles.SectionTitle) },
+            title = { Text("Confirm Restore", style = AMedTextStyles.SectionTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Date: ${DateFormatters.formatDateTime(m.createdAtMs)}", style = AMedTextStyles.Body)
                     Text("Patients: ${m.patientsCount}", style = AMedTextStyles.Body)
                     Text("Visits / Bills: ${m.visitsCount}", style = AMedTextStyles.Body)
-                    Text("Dawa: ${m.medicinesCount}", style = AMedTextStyles.Body)
+                    Text("Medicines: ${m.medicinesCount}", style = AMedTextStyles.Body)
                     Text("Photos: ${m.photosCount}", style = AMedTextStyles.Body)
                     Spacer(modifier = Modifier.height(6.dp))
-                    StatusBanner("Integrity check OK - current data ka safety snapshot banega.", BannerTone.SUCCESS)
+                    StatusBanner("Integrity check passed. Current data will be snapshotted first.", BannerTone.SUCCESS)
                 }
             },
-            dismissButton = { TextButton(onClick = { restorePreview = null }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
+            dismissButton = { TextButton(onClick = { restorePreview = null }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
             confirmButton = {
                 TextButton(onClick = {
                     val staged = preview.stagedDir
@@ -424,7 +424,7 @@ fun BackupSheet(
                         }
                         busy = false
                     }
-                }) { Text("Haan, Restore Karein", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold)) }
+                }) { Text("Restore Now", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold)) }
             }
         )
     }

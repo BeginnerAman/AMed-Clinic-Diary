@@ -86,7 +86,7 @@ object ShareHelper {
         clinicName: String
     ) {
         val clinicPart = if (clinicName.isNotBlank()) "\nClinic: $clinicName" else ""
-        val message = "Namaste, mujhe AMed - Clinic Diary activate karwana hai.\nDevice ID: $deviceId$clinicPart"
+        val message = "Hello, I would like to activate AMed - Clinic Diary.\nDevice ID: $deviceId$clinicPart"
         launchSupportWhatsApp(context, message, "AMed Activation Request")
     }
 
@@ -102,7 +102,7 @@ object ShareHelper {
         context: Context,
         phone: String?,
         message: String,
-        chooserTitle: String = "Parchi Bhejein"
+        chooserTitle: String = "Share Prescription"
     ) {
         val waPkg = findInstalledWhatsApp(context)
         val cleanPhone = phone?.filter { it.isDigit() }.orEmpty()
@@ -132,7 +132,7 @@ object ShareHelper {
             if (smsLaunched) return
         }
 
-        Toast.makeText(context, "WhatsApp nahi mila - Share se bhejein", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "WhatsApp not found. Use Share instead.", Toast.LENGTH_SHORT).show()
         shareGenericText(context, chooserTitle, message)
     }
 
@@ -144,7 +144,7 @@ object ShareHelper {
             }
             context.startActivity(Intent.createChooser(sendIntent, title))
         }.onFailure {
-            Toast.makeText(context, "Share karne ke liye koi app nahi mila.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "No sharing app found.", Toast.LENGTH_SHORT).show()
         }
     }
 

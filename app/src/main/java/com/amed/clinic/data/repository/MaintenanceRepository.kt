@@ -31,7 +31,7 @@ class MaintenanceRepository(private val db: AMedDatabase) {
                 AuditLogEntity(entityType = "PATIENT", entityId = id, action = AuditActions.RESTORE, summaryNote = "Restored from Recycle Bin", actorRole = actorRole, timestamp = now)
             )
         }
-    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Patient restore nahi ho saka.", it) })
+    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Unable to restore patient.", it) })
 
     suspend fun restoreMedicine(id: Long, actorRole: String = ActorRoles.OWNER): AppResult<Unit> = runCatching {
         val now = System.currentTimeMillis()
@@ -41,7 +41,7 @@ class MaintenanceRepository(private val db: AMedDatabase) {
                 AuditLogEntity(entityType = "MEDICINE", entityId = id, action = AuditActions.RESTORE, summaryNote = "Restored from Recycle Bin", actorRole = actorRole, timestamp = now)
             )
         }
-    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Dawa restore nahi ho saki.", it) })
+    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Unable to restore medicine.", it) })
 
     suspend fun restoreVisit(id: Long, actorRole: String = ActorRoles.OWNER): AppResult<Unit> = runCatching {
         val now = System.currentTimeMillis()
@@ -51,7 +51,7 @@ class MaintenanceRepository(private val db: AMedDatabase) {
                 AuditLogEntity(entityType = "VISIT", entityId = id, action = AuditActions.RESTORE, summaryNote = "Visit restored from Recycle Bin", actorRole = actorRole, timestamp = now)
             )
         }
-    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Visit restore nahi ho saki.", it) })
+    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Unable to restore visit.", it) })
 
     suspend fun restoreExpense(id: Long, actorRole: String = ActorRoles.OWNER): AppResult<Unit> = runCatching {
         val now = System.currentTimeMillis()
@@ -61,7 +61,7 @@ class MaintenanceRepository(private val db: AMedDatabase) {
                 AuditLogEntity(entityType = "EXPENSE", entityId = id, action = AuditActions.RESTORE, summaryNote = "Expense restored from Recycle Bin", actorRole = actorRole, timestamp = now)
             )
         }
-    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Kharcha restore nahi ho saka.", it) })
+    }.fold(onSuccess = { AppResult.Success(Unit) }, onFailure = { AppResult.Error("Unable to restore expense.", it) })
 
     suspend fun removeSampleDataOnly(actorRole: String): AppResult<Unit> = runCatching {
         val now = System.currentTimeMillis()
@@ -82,7 +82,7 @@ class MaintenanceRepository(private val db: AMedDatabase) {
         }
     }.fold(
         onSuccess = { AppResult.Success(Unit) },
-        onFailure = { AppResult.Error("Sample data hatane me dikkat aayi.", it) }
+        onFailure = { AppResult.Error("Unable to remove sample data.", it) }
     )
 
     suspend fun purgeExpiredRecycleBin(): AppResult<Unit> = runCatching {
@@ -93,7 +93,7 @@ class MaintenanceRepository(private val db: AMedDatabase) {
         }
     }.fold(
         onSuccess = { AppResult.Success(Unit) },
-        onFailure = { AppResult.Error("Purana recycle bin data saaf nahi ho saka.", it) }
+        onFailure = { AppResult.Error("Unable to clear expired recycle bin items.", it) }
     )
 
     companion object {

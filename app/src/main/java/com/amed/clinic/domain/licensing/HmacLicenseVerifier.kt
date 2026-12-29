@@ -5,9 +5,9 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 enum class LicensePlan(val code: String, val label: String, val durationDays: Long) {
-    ONE_MONTH("1M", "1 Mahina", 30L),
-    SIX_MONTHS("6M", "6 Mahine", 180L),
-    ONE_YEAR("1Y", "1 Saal", 365L),
+    ONE_MONTH("1M", "1 Month", 30L),
+    SIX_MONTHS("6M", "6 Months", 180L),
+    ONE_YEAR("1Y", "1 Year", 365L),
     LIFETIME("LT", "Lifetime", 0L);
 
     companion object {
@@ -62,24 +62,24 @@ object HmacLicenseVerifier {
         secret: String
     ): KeyVerificationResult {
         if (secret.isBlank()) {
-            return KeyVerificationResult.Invalid("License system abhi configured nahi hai.")
+            return KeyVerificationResult.Invalid("License service is not configured in this build.")
         }
 
         val normalized = rawKey.trim().uppercase().replace(" ", "")
         val parts = normalized.split('-')
         if (parts.size != 3) {
-            return KeyVerificationResult.Invalid("Galat key format - sahi format: 1Y-XXXX-XXXXXXXX")
+            return KeyVerificationResult.Invalid("Invalid format. Expected: 1Y-XXXX-XXXXXXXX")
         }
 
         val plan = LicensePlan.fromCode(parts[0])
-            ?: return KeyVerificationResult.Invalid("Key ka plan samajh nahi aaya.")
+            ?: return KeyVerificationResult.Invalid("Invalid license plan.")
 
         val expiryEpochDay = parts[1].toLongOrNull(36)
-            ?: return KeyVerificationResult.Invalid("Key ki validity date galat hai.")
+            ?: return KeyVerificationResult.Invalid("Invalid license validity date.")
 
         val providedSig = parts[2]
         if (providedSig.length != 8) {
-            return KeyVerificationResult.Invalid("Key adhoori ya galat hai.")
+            return KeyVerificationResult.Invalid("Incomplete or invalid license key.")
         }
 
         val cleanDevice = deviceId.trim().uppercase()
@@ -87,11 +87,11 @@ object HmacLicenseVerifier {
         val expectedSig = computeCode("$cleanDevice|${plan.code}|$effectiveExpiry", secret, length = 8)
 
         if (!constantTimeEquals(providedSig, expectedSig)) {
-            return KeyVerificationResult.Invalid("Ye key is phone ke Device ID ke liye valid nahi hai.")
+            return KeyVerificationResult.Invalid("This key is not valid for this Device ID.")
         }
 
         if (plan != LicensePlan.LIFETIME && expiryEpochDay < todayEpochDay) {
-            return KeyVerificationResult.Invalid("Ye license key expire ho chuki hai.")
+            return KeyVerificationResult.Invalid("This license key has expired.")
         }
 
         return KeyVerificationResult.Valid(

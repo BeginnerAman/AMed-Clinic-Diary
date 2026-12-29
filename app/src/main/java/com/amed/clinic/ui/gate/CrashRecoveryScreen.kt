@@ -74,27 +74,27 @@ fun CrashRecoveryScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "App achanak band ho gaya tha",
+            text = "App closed unexpectedly",
             style = AMedTextStyles.ScreenTitle,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Aapka clinic data surakshit hai. Error report WhatsApp par bhej dein taaki ise jaldi theek kiya ja sake.",
+            text = "Your clinic data is safe. Share the diagnostic report on WhatsApp so this can be fixed quickly.",
             style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted),
             textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(16.dp))
         PrimaryFlatButton(
-            text = "WhatsApp par Error Bhejein",
+            text = "Send Report via WhatsApp",
             iconRes = R.drawable.ic_lucide_message_circle,
             onClick = { ShareHelper.shareCrashReport(context, crashReport) },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(10.dp))
         OutlinedFlatButton(
-            text = "App Kholein",
+            text = "Open App",
             iconRes = R.drawable.ic_lucide_home,
             onClick = onContinueToApp,
             modifier = Modifier.fillMaxWidth()
@@ -102,7 +102,7 @@ fun CrashRecoveryScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedFlatButton(
-            text = if (showDetails) "Error Chhupayein" else "Error Details Dekhein",
+            text = if (showDetails) "Hide Details" else "View Details",
             onClick = { showDetails = !showDetails },
             modifier = Modifier.fillMaxWidth()
         )

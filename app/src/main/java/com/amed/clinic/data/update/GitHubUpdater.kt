@@ -87,7 +87,7 @@ class GitHubUpdater(
             }
             conn.useDisconnect {
                 if (it.responseCode !in 200..299) {
-                    throw IllegalStateException("Download fail hua (HTTP ${it.responseCode}).")
+                    throw IllegalStateException("Download failed (HTTP ${it.responseCode}).")
                 }
                 it.inputStream.use { input ->
                     outFile.outputStream().use { output -> input.copyTo(output) }
@@ -107,14 +107,14 @@ class GitHubUpdater(
                 val hex = digest.digest().joinToString("") { "%02x".format(it) }
                 if (!hex.equals(info.sha256.trim(), ignoreCase = true)) {
                     outFile.delete()
-                    throw SecurityException("APK checksum match nahi hua - download roka gaya.")
+                    throw SecurityException("APK checksum verification failed. Download cancelled.")
                 }
             }
 
             outFile
         }.fold(
             onSuccess = { AppResult.Success(it) },
-            onFailure = { AppResult.Error(it.message ?: "Update download fail hua.", it) }
+            onFailure = { AppResult.Error(it.message ?: "Update download failed.", it) }
         )
     }
 

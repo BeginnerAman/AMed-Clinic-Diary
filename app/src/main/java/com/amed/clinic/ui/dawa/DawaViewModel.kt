@@ -28,9 +28,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class StockFilter(val label: String) {
-    ALL("Sab"),
-    LOW("Kam Stock"),
-    EXPIRY("Expire / Jald")
+    ALL("All"),
+    LOW("Low Stock"),
+    EXPIRY("Expiring")
 }
 
 @Immutable
@@ -145,7 +145,7 @@ class DawaViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - dawa save karne ke liye license activate karein.")
+            onError("Trial expired. Activate license to save medicines.")
             return
         }
         if (_isSaving.value) return
@@ -183,7 +183,7 @@ class DawaViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - stock add karne ke liye license activate karein.")
+            onError("Trial expired. Activate license to add stock.")
             return
         }
         if (_isSaving.value) return
@@ -209,7 +209,7 @@ class DawaViewModel(
 
     fun softDeleteMedicine(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial khatam ho gaya hai - delete ke liye license activate karein."
+            _errorBanner.value = "Trial expired. Activate license to delete items."
             return
         }
         viewModelScope.launch {
@@ -222,7 +222,7 @@ class DawaViewModel(
 
     fun saveQuickService(id: Long?, name: String, amountPaise: Long, onDone: () -> Unit, onError: (String) -> Unit) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - license activate karein.")
+            onError("Trial expired. Activate license to continue.")
             return
         }
         viewModelScope.launch {
@@ -235,7 +235,7 @@ class DawaViewModel(
 
     fun deleteQuickService(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial khatam ho gaya hai - license activate karein."
+            _errorBanner.value = "Trial expired. Activate license to continue."
             return
         }
         viewModelScope.launch {
@@ -251,7 +251,7 @@ class DawaViewModel(
 
     fun saveComboKit(id: Long?, name: String, items: List<KitItemDraft>, onDone: () -> Unit, onError: (String) -> Unit) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial khatam ho gaya hai - license activate karein.")
+            onError("Trial expired. Activate license to continue.")
             return
         }
         viewModelScope.launch {
@@ -264,7 +264,7 @@ class DawaViewModel(
 
     fun deleteComboKit(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial khatam ho gaya hai - license activate karein."
+            _errorBanner.value = "Trial expired. Activate license to continue."
             return
         }
         viewModelScope.launch {

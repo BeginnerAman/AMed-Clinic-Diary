@@ -104,7 +104,7 @@ fun WholesalerSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(painter = painterResource(id = R.drawable.ic_lucide_x), contentDescription = "Close")
                 }
-                Text("Wholesaler / Agency Udhaar", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
+                Text("Suppliers / Distributors", style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
             }
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
 
@@ -120,7 +120,7 @@ fun WholesalerSheet(
                             borderColor = (if (totalDue > 0L) AMedColors.AlertRed else AMedColors.PaidGreen).copy(alpha = 0.25f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Kul Agency Baaki", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                            Text("Total Payable", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
                             Spacer(modifier = Modifier.height(4.dp))
                             AmountText(
                                 text = CurrencyFormatter.formatPaise(totalDue),
@@ -134,8 +134,8 @@ fun WholesalerSheet(
                         item(key = "empty") {
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_truck,
-                                title = "Koi wholesaler nahi hai",
-                                subtitle = "Apni medical agency ya distributor jodein."
+                                title = "No suppliers yet",
+                                subtitle = "Add your medicine distributors and agencies."
                             )
                         }
                     } else {
@@ -152,7 +152,7 @@ fun WholesalerSheet(
                                         if (sub.isNotBlank()) Text(sub, style = AMedTextStyles.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     AmountText(
-                                        text = if (balance > 0L) CurrencyFormatter.formatPaise(balance) else "Saaf",
+                                        text = if (balance > 0L) CurrencyFormatter.formatPaise(balance) else "Paid",
                                         color = if (balance > 0L) AMedColors.AlertRed else AMedColors.PaidGreen
                                     )
                                 }
@@ -163,7 +163,7 @@ fun WholesalerSheet(
 
                 Column(modifier = Modifier.padding(AMedSpacing.ScreenHorizontal)) {
                     PrimaryFlatButton(
-                        text = "+ Nayi Agency / Wholesaler",
+                        text = "+ Add Supplier",
                         iconRes = R.drawable.ic_lucide_truck,
                         enabled = canWrite,
                         onClick = { showAddDialog = true },
@@ -185,7 +185,7 @@ fun WholesalerSheet(
             onDismissRequest = { showAddDialog = false },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text("Naya Wholesaler", style = AMedTextStyles.ScreenTitle) },
+            title = { Text("Add Supplier", style = AMedTextStyles.ScreenTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = name, onValueChange = { name = it; err = null }, label = { Text("Agency Name") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
@@ -194,7 +194,7 @@ fun WholesalerSheet(
                     if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
                 }
             },
-            dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
+            dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
@@ -265,9 +265,9 @@ private fun WholesalerDetailDialog(
             ) {
                 item(key = "hdr") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("Baaki Udhaar", style = AMedTextStyles.Caption)
+                        Text("Balance Payable", style = AMedTextStyles.Caption)
                         AmountText(
-                            text = if (liveBalance > 0L) CurrencyFormatter.formatPaise(liveBalance) else "Saaf",
+                            text = if (liveBalance > 0L) CurrencyFormatter.formatPaise(liveBalance) else "Paid",
                             color = if (liveBalance > 0L) AMedColors.AlertRed else AMedColors.PaidGreen,
                             style = AMedTextStyles.HeroKpi
                         )
@@ -276,7 +276,7 @@ private fun WholesalerDetailDialog(
                 item(key = "btns") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedFlatButton(
-                            text = "+ Bill Udhaar",
+                            text = "+ Bill Due",
                             enabled = canWrite,
                             borderColor = AMedColors.AlertRed.copy(alpha = 0.5f),
                             contentColor = AMedColors.AlertRed,
@@ -284,7 +284,7 @@ private fun WholesalerDetailDialog(
                             modifier = Modifier.weight(1f)
                         )
                         PrimaryFlatButton(
-                            text = "Payment Kiya",
+                            text = "Record Payment",
                             enabled = canWrite,
                             onClick = { entryDialogMode = true },
                             modifier = Modifier.weight(1f)
@@ -293,7 +293,7 @@ private fun WholesalerDetailDialog(
                 }
                 if (passbook.isEmpty()) {
                     item(key = "empty") {
-                        EmptyStateCard(iconRes = R.drawable.ic_lucide_wallet, title = "Passbook saaf hai", subtitle = "Bill udhaar ya payment yahan dikhegi.")
+                        EmptyStateCard(iconRes = R.drawable.ic_lucide_wallet, title = "No entries yet", subtitle = "Supplier bills and payments will appear here.")
                     }
                 } else {
                     items(items = passbook, key = { it.id }) { row ->
@@ -344,7 +344,7 @@ private fun WholesalerDetailDialog(
             onDismissRequest = { entryDialogMode = null },
             containerColor = AMedColors.SurfaceCard,
             shape = AMedCardShape,
-            title = { Text(if (isPayment) "Agency Payment" else "Agency Bill Udhaar", style = AMedTextStyles.ScreenTitle) },
+            title = { Text(if (isPayment) "Record Payment" else "Add Bill Due", style = AMedTextStyles.ScreenTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -364,7 +364,7 @@ private fun WholesalerDetailDialog(
                     } else {
                         OutlinedTextField(value = billRef, onValueChange = { billRef = it }, label = { Text("Bill No. (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
                         OutlinedFlatButton(
-                            text = if (photoPath != null) "Bill Photo Attached" else "Bill Photo Jodein",
+                            text = if (photoPath != null) "Bill Photo Attached" else "Attach Bill Photo",
                             iconRes = R.drawable.ic_lucide_image,
                             onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             modifier = Modifier.fillMaxWidth()
@@ -374,11 +374,11 @@ private fun WholesalerDetailDialog(
                     if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
                 }
             },
-            dismissButton = { TextButton(onClick = { entryDialogMode = null }) { Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
+            dismissButton = { TextButton(onClick = { entryDialogMode = null }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
             confirmButton = {
                 TextButton(onClick = {
                     val paise = CurrencyFormatter.parseRupeesToPaise(amtText)
-                    if (paise == null || paise <= 0L) { err = "Sahi amount dalein."; return@TextButton }
+                    if (paise == null || paise <= 0L) { err = "Enter a valid amount."; return@TextButton }
                     scope.launch {
                         when (val res = accountRepo.recordWholesalerLedgerEntry(wholesaler.id, paise, isPayment, payMode, billRef, photoPath, note)) {
                             is AppResult.Success -> entryDialogMode = null

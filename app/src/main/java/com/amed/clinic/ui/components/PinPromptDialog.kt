@@ -28,8 +28,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun EnterPinDialog(
-    title: String = "Owner PIN Dalein",
-    subtitle: String = "Ye action sirf Doctor / Owner ke liye locked hai.",
+    title: String = "Enter Owner PIN",
+    subtitle: String = "This action is locked to Owner mode.",
     onVerify: suspend (String) -> Boolean,
     onSuccess: () -> Unit,
     onDismiss: () -> Unit
@@ -71,7 +71,7 @@ fun EnterPinDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {
@@ -85,7 +85,7 @@ fun EnterPinDialog(
                         if (ok) {
                             onSuccess()
                         } else {
-                            errorMsg = "Galat PIN - dubara koshish karein."
+                            errorMsg = "Incorrect PIN. Please try again."
                             pin = ""
                         }
                     }
@@ -99,7 +99,7 @@ fun EnterPinDialog(
 
 @Composable
 fun SetOwnerPinDialog(
-    title: String = "Owner PIN Set Karein",
+    title: String = "Set Owner PIN",
     onSavePin: suspend (String) -> Unit,
     onDone: () -> Unit,
     onDismiss: () -> Unit
@@ -123,13 +123,13 @@ fun SetOwnerPinDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Helper Mode me kamai, rate edit, settings aur delete is PIN se surakshit rahenge.",
+                    "Protects earnings, price edits, settings, and deletions when Staff Mode is active.",
                     style = AMedTextStyles.Caption
                 )
                 OutlinedTextField(
                     value = pin1,
                     onValueChange = { pin1 = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
-                    label = { Text("Naya PIN (4-6 digits)") },
+                    label = { Text("New PIN (4-6 digits)") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
@@ -140,7 +140,7 @@ fun SetOwnerPinDialog(
                 OutlinedTextField(
                     value = pin2,
                     onValueChange = { pin2 = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
-                    label = { Text("PIN Dubara Dalein") },
+                    label = { Text("Confirm PIN") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
@@ -155,7 +155,7 @@ fun SetOwnerPinDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Radd Karein", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
             }
         },
         confirmButton = {
@@ -163,8 +163,8 @@ fun SetOwnerPinDialog(
                 enabled = !saving,
                 onClick = {
                     when {
-                        pin1.length < 4 -> errorMsg = "Kam se kam 4 digit ka PIN dalein."
-                        pin1 != pin2 -> errorMsg = "Dono PIN match nahi kar rahe."
+                        pin1.length < 4 -> errorMsg = "Enter at least 4 digits."
+                        pin1 != pin2 -> errorMsg = "PINs do not match."
                         else -> {
                             saving = true
                             scope.launch {

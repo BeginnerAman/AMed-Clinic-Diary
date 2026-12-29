@@ -43,7 +43,7 @@ class AccountRepository(private val db: AMedDatabase) {
         expenseDateEpochDay: Long = DateFormatters.todayEpochDay(),
         actorRole: String = ActorRoles.OWNER
     ): AppResult<Long> {
-        if (amountPaise <= 0L) return AppResult.Error("Sahi kharcha amount dalein.")
+        if (amountPaise <= 0L) return AppResult.Error("Enter a valid expense amount.")
         val cleanDesc = description.trim().ifEmpty { category }
         val now = System.currentTimeMillis()
         return runCatching {
@@ -73,7 +73,7 @@ class AccountRepository(private val db: AMedDatabase) {
             }
         }.fold(
             onSuccess = { AppResult.Success(it) },
-            onFailure = { AppResult.Error("Kharcha save nahi ho saka.", it) }
+            onFailure = { AppResult.Error("Unable to save expense.", it) }
         )
     }
 
@@ -95,7 +95,7 @@ class AccountRepository(private val db: AMedDatabase) {
             }
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error("Kharcha hatane me dikkat aayi.", it) }
+            onFailure = { AppResult.Error("Unable to delete expense.", it) }
         )
 
     // Wholesaler / Agency Udhaar (Layer 3)
@@ -117,7 +117,7 @@ class AccountRepository(private val db: AMedDatabase) {
         addressNote: String?
     ): AppResult<Long> {
         val cleanName = name.trim()
-        if (cleanName.isEmpty()) return AppResult.Error("Agency / Wholesaler ka naam dalein.")
+        if (cleanName.isEmpty()) return AppResult.Error("Enter supplier / agency name.")
         val now = System.currentTimeMillis()
         return runCatching {
             db.wholesalerDao().insert(
@@ -131,7 +131,7 @@ class AccountRepository(private val db: AMedDatabase) {
             )
         }.fold(
             onSuccess = { AppResult.Success(it) },
-            onFailure = { AppResult.Error("Wholesaler save nahi ho saka.", it) }
+            onFailure = { AppResult.Error("Unable to save supplier.", it) }
         )
     }
 
@@ -144,7 +144,7 @@ class AccountRepository(private val db: AMedDatabase) {
         billPhotoPath: String?,
         note: String?
     ): AppResult<Unit> {
-        if (amountPaise <= 0L) return AppResult.Error("Sahi amount dalein.")
+        if (amountPaise <= 0L) return AppResult.Error("Enter a valid amount.")
         val now = System.currentTimeMillis()
         val today = DateFormatters.todayEpochDay()
         val delta = if (isPayment) -amountPaise else amountPaise
@@ -168,14 +168,14 @@ class AccountRepository(private val db: AMedDatabase) {
                         billRef = billRef?.trim()?.ifEmpty { null },
                         billPhotoPath = billPhotoPath,
                         entryDate = today,
-                        note = note?.trim()?.ifEmpty { null } ?: if (isPayment) "Agency Payment ($safeMode)" else "Bill Udhaar",
+                        note = note?.trim()?.ifEmpty { null } ?: if (isPayment) "Payment ($safeMode)" else "Bill Due",
                         entryTimestamp = now
                     )
                 )
             }
         }.fold(
             onSuccess = { AppResult.Success(Unit) },
-            onFailure = { AppResult.Error("Agency entry save nahi ho saki.", it) }
+            onFailure = { AppResult.Error("Unable to save supplier entry.", it) }
         )
     }
 }

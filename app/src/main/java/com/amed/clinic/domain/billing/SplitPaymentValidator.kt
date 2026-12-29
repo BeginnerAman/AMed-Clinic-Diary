@@ -31,10 +31,10 @@ object SplitPaymentValidator {
         mode: String
     ): PaymentValidationResult {
         if (totalAmountPaise < 0L || discountPaise < 0L) {
-            return PaymentValidationResult.Invalid("Amount negative nahi ho sakta.")
+            return PaymentValidationResult.Invalid("Amount cannot be negative.")
         }
         if (discountPaise > totalAmountPaise) {
-            return PaymentValidationResult.Invalid("Chhoot kul bill se zyada nahi ho sakti.")
+            return PaymentValidationResult.Invalid("Discount cannot exceed total bill.")
         }
 
         if (mode == PaymentModes.MUFT) {
@@ -83,10 +83,10 @@ object SplitPaymentValidator {
         udhaarPaise: Long
     ): PaymentValidationResult {
         if (totalAmountPaise < 0L || discountPaise < 0L || cashPaise < 0L || upiPaise < 0L || udhaarPaise < 0L) {
-            return PaymentValidationResult.Invalid("Amount negative nahi ho sakta.")
+            return PaymentValidationResult.Invalid("Amount cannot be negative.")
         }
         if (discountPaise > totalAmountPaise) {
-            return PaymentValidationResult.Invalid("Chhoot kul bill se zyada nahi ho sakti.")
+            return PaymentValidationResult.Invalid("Discount cannot exceed total bill.")
         }
 
         val net = totalAmountPaise - discountPaise
@@ -94,11 +94,11 @@ object SplitPaymentValidator {
         if (sum != net) {
             val diff = net - sum
             val hint = if (diff > 0L) {
-                "${CurrencyFormatter.formatPaise(diff)} aur baaki hai"
+                "${CurrencyFormatter.formatPaise(diff)} remaining"
             } else {
-                "${CurrencyFormatter.formatPaise(-diff)} zyada daala hai"
+                "${CurrencyFormatter.formatPaise(-diff)} over total"
             }
-            return PaymentValidationResult.Invalid("Split ka jod bill ke barabar nahi hai - $hint.")
+            return PaymentValidationResult.Invalid("Split mismatch: $hint.")
         }
 
         val nonZeroModes = listOf(cashPaise > 0L, upiPaise > 0L, udhaarPaise > 0L).count { it }

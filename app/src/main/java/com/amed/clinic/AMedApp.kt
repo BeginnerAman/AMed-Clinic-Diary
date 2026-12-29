@@ -2,6 +2,7 @@ package com.amed.clinic
 
 import android.app.Application
 import com.amed.clinic.core.crash.LocalCrashLogger
+import com.amed.clinic.data.backup.InternalBackupWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,9 +25,11 @@ class AMedApp : Application() {
         super.onCreate()
         LocalCrashLogger.install(this)
         container = AppContainer(this)
+        InternalBackupWorker.scheduleDaily(this)
         appScope.launch {
             runCatching { container.seeder.ensureSeeded() }
             runCatching { container.licenseManager.refresh() }
+            runCatching { container.backupManager.runInternalBackupIfDue(force = false) }
             runCatching {
                 val isHelperOn = container.prefs.featureToggles.firstOrNull()?.helperModeEnabled == true
                 if (isHelperOn) container.sessionRoleManager.lockToHelper()

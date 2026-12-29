@@ -117,7 +117,10 @@ fun HisabScreen(container: AppContainer) {
     var showLicenseDialog by remember { mutableStateOf(false) }
     var showClinicProfileDialog by remember { mutableStateOf(false) }
     var showRecycleBin by remember { mutableStateOf(false) }
+    var showBackupSheet by remember { mutableStateOf(false) }
     var showSampleConfirm by remember { mutableStateOf(false) }
+    var updateInfo by remember { mutableStateOf<com.amed.clinic.data.update.RemoteVersionInfo?>(null) }
+    var updateCheckMessage by remember { mutableStateOf<String?>(null) }
 
     fun requireOwner(action: () -> Unit) {
         if (!isHelperLocked) action() else showVerifyPinDialog = action
@@ -414,9 +417,33 @@ fun HisabScreen(container: AppContainer) {
                 }
             }
 
-            // App & License
+            // Data Safety & App License
             item(key = "app_card") {
                 BentoCard(modifier = Modifier.fillMaxWidth()) {
+                    NavRow(
+                        iconRes = R.drawable.ic_lucide_shield_check,
+                        title = "Backup & Restore (3-Layer)",
+                        subtitle = "Auto 7-day, SAF folder, PIN-encrypted export",
+                        onClick = { requireOwner { showBackupSheet = true } }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
+                    NavRow(
+                        iconRes = R.drawable.ic_lucide_refresh_cw,
+                        title = "Update Check Karein",
+                        subtitle = updateCheckMessage ?: "App version ${com.amed.clinic.BuildConfig.VERSION_NAME}",
+                        onClick = {
+                            scope.launch {
+                                val res = container.githubUpdater.checkForUpdate(forceManual = true)
+                                if (res != null) {
+                                    updateInfo = res
+                                    updateCheckMessage = null
+                                } else {
+                                    updateCheckMessage = "Aap latest version par hain (ya offline hain)."
+                                }
+                            }
+                        }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
                     NavRow(
                         iconRes = R.drawable.ic_lucide_key_round,
                         title = "License & Plan",
@@ -481,6 +508,12 @@ fun HisabScreen(container: AppContainer) {
     }
     if (showRecycleBin) {
         RecycleBinSheet(container.maintenanceRepository, currentRole) { showRecycleBin = false }
+    }
+    if (showBackupSheet) {
+        BackupSheet(container.backupManager, container.prefs) { showBackupSheet = false }
+    }
+    updateInfo?.let { info ->
+        UpdateAvailableDialog(info = info, updater = container.githubUpdater) { updateInfo = null }
     }
     if (showSampleConfirm) {
         AlertDialog(

@@ -68,8 +68,13 @@ fun AMedRootApp(container: AppContainer) {
     val currentRoute = backStackEntry?.destination?.route ?: AMedTab.AAJ.route
     val toggles by container.prefs.featureToggles.collectAsStateWithLifecycle(initialValue = FeatureToggles())
     val role by container.sessionRoleManager.currentRole.collectAsStateWithLifecycle()
+    val lastExternalBackupMs by container.prefs.lastExternalBackupMs.collectAsStateWithLifecycle(initialValue = 0L)
     val isHelperLocked = toggles.helperModeEnabled && role == ActorRoles.HELPER
+    val showBackupReminder = remember(lastExternalBackupMs) {
+        container.backupManager.isExternalBackupOverdue(lastExternalBackupMs)
+    }
     var showOwnerPinPrompt by remember { mutableStateOf(false) }
+    var showQuickBackupSheet by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = AMedColors.Background,
@@ -109,6 +114,8 @@ fun AMedRootApp(container: AppContainer) {
                 AajScreen(
                     viewModel = aajViewModel,
                     isHelperLocked = isHelperLocked,
+                    showBackupReminder = showBackupReminder,
+                    onOpenBackup = { showQuickBackupSheet = true },
                     onRequestOwnerUnlock = { showOwnerPinPrompt = true },
                     onActivateLicenseKey = { key -> container.licenseManager.activateKey(key) }
                 )
@@ -140,6 +147,13 @@ fun AMedRootApp(container: AppContainer) {
         }
     }
 
+    if (showQuickBackupSheet) {
+        com.amed.clinic.ui.hisab.BackupSheet(
+            backupManager = container.backupManager,
+            prefs = container.prefs,
+            onDismiss = { showQuickBackupSheet = false }
+        )
+    }
     if (showOwnerPinPrompt) {
         EnterPinDialog(
             onVerify = { pin ->

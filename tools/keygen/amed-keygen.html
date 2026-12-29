@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMed - Offline KeyGen Tool (Dev Only)</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: #F8FAFC; color: #0F172A; }
+    .card { max-width: 560px; margin: 0 auto 16px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px; }
+    h1 { margin: 0 0 6px; font-size: 20px; color: #0F766E; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    p.sub { margin: 0 0 16px; font-size: 13px; color: #64748B; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin: 12px 0 4px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; }
+    button { width: 100%; margin-top: 14px; padding: 12px; background: #0D9488; color: #FFFFFF; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #F0FDFA; color: #0F766E; border: 1px solid #99F6E4; margin-top: 8px; }
+    .out { margin-top: 12px; padding: 12px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; font-family: monospace; font-size: 16px; font-weight: 700; word-break: break-all; text-align: center; }
+    .warn { font-size: 12px; color: #B45309; background: #FFFBEB; border: 1px solid #FDE68A; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>AMed - Offline KeyGen Tool</h1>
+    <p class="sub">Developer use only. Never bundle inside APK or share your LICENSE_SECRET.</p>
+    <div class="warn">Runs 100% offline in your browser using Web Crypto API (HMAC-SHA256). Must match GitHub Secret <code>LICENSE_SECRET</code> exactly.</div>
+
+    <label>LICENSE_SECRET</label>
+    <input id="secret" type="password" placeholder="Enter your GitHub LICENSE_SECRET" autocomplete="off" />
+
+    <label>Clinic Device ID</label>
+    <input id="deviceId" type="text" placeholder="AMD-8492-X7" />
+  </div>
+
+  <div class="card">
+    <h2>1. Generate Activation Key</h2>
+    <label>Plan Duration</label>
+    <select id="plan">
+      <option value="1M">1 Month (30 days)</option>
+      <option value="6M">6 Months (180 days)</option>
+      <option value="1Y" selected>1 Year (365 days)</option>
+      <option value="LT">Lifetime</option>
+    </select>
+    <button onclick="generateLicenseKey()">Generate License Key</button>
+    <div id="keyOut" class="out" style="display:none;"></div>
+    <button id="copyKeyBtn" class="secondary" style="display:none;" onclick="copyText('keyOut')">Copy WhatsApp Reply</button>
+  </div>
+
+  <div class="card">
+    <h2>2. Generate Offline Clock Reset Code</h2>
+    <p class="sub">For doctors whose phone clock jumped backward (dead battery).</p>
+    <button onclick="generateResetCode()">Generate Today's Reset Code</button>
+    <div id="resetOut" class="out" style="display:none;"></div>
+    <button id="copyResetBtn" class="secondary" style="display:none;" onclick="copyText('resetOut')">Copy Reset Code</button>
+  </div>
+
+  <script>
+    const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const LIFETIME_EPOCH_DAY = 99999;
+    const PLAN_DAYS = { "1M": 30, "6M": 180, "1Y": 365, "LT": 0 };
+
+    function todayEpochDay() {
+      const now = new Date();
+      const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      return Math.floor(utcMidnight / 86400000);
+    }
+
+    async function computeCode(payload, secret, length) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(payload)));
+      let out = "";
+      for (let i = 0; i < length; i++) {
+        out += ALPHABET[sig[i % sig.length] % ALPHABET.length];
+      }
+      return out;
+    }
+
+    function readInputs() {
+      const secret = document.getElementById("secret").value;
+      const deviceId = document.getElementById("deviceId").value.trim().toUpperCase();
+      if (!secret) { alert("Please enter LICENSE_SECRET."); return null; }
+      if (!/^AMD-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$/.test(deviceId)) {
+        alert("Device ID format should look like AMD-XXXX-XX");
+        return null;
+      }
+      return { secret, deviceId };
+    }
+
+    async function generateLicenseKey() {
+      const inputs = readInputs();
+      if (!inputs) return;
+      const plan = document.getElementById("plan").value;
+      const expiryDay = plan === "LT" ? LIFETIME_EPOCH_DAY : (todayEpochDay() + PLAN_DAYS[plan]);
+      const expiryToken = expiryDay.toString(36).toUpperCase();
+      const payload = `${inputs.deviceId}|${plan}|${expiryDay}`;
+      const sig = await computeCode(payload, inputs.secret, 8);
+      const licenseKey = `${plan}-${expiryToken}-${sig}`;
+
+      const outEl = document.getElementById("keyOut");
+      outEl.style.display = "block";
+      outEl.textContent = licenseKey;
+      document.getElementById("copyKeyBtn").style.display = "block";
+    }
+
+    async function generateResetCode() {
+      const inputs = readInputs();
+      if (!inputs) return;
+      const day = todayEpochDay();
+      const dayToken = day.toString(36).toUpperCase();
+      const sig = await computeCode(`RESET|${inputs.deviceId}|${day}`, inputs.secret, 6);
+      const code = `RST-${dayToken}-${sig}`;
+
+      const outEl = document.getElementById("resetOut");
+      outEl.style.display = "block";
+      outEl.textContent = code;
+      document.getElementById("copyResetBtn").style.display = "block";
+    }
+
+    async function copyText(id) {
+      const txt = document.getElementById(id).textContent;
+      await navigator.clipboard.writeText(txt);
+      alert("Copied: " + txt);
+    }
+  </script>
+</body>
+</html>

@@ -13,9 +13,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amed.clinic.core.crash.LocalCrashLogger
+import com.amed.clinic.data.update.RemoteVersionInfo
 import com.amed.clinic.domain.licensing.LicenseState
 import com.amed.clinic.ui.gate.ClockTamperedScreen
 import com.amed.clinic.ui.gate.CrashRecoveryScreen
+import com.amed.clinic.ui.hisab.UpdateAvailableDialog
 import com.amed.clinic.ui.navigation.AMedRootApp
 import com.amed.clinic.ui.theme.AMedTheme
 
@@ -49,9 +51,13 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val licenseState by licenseManager.state.collectAsStateWithLifecycle()
+                var availableUpdate by remember { mutableStateOf<RemoteVersionInfo?>(null) }
 
                 LaunchedEffect(Unit) {
                     runCatching { licenseManager.refresh() }
+                    runCatching {
+                        availableUpdate = app.container.githubUpdater.checkForUpdate(forceManual = false)
+                    }
                 }
 
                 when {
@@ -73,6 +79,13 @@ class MainActivity : ComponentActivity() {
                     }
                     else -> {
                         AMedRootApp(container = app.container)
+                        availableUpdate?.let { info ->
+                            UpdateAvailableDialog(
+                                info = info,
+                                updater = app.container.githubUpdater,
+                                onDismiss = { availableUpdate = null }
+                            )
+                        }
                     }
                 }
             }

@@ -93,17 +93,17 @@
 - [x] 1-tap WhatsApp Parchi, Bill, Udhaar Reminder & Repayment Receipt sharing with SMS / generic share fallback.
 - [x] 30-day Recycle Bin (list soft-deleted patients/medicines/visits/expenses, restore or auto-purge >30 days).
 - [x] 1-tap `"Sample hatayein aur apna clinic shuru karein"` button deleting ONLY `is_sample = true` rows inside `@Transaction`.
-- [ ] **Verify:** Green GitHub Actions build.
+- [x] **Verify:** Green GitHub Actions build. (Run `52546489831` green on first try in 4m26s.)
 
 ## Phase 10 - 3-Layer Backup/Restore, GitHub In-App Updater & HTML KeyGen Tool
 **Goal:** Bulletproof offline backup/restore, zero-uninstall APK self-updater, and standalone developer KeyGen HTML tool.
 **Target Files:** `data/backup/*`, `core/security/BackupCrypto.kt`, `data/update/*`, `ui/hisab/BackupScreen.kt`, `ui/hisab/UpdateDialog.kt`, `tools/keygen/amed-keygen.html`.
-- [ ] Layer 1: Rolling 7-day internal backup (`PRAGMA wal_checkpoint(TRUNCATE)`) triggered via WorkManager AND foreground open/close check (>20h throttle).
-- [ ] Layer 2: External SAF folder backup (`takePersistableUriPermission`) with revoked-permission warning & re-pick flow.
-- [ ] Layer 3: PIN-encrypted `.amedbak` (PBKDF2 + AES-256-GCM) export (`Data only` & `Data + Photos`) shareable to WhatsApp/Drive + 3-day reminder banner.
-- [ ] Safe Restore: decrypt, `PRAGMA integrity_check`, preview counts/date, auto pre-restore safety snapshot, atomic replace + clean restart.
-- [ ] GitHub In-App Updater (`version.json` once/day check, SHA-256 verify, `REQUEST_INSTALL_PACKAGES` guidance, `FileProvider` install).
-- [ ] Standalone dev-only single-file HTML/JS Offline KeyGen Tool (`tools/keygen/amed-keygen.html`) supporting plan durations + offline date-reset codes.
+- [x] Layer 1: Rolling 7-day internal backup (`PRAGMA wal_checkpoint(TRUNCATE)`) triggered via WorkManager AND foreground open/close check (>20h throttle).
+- [x] Layer 2: External SAF folder backup (`takePersistableUriPermission` + `DocumentsContract`) with revoked-permission warning & re-pick flow.
+- [x] Layer 3: PIN-encrypted `.amedbak` (PBKDF2 + AES-256-GCM) export (`Data only` & `Data + Photos`) shareable to WhatsApp/Drive + 3-day reminder banner on `Aaj` & `BackupSheet`.
+- [x] Safe Restore: decrypt, zip-slip guard, `PRAGMA integrity_check`, preview counts/date, auto pre-restore safety snapshot, atomic replace + clean restart.
+- [x] GitHub In-App Updater (`version.json` once/day check, SHA-256 verify, `REQUEST_INSTALL_PACKAGES` guidance, `FileProvider` install).
+- [x] Standalone dev-only single-file HTML/JS Offline KeyGen Tool (`tools/keygen/amed-keygen.html`) supporting plan durations + offline date-reset codes.
 - [ ] **Verify:** Green GitHub Actions build & crypto unit tests.
 
 ## Phase 11 - Polish, Accessibility/Insets Audit, R8 Verification & Release Checklist
@@ -118,7 +118,8 @@
 ---
 
 ## Session Handoff Log
-- **2026-12-29 (Phase 9 - Code complete, verifying CI):** Upgraded `HisabScreen` (`ui/hisab/SettingsTogglesScreen.kt`) with `Aaj`/`7 Din`/`30 Din`/`Custom` Bento reports (PIN-gated in Helper Mode) + WhatsApp summary sharing, added `ClinicProfileDialog.kt`, `RecycleBinSheet.kt`, restore helpers in `MaintenanceRepository.kt`, sample cleanup shortcut, and conditional offline crash report share row. Next: verify green CI, then start **Phase 10**.
+- **2026-12-29 (Phase 10 - Code complete, verifying CI):** Added `core/security/BackupCrypto.kt` (AES-256-GCM + PBKDF2 `.amedbak`), `data/backup/{BackupManager,InternalBackupWorker}.kt` (WAL checkpoint + Layer 1/2/3 + safe restore w/ `PRAGMA integrity_check` & pre-restore snapshot), `data/update/GitHubUpdater.kt` (daily `version.json` + SHA-256 + `FileProvider` install), `ui/hisab/{BackupScreen,UpdateDialog}.kt`, `BackupCryptoTest.kt`, standalone dev-only `tools/keygen/amed-keygen.html`, and 3-day reminder banner on `AajScreen`. Next: verify green CI, then start **Phase 11**.
+- **2026-12-29 (Phase 9 - Verified green CI):** Upgraded `HisabScreen` with `Aaj`/`7 Din`/`30 Din`/`Custom` Bento reports + WhatsApp summary share, added `ClinicProfileDialog.kt`, `RecycleBinSheet.kt`, restore helpers in `MaintenanceRepository.kt`. Run `52546489831` green on first try (4m26s).
 - **2026-12-29 (Phase 8 - Verified green CI):** Added `PinSecurity.kt`, `PinPromptDialog.kt`, `AccountRepository.kt`, `ExpenseScreen.kt`, `WholesalerScreen.kt`, `SettingsTogglesScreen.kt`, `PinSecurityTest.kt`, and Helper Mode locks. Run `52545373119` green on first try (3m51s).
 - **2026-12-29 (Phase 7 - Verified green CI):** Added `core/media/PhotoCompressor.kt`, `ui/aaj/AurOptionsDrawer.kt`, `ReturnExchangeSheet.kt`, and `VisitRepository.recordMedicineReturn()`. Run `52543766766` green on first try (3m30s).
 - **2026-12-29 (Phase 6 - Verified green CI):** Added `InventoryRepository.kt`, `ui/dawa/{DawaViewModel,DawaScreen,DawaDialogs}.kt`, wired into `AppContainer.kt` and `AMedNavHost.kt`. Run `52542259988` green (4m15s after `AuditLogEntity` named-args fix).

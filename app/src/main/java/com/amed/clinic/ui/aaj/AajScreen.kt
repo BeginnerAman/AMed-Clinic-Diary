@@ -72,6 +72,8 @@ import kotlinx.coroutines.launch
 fun AajScreen(
     viewModel: AajViewModel,
     isHelperLocked: Boolean = false,
+    showBackupReminder: Boolean = false,
+    onOpenBackup: () -> Unit = {},
     onRequestOwnerUnlock: () -> Unit = {},
     onActivateLicenseKey: suspend (String) -> KeyVerificationResult
 ) {
@@ -177,6 +179,18 @@ fun AajScreen(
                         }
                     }
                     else -> Unit
+                }
+
+                // 3-Day External Backup Reminder Banner
+                if (showBackupReminder && !isHelperLocked) {
+                    item(key = "backup_reminder") {
+                        StatusBanner(
+                            message = "3 din se external backup nahi hua - abhi backup lein.",
+                            tone = BannerTone.WARNING,
+                            actionLabel = "Backup",
+                            onActionClick = onOpenBackup
+                        )
+                    }
                 }
 
                 // 1-Tap Sample Data Cleanup Banner

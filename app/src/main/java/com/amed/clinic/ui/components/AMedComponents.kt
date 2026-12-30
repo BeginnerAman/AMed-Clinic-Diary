@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,7 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -216,7 +220,8 @@ fun StatusBanner(
     tone: BannerTone,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onActionClick: (() -> Unit)? = null
+    onActionClick: (() -> Unit)? = null,
+    onDismissClick: (() -> Unit)? = null
 ) {
     val bg: Color
     val border: Color
@@ -285,6 +290,23 @@ fun StatusBanner(
                         .clickable(onClick = onActionClick)
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                 )
+            }
+            if (onDismissClick != null) {
+                Spacer(modifier = Modifier.width(2.dp))
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(onClick = onDismissClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_lucide_x),
+                        contentDescription = "Dismiss",
+                        tint = AMedColors.TextMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
         }
     }
@@ -387,6 +409,95 @@ fun EmptyStateCard(
                 style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted),
                 textAlign = TextAlign.Center
             )
+        }
+    }
+}
+
+/**
+ * Sleek flat pill-shaped search bar (46dp height) used across Patients & Medicines directories.
+ */
+@Composable
+fun FlatSearchBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    showMicIcon: Boolean = false
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(24.dp)
+    val borderColor = if (isFocused) AMedColors.PrimaryTeal else AMedColors.Border
+
+    Surface(
+        shape = shape,
+        color = AMedColors.SurfaceCard,
+        border = BorderStroke(if (isFocused) 1.5.dp else 1.dp, borderColor),
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(46.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_lucide_search),
+                contentDescription = null,
+                tint = if (isFocused) AMedColors.PrimaryTeal else AMedColors.TextMuted,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = AMedTextStyles.Body.copy(color = AMedColors.TextPrimary),
+                    cursorBrush = SolidColor(AMedColors.PrimaryTeal),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { isFocused = it.isFocused }
+                )
+            }
+            if (value.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onValueChange("") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_lucide_x),
+                        contentDescription = "Clear",
+                        tint = AMedColors.TextMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            } else if (showMicIcon) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_lucide_mic),
+                    contentDescription = null,
+                    tint = AMedColors.TextMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

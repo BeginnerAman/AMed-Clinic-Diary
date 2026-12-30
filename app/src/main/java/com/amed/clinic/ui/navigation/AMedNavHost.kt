@@ -29,8 +29,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -72,10 +74,13 @@ fun AMedRootApp(container: AppContainer) {
     val toggles by container.prefs.featureToggles.collectAsStateWithLifecycle(initialValue = FeatureToggles())
     val role by container.sessionRoleManager.currentRole.collectAsStateWithLifecycle()
     val lastExternalBackupMs by container.prefs.lastExternalBackupMs.collectAsStateWithLifecycle(initialValue = 0L)
+    val backupSnoozeUntilMs by container.prefs.backupReminderDismissedUntilMs.collectAsStateWithLifecycle(initialValue = 0L)
     val availableUpdate by container.githubUpdater.availableUpdate.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val isHelperLocked = toggles.helperModeEnabled && role == ActorRoles.HELPER
-    val showBackupReminder = remember(lastExternalBackupMs) {
-        container.backupManager.isExternalBackupOverdue(lastExternalBackupMs)
+    val showBackupReminder = remember(lastExternalBackupMs, backupSnoozeUntilMs) {
+        container.backupManager.isExternalBackupOverdue(lastExternalBackupMs) &&
+            System.currentTimeMillis() > backupSnoozeUntilMs
     }
     var showOwnerPinPrompt by remember { mutableStateOf(false) }
     var showQuickBackupSheet by remember { mutableStateOf(false) }
@@ -129,6 +134,12 @@ fun AMedRootApp(container: AppContainer) {
                         isHelperLocked = isHelperLocked,
                         showBackupReminder = showBackupReminder,
                         onOpenBackup = { showQuickBackupSheet = true },
+                        onDismissBackupReminder = {
+                            scope.launch {
+                                val twoDaysMs = 2L * 24L * 60L * 60L * 1000L
+                                container.prefs.snoozeBackupReminder(System.currentTimeMillis() + twoDaysMs)
+                            }
+                        },
                         onRequestOwnerUnlock = { showOwnerPinPrompt = true },
                         onActivateLicenseKey = { key -> container.licenseManager.activateKey(key) }
                     )

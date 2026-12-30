@@ -62,6 +62,7 @@ import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
 import com.amed.clinic.ui.components.EmptyStateCard
+import com.amed.clinic.ui.components.FlatSearchBar
 import com.amed.clinic.ui.components.OutlinedFlatButton
 import com.amed.clinic.ui.components.PrimaryFlatButton
 import com.amed.clinic.ui.components.StatusBanner
@@ -147,29 +148,10 @@ fun DawaScreen(
                     .padding(horizontal = AMedSpacing.ScreenHorizontal),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                FlatSearchBar(
                     value = state.query,
                     onValueChange = { viewModel.onQueryChange(it) },
-                    placeholder = { Text("Search medicine or salt...") },
-                    leadingIcon = {
-                        Icon(painter = painterResource(id = R.drawable.ic_lucide_search), contentDescription = null, tint = AMedColors.TextMuted, modifier = Modifier.size(18.dp))
-                    },
-                    trailingIcon = {
-                        if (state.query.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onQueryChange("") }) {
-                                Icon(painter = painterResource(id = R.drawable.ic_lucide_x), contentDescription = "Clear", modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = AMedColors.SurfaceCard,
-                        unfocusedContainerColor = AMedColors.SurfaceCard,
-                        focusedBorderColor = AMedColors.PrimaryTeal,
-                        unfocusedBorderColor = AMedColors.Border
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+                    placeholder = "Search medicines..."
                 )
                 Row(
                     modifier = Modifier

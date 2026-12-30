@@ -112,6 +112,9 @@ interface VisitDao {
     @Query("SELECT COUNT(*) FROM visits WHERE is_deleted = 0")
     suspend fun countActive(): Int
 
+    @Query("SELECT COUNT(*) FROM visits WHERE is_deleted = 0 AND is_sample = 0")
+    fun observeNonSampleActiveCount(): Flow<Int>
+
     @Query("UPDATE visits SET is_deleted = 1, deleted_at = :deletedAt, updated_at = :deletedAt WHERE id = :id")
     suspend fun softDelete(id: Long, deletedAt: Long)
 

@@ -60,7 +60,6 @@ import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
 import com.amed.clinic.ui.components.EmptyStateCard
-import com.amed.clinic.ui.components.InfoPopupButton
 import com.amed.clinic.ui.components.PrimaryFlatButton
 import com.amed.clinic.ui.components.SectionHeader
 import com.amed.clinic.ui.components.StatusBanner
@@ -79,6 +78,7 @@ fun AajScreen(
     isHelperLocked: Boolean = false,
     showBackupReminder: Boolean = false,
     onOpenBackup: () -> Unit = {},
+    onDismissBackupReminder: () -> Unit = {},
     onRequestOwnerUnlock: () -> Unit = {},
     onActivateLicenseKey: suspend (String) -> KeyVerificationResult
 ) {
@@ -148,10 +148,6 @@ fun AajScreen(
                         modifier = Modifier.size(19.dp)
                     )
                 }
-                InfoPopupButton(
-                    title = stringResource(R.string.app_header_title),
-                    message = "Tap + New Bill for quick patient billing. You can undo any entry within 8 seconds."
-                )
             }
 
             LazyColumn(
@@ -197,14 +193,15 @@ fun AajScreen(
                     else -> Unit
                 }
 
-                // 3-Day External Backup Reminder Banner
-                if (showBackupReminder && !isHelperLocked) {
+                // Smart external backup nudge: only after real clinic entries exist, and snoozable.
+                if (showBackupReminder && !isHelperLocked && data.realVisitCount > 0) {
                     item(key = "backup_reminder") {
                         StatusBanner(
-                            message = "No external backup in over 3 days.",
-                            tone = BannerTone.WARNING,
-                            actionLabel = "Backup",
-                            onActionClick = onOpenBackup
+                            message = "Back up your clinic data safely.",
+                            tone = BannerTone.INFO,
+                            actionLabel = "Back up",
+                            onActionClick = onOpenBackup,
+                            onDismissClick = onDismissBackupReminder
                         )
                     }
                 }

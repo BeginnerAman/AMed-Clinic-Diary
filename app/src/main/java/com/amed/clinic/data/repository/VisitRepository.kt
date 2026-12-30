@@ -124,6 +124,9 @@ class VisitRepository(private val db: AMedDatabase) {
     fun observeComboKits(): Flow<List<ComboKitEntity>> =
         db.comboKitDao().observeAllActive()
 
+    fun observeNonSampleVisitCount(): Flow<Int> =
+        db.visitDao().observeNonSampleActiveCount()
+
     suspend fun getVisitItems(visitId: Long): List<VisitItemEntity> =
         db.visitDao().getItemsForVisit(visitId)
 

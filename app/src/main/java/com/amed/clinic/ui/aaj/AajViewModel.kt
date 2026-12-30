@@ -49,6 +49,7 @@ data class AajDashboardData(
     val totals: PeriodTotals = PeriodTotals(0L, 0L, 0L, 0L, 0),
     val visits: List<VisitWithPatient> = emptyList(),
     val samplePatientCount: Int = 0,
+    val realVisitCount: Int = 0,
     val comboKits: List<ComboKitEntity> = emptyList(),
     val quickServices: List<QuickServiceEntity> = emptyList(),
     val patients: List<PatientWithBalance> = emptyList(),
@@ -88,13 +89,16 @@ class AajViewModel(
             combine(
                 visitRepo.observePatientsWithBalance(),
                 visitRepo.observeMedicinesWithStock(day),
-                prefs.clinicProfile
-            ) { patients, meds, profile -> Triple(patients, meds, profile) }
-        ) { base, (patients, meds, profile) ->
+                prefs.clinicProfile,
+                visitRepo.observeNonSampleVisitCount()
+            ) { patients, meds, profile, realCount -> listOf(patients, meds, profile, realCount) }
+        ) { base, extras ->
+            @Suppress("UNCHECKED_CAST")
             base.copy(
-                patients = patients,
-                medicines = meds,
-                clinicProfile = profile
+                patients = extras[0] as List<PatientWithBalance>,
+                medicines = extras[1] as List<MedicineWithStock>,
+                clinicProfile = extras[2] as ClinicProfile,
+                realVisitCount = extras[3] as Int
             )
         }
     }.stateIn(

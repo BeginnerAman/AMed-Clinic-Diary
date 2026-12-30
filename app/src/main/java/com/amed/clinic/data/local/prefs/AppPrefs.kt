@@ -165,6 +165,7 @@ class AppPrefs(private val context: Context) {
     val safBackupTreeUri: Flow<String?> = store.data.map { it[KEY_SAF_BACKUP_URI] }
     val lastInternalBackupMs: Flow<Long> = store.data.map { it[KEY_LAST_INTERNAL_BACKUP_MS] ?: 0L }
     val lastExternalBackupMs: Flow<Long> = store.data.map { it[KEY_LAST_EXTERNAL_BACKUP_MS] ?: 0L }
+    val backupReminderDismissedUntilMs: Flow<Long> = store.data.map { it[KEY_BACKUP_REMINDER_DISMISSED_UNTIL_MS] ?: 0L }
 
     suspend fun saveSafBackupTreeUri(uriString: String?) {
         store.edit { p ->
@@ -177,7 +178,14 @@ class AppPrefs(private val context: Context) {
     }
 
     suspend fun setLastExternalBackupMs(ms: Long) {
-        store.edit { it[KEY_LAST_EXTERNAL_BACKUP_MS] = ms }
+        store.edit {
+            it[KEY_LAST_EXTERNAL_BACKUP_MS] = ms
+            it[KEY_BACKUP_REMINDER_DISMISSED_UNTIL_MS] = 0L
+        }
+    }
+
+    suspend fun snoozeBackupReminder(untilMs: Long) {
+        store.edit { it[KEY_BACKUP_REMINDER_DISMISSED_UNTIL_MS] = untilMs }
     }
 
     suspend fun getLastUpdateCheckEpochDay(): Long {
@@ -240,6 +248,7 @@ class AppPrefs(private val context: Context) {
         private val KEY_SAF_BACKUP_URI = stringPreferencesKey("saf_backup_tree_uri")
         private val KEY_LAST_INTERNAL_BACKUP_MS = longPreferencesKey("last_internal_backup_ms")
         private val KEY_LAST_EXTERNAL_BACKUP_MS = longPreferencesKey("last_external_backup_ms")
+        private val KEY_BACKUP_REMINDER_DISMISSED_UNTIL_MS = longPreferencesKey("backup_reminder_dismissed_until_ms")
 
         private val KEY_LAST_UPDATE_CHECK_DAY = longPreferencesKey("last_update_check_epoch_day")
         private val KEY_SKIPPED_UPDATE_VERSION = intPreferencesKey("skipped_update_version_code")

@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "1.1.1",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.1.1/AMed-v1.1.1.apk",
-  "sha256": "73d2be6cdcbf575c5da5562af9b2e074625a348269cf354090730c147467cb3e",
+  "versionCode": 14,
+  "versionName": "1.1.2",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.1.2/AMed-v1.1.2.apk",
+  "sha256": "bcdcbb04c535162c3f26347ddfa382747f87b06db341da105597568507668b7a",
   "minSupportedCode": 1,
-  "changelog": "- Fixed uneven Batch No. & Expiry box heights in Add Stock\n- Raised safe stock & pack limits (up to 9,99,999 stock units & 1000 ml / 99,999 units per pack)\n- Added Show/Hide eye button to all PIN fields\n- Turning Staff Mode off now clears the old PIN so re-enabling always sets a fresh PIN"
+  "changelog": "- Fixed expired paid license message (now shows \"License expired. Renew to continue saving\" instead of \"Trial expired\")\n- Added renewal warning banner on Today dashboard when a paid plan has 7 or fewer days left\n- Updated all save/edit/delete error messages to match the real reason (trial expired, license expired, or clock fix needed)\n- Polished AMed License dialog pill and warning banner so status messages never cut off"
 }

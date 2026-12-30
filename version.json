@@ -1,8 +1,8 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.2/AMed-v1.0.2.apk",
-  "sha256": "cd2213bed69185dea6b6f4bd01f8a636458407dbfe6e3c0b1513da66b6df6bbc",
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.3/AMed-v1.0.3.apk",
+  "sha256": "c8612c847d7d10d92da8cbf4b818edca585e0bcc0bb50c89a32de73a2aad94e8",
   "minSupportedCode": 1,
-  "changelog": "- Instant tab switching with zero ghosting or overlap\n- Subtle CLOCK_TICK haptic tick and crisp ripple on bottom bar tabs\n- Ignored duplicate taps on the currently active tab"
+  "changelog": "- Quiet, crisp bottom bar (no tab vibration, no oversized ripple)\n- New Bill fixes: blocks Rs.0 non-Free bills, fixes Clear draft bug, confirms Clear & kit overwrite, fixes decimal typing jumps, prevents invalid-input & overflow errors\n- New Bill polish: dynamic Save Rs.X CTA, Net Payable banner, Complaint/Note field, selected patient meta + due, quick qty/dose chips, Split Fill Rest helpers, midnight refresh, Helper audit role, and visit items preview"
 }

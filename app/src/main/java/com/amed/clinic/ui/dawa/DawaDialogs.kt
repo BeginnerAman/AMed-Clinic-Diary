@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -30,11 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.amed.clinic.R
 import com.amed.clinic.core.format.CurrencyFormatter
 import com.amed.clinic.core.search.FuzzySearchMatcher
 import com.amed.clinic.data.local.db.dao.MedicineWithStock
@@ -45,7 +48,9 @@ import com.amed.clinic.data.repository.KitItemDraft
 import com.amed.clinic.domain.billing.StripUnitCalculator
 import com.amed.clinic.domain.model.UnitTypes
 import com.amed.clinic.ui.aaj.QuickChip
+import com.amed.clinic.ui.components.AMedFormDialog
 import com.amed.clinic.ui.components.BannerTone
+import com.amed.clinic.ui.components.PrimaryFlatButton
 import com.amed.clinic.ui.components.StatusBanner
 import com.amed.clinic.ui.theme.AMedCardShape
 import com.amed.clinic.ui.theme.AMedColors
@@ -100,124 +105,15 @@ fun MedicineFormDialog(
 
     val perStripPreview = perStripText.toIntOrNull()?.coerceAtLeast(1) ?: 1
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text(if (existing == null) "Add Medicine" else "Edit Medicine", style = AMedTextStyles.ScreenTitle) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it; errorMsg = null },
-                    label = { Text("Medicine Name") },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = generic,
-                    onValueChange = { generic = it },
-                    label = { Text("Salt / Generic (Optional)") },
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(text = "Unit Type", style = AMedTextStyles.Caption)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    UnitTypes.ALL.forEach { t ->
-                        QuickChip(
-                            label = t.lowercase().replaceFirstChar { it.uppercase() },
-                            selected = unitType == t,
-                            onClick = { unitType = t }
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = perStripText,
-                        onValueChange = { perStripText = it.filter { c -> c.isDigit() }.take(3) },
-                        label = { Text("Units per Strip") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = lowText,
-                        onValueChange = { lowText = it.filter { c -> c.isDigit() }.take(4) },
-                        label = { Text("Low Stock Alert") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Text(
-                    text = StripUnitCalculator.formatStripHint(perStripPreview, unitType),
-                    style = AMedTextStyles.Caption.copy(color = AMedColors.PrimaryTealDark)
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = sellText,
-                        onValueChange = { sellText = it },
-                        label = { Text("Sell Price (₹)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = buyText,
-                        onValueChange = { buyText = it },
-                        label = { Text("Purchase Price (₹)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (existing == null) {
-                    OutlinedTextField(
-                        value = openingStripsText,
-                        onValueChange = { openingStripsText = it.filter { c -> c.isDigit() }.take(4) },
-                        label = { Text("Opening Stock (strips/bottles)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                if (errorMsg != null) {
-                    StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(
+    AMedFormDialog(
+        title = if (existing == null) "Add Medicine" else "Edit Medicine",
+        subtitle = if (existing == null) "Add new medicine to catalog" else existing.name,
+        iconRes = R.drawable.ic_lucide_pill,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = if (isSaving) "Saving..." else "Save Medicine",
+                iconRes = R.drawable.ic_lucide_check_circle_2,
                 enabled = !isSaving,
                 onClick = {
                     val sellPaise = if (sellText.isBlank()) {
@@ -225,7 +121,7 @@ fun MedicineFormDialog(
                     } else {
                         CurrencyFormatter.parseRupeesToPaise(sellText) ?: run {
                             errorMsg = "Enter a valid sell price."
-                            return@TextButton
+                            return@PrimaryFlatButton
                         }
                     }
                     val buyPaise = if (buyText.isBlank()) {
@@ -233,7 +129,7 @@ fun MedicineFormDialog(
                     } else {
                         CurrencyFormatter.parseRupeesToPaise(buyText) ?: run {
                             errorMsg = "Enter a valid purchase price."
-                            return@TextButton
+                            return@PrimaryFlatButton
                         }
                     }
                     onSave(
@@ -246,12 +142,109 @@ fun MedicineFormDialog(
                         lowText.toIntOrNull() ?: 20,
                         openingStripsText.toIntOrNull() ?: 0
                     ) { err -> errorMsg = err }
-                }
-            ) {
-                Text("Save", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it; errorMsg = null },
+            label = { Text("Medicine Name") },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = generic,
+            onValueChange = { generic = it },
+            label = { Text("Salt / Generic (Optional)") },
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(text = "Unit Type", style = AMedTextStyles.Caption)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            UnitTypes.ALL.forEach { t ->
+                QuickChip(
+                    label = t.lowercase().replaceFirstChar { it.uppercase() },
+                    selected = unitType == t,
+                    onClick = { unitType = t }
+                )
             }
         }
-    )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = perStripText,
+                onValueChange = { perStripText = it.filter { c -> c.isDigit() }.take(3) },
+                label = { Text("Units per Strip") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = lowText,
+                onValueChange = { lowText = it.filter { c -> c.isDigit() }.take(4) },
+                label = { Text("Low Stock Alert") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            text = StripUnitCalculator.formatStripHint(perStripPreview, unitType),
+            style = AMedTextStyles.Caption.copy(color = AMedColors.PrimaryTealDark)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = sellText,
+                onValueChange = { sellText = it; errorMsg = null },
+                label = { Text("Sell Price (₹)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = buyText,
+                onValueChange = { buyText = it; errorMsg = null },
+                label = { Text("Purchase Price (₹)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (existing == null) {
+            OutlinedTextField(
+                value = openingStripsText,
+                onValueChange = { openingStripsText = it.filter { c -> c.isDigit() }.take(4) },
+                label = { Text("Opening Stock (strips/bottles)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (errorMsg != null) {
+            StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
+        }
+    }
 }
 
 @Composable
@@ -281,6 +274,7 @@ fun StockInwardDialog(
         )
     }
     var noteText by remember { mutableStateOf("") }
+    var showBatchDetails by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val totalUnits = StripUnitCalculator.toTotalUnits(
@@ -288,127 +282,40 @@ fun StockInwardDialog(
         looseText.toIntOrNull() ?: 0,
         medicine.unitsPerStrip
     )
+    val newTotalUnits = medicine.totalUnitsRemaining + totalUnits
 
     val colors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = AMedColors.PrimaryTeal,
         unfocusedBorderColor = AMedColors.Border
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text("Add Stock", style = AMedTextStyles.ScreenTitle) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(text = medicine.name, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
-                Text(
-                    text = StripUnitCalculator.formatStripHint(medicine.unitsPerStrip, medicine.unitType),
-                    style = AMedTextStyles.Caption
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = stripsText,
-                        onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
-                        label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Quantity") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (medicine.unitsPerStrip > 1) {
-                        OutlinedTextField(
-                            value = looseText,
-                            onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
-                            label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            shape = AMedControlShape,
-                            colors = colors,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                if (totalUnits > 0) {
-                    StatusBanner(
-                        message = "Total to add: ${StripUnitCalculator.formatStockUnits(totalUnits, medicine.unitsPerStrip, medicine.unitType)}",
-                        tone = BannerTone.SUCCESS
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = batchText,
-                        onValueChange = { batchText = it.uppercase() },
-                        label = { Text("Batch (Opt.)") },
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = expiryText,
-                        onValueChange = { expiryText = it.take(7) },
-                        label = { Text("Expiry MM/YYYY") },
-                        placeholder = { Text("08/2027") },
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                OutlinedTextField(
-                    value = buyText,
-                    onValueChange = { buyText = it },
-                    label = { Text("Purchase Price / Pack (₹)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = noteText,
-                    onValueChange = { noteText = it },
-                    label = { Text("Supplier / Note (Optional)") },
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (errorMsg != null) {
-                    StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(
+    AMedFormDialog(
+        title = "Add Stock",
+        subtitle = "${medicine.name} - ${StripUnitCalculator.formatStripHint(medicine.unitsPerStrip, medicine.unitType)}",
+        iconRes = R.drawable.ic_lucide_plus,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = if (isSaving) "Saving..." else "Add Stock",
+                iconRes = R.drawable.ic_lucide_check_circle_2,
                 enabled = !isSaving,
                 onClick = {
                     val expiryDay = if (expiryText.isBlank()) {
                         null
                     } else {
                         parseMonthYearToEpochDay(expiryText) ?: run {
+                            showBatchDetails = true
                             errorMsg = "Invalid expiry format. Use MM/YYYY (e.g. 08/2027)."
-                            return@TextButton
+                            return@PrimaryFlatButton
                         }
                     }
                     val buyPaise = if (buyText.isBlank()) {
                         0L
                     } else {
                         CurrencyFormatter.parseRupeesToPaise(buyText) ?: run {
+                            showBatchDetails = true
                             errorMsg = "Enter a valid purchase price."
-                            return@TextButton
+                            return@PrimaryFlatButton
                         }
                     }
                     onSave(
@@ -419,12 +326,141 @@ fun StockInwardDialog(
                         buyPaise,
                         noteText
                     ) { err -> errorMsg = err }
-                }
-            ) {
-                Text("Save Stock", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    ) {
+        // Quick strip/pack preset chips
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(1, 2, 5, 10).forEach { preset ->
+                QuickChip(
+                    label = "+$preset",
+                    selected = stripsText == preset.toString(),
+                    onClick = {
+                        stripsText = preset.toString()
+                        errorMsg = null
+                    }
+                )
             }
         }
-    )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = stripsText,
+                onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Quantity") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.weight(1f)
+            )
+            if (medicine.unitsPerStrip > 1) {
+                OutlinedTextField(
+                    value = looseText,
+                    onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                    label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    shape = AMedControlShape,
+                    colors = colors,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        StatusBanner(
+            message = if (totalUnits > 0) {
+                "New stock: ${medicine.totalUnitsRemaining} -> $newTotalUnits (+$totalUnits ${UnitTypes.singularLabel(medicine.unitType)})"
+            } else {
+                "Current stock: ${StripUnitCalculator.formatStockUnits(medicine.totalUnitsRemaining, medicine.unitsPerStrip, medicine.unitType)}"
+            },
+            tone = if (totalUnits > 0) BannerTone.SUCCESS else BannerTone.INFO
+        )
+
+        // Collapsible optional batch, expiry & purchase details
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AMedControlShape)
+                .background(AMedColors.Background)
+                .clickable { showBatchDetails = !showBatchDetails }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Batch, Expiry & Supplier (Optional)",
+                style = AMedTextStyles.Label.copy(color = AMedColors.TextPrimary, fontWeight = FontWeight.Medium),
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                painter = painterResource(
+                    id = if (showBatchDetails) R.drawable.ic_lucide_chevron_up else R.drawable.ic_lucide_chevron_down
+                ),
+                contentDescription = null,
+                tint = AMedColors.TextMuted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        if (showBatchDetails) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = batchText,
+                    onValueChange = { batchText = it.uppercase() },
+                    label = { Text("Batch (Opt.)") },
+                    singleLine = true,
+                    shape = AMedControlShape,
+                    colors = colors,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = expiryText,
+                    onValueChange = { raw ->
+                        val digits = raw.filter { it.isDigit() }.take(6)
+                        expiryText = if (digits.length > 2) "${digits.substring(0, 2)}/${digits.substring(2)}" else digits
+                        errorMsg = null
+                    },
+                    label = { Text("Expiry MM/YYYY") },
+                    placeholder = { Text("08/2027") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    shape = AMedControlShape,
+                    colors = colors,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            OutlinedTextField(
+                value = buyText,
+                onValueChange = { buyText = it; errorMsg = null },
+                label = { Text("Purchase Price / Pack (₹)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = noteText,
+                onValueChange = { noteText = it },
+                label = { Text("Supplier / Note (Optional)") },
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (errorMsg != null) {
+            StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
+        }
+    }
 }
 
 @Composable
@@ -453,98 +489,81 @@ fun AdjustStockDialog(
         unfocusedBorderColor = AMedColors.Border
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text("Adjust Stock Count", style = AMedTextStyles.ScreenTitle) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(text = medicine.name, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
-                Text(
-                    text = "Current: ${StripUnitCalculator.formatStockUnits(medicine.totalUnitsRemaining, medicine.unitsPerStrip, medicine.unitType)}",
-                    style = AMedTextStyles.Caption
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = stripsText,
-                        onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
-                        label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Exact Count") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (medicine.unitsPerStrip > 1) {
-                        OutlinedTextField(
-                            value = looseText,
-                            onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
-                            label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            shape = AMedControlShape,
-                            colors = colors,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickChip(
-                        label = "Set to 0",
-                        selected = targetUnits == 0,
-                        selectedBg = AMedColors.AlertRedSoft,
-                        selectedFg = AMedColors.AlertRed,
-                        onClick = {
-                            stripsText = "0"
-                            looseText = ""
-                            errorMsg = null
-                        }
-                    )
-                }
-                val diffLabel = when {
-                    delta > 0 -> "+$delta units"
-                    delta < 0 -> "$delta units"
-                    else -> "No change"
-                }
-                StatusBanner(
-                    message = "New stock: ${StripUnitCalculator.formatStockUnits(targetUnits, medicine.unitsPerStrip, medicine.unitType)} ($diffLabel)",
-                    tone = if (delta == 0) BannerTone.INFO else BannerTone.WARNING
-                )
+    AMedFormDialog(
+        title = "Adjust Stock",
+        subtitle = "${medicine.name} - Current: ${StripUnitCalculator.formatStockUnits(medicine.totalUnitsRemaining, medicine.unitsPerStrip, medicine.unitType)}",
+        iconRes = R.drawable.ic_lucide_sliders_horizontal,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = if (isSaving) "Updating..." else "Update Stock",
+                iconRes = R.drawable.ic_lucide_check_circle_2,
+                enabled = !isSaving,
+                onClick = { onSave(targetUnits, noteText) { err -> errorMsg = err } },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = stripsText,
+                onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Exact Count") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.weight(1f)
+            )
+            if (medicine.unitsPerStrip > 1) {
                 OutlinedTextField(
-                    value = noteText,
-                    onValueChange = { noteText = it },
-                    label = { Text("Reason (Optional)") },
-                    placeholder = { Text("e.g. Stock recount, damaged") },
+                    value = looseText,
+                    onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                    label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = colors,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.weight(1f)
                 )
-                if (errorMsg != null) {
-                    StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !isSaving,
-                onClick = { onSave(targetUnits, noteText) { err -> errorMsg = err } }
-            ) {
-                Text("Update Stock", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
             }
         }
-    )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickChip(
+                label = "Set to 0",
+                selected = targetUnits == 0,
+                selectedBg = AMedColors.AlertRedSoft,
+                selectedFg = AMedColors.AlertRed,
+                onClick = {
+                    stripsText = "0"
+                    looseText = ""
+                    errorMsg = null
+                }
+            )
+        }
+        val diffLabel = when {
+            delta > 0 -> "+$delta units"
+            delta < 0 -> "$delta units"
+            else -> "No change"
+        }
+        StatusBanner(
+            message = "New stock: ${medicine.totalUnitsRemaining} -> $targetUnits ($diffLabel)",
+            tone = if (delta == 0) BannerTone.INFO else BannerTone.WARNING
+        )
+        OutlinedTextField(
+            value = noteText,
+            onValueChange = { noteText = it },
+            label = { Text("Reason (Optional)") },
+            placeholder = { Text("e.g. Stock recount, damaged") },
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (errorMsg != null) {
+            StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
+        }
+    }
 }
 
 @Composable

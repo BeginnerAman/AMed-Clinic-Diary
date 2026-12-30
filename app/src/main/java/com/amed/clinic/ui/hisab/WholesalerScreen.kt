@@ -276,7 +276,7 @@ private fun WholesalerDetailDialog(
                 item(key = "btns") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedFlatButton(
-                            text = "+ Bill Due",
+                            text = "Bill Due",
                             enabled = canWrite,
                             borderColor = AMedColors.AlertRed.copy(alpha = 0.5f),
                             contentColor = AMedColors.AlertRed,

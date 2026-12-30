@@ -1,16 +1,14 @@
 package com.amed.clinic.ui.hisab
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.amed.clinic.R
 import com.amed.clinic.data.local.prefs.ClinicProfile
-import com.amed.clinic.ui.theme.AMedCardShape
+import com.amed.clinic.ui.components.AMedFormDialog
+import com.amed.clinic.ui.components.PrimaryFlatButton
 import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedControlShape
 import com.amed.clinic.ui.theme.AMedTextStyles
@@ -43,70 +43,15 @@ fun ClinicProfileDialog(
         unfocusedBorderColor = AMedColors.Border
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text("Clinic Profile", style = AMedTextStyles.ScreenTitle) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "Displayed at the top of every WhatsApp/SMS prescription and receipt.",
-                    style = AMedTextStyles.Caption
-                )
-                OutlinedTextField(
-                    value = clinicName,
-                    onValueChange = { clinicName = it },
-                    label = { Text("Clinic Name") },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = doctorName,
-                    onValueChange = { doctorName = it },
-                    label = { Text("Doctor Name") },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = clinicPhone,
-                    onValueChange = { clinicPhone = it.filter { c -> c.isDigit() }.take(10) },
-                    label = { Text("Clinic Phone (Optional)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = clinicAddress,
-                    onValueChange = { clinicAddress = it },
-                    label = { Text("Address (Optional)") },
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(
+    AMedFormDialog(
+        title = "Clinic Profile",
+        subtitle = "Shown on receipts & WhatsApp shares",
+        iconRes = R.drawable.ic_lucide_home,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = "Save Profile",
+                iconRes = R.drawable.ic_lucide_check_circle_2,
                 onClick = {
                     onSave(
                         ClinicProfile(
@@ -116,10 +61,69 @@ fun ClinicProfileDialog(
                             clinicAddress = clinicAddress
                         )
                     )
-                }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    ) {
+        if (clinicName.isNotBlank() || doctorName.isNotBlank()) {
+            Surface(
+                shape = AMedControlShape,
+                color = AMedColors.Background,
+                border = BorderStroke(1.dp, AMedColors.Border),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Save", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
+                Column(modifier = Modifier.padding(10.dp)) {
+                    Text("Receipt Header Preview", style = AMedTextStyles.Caption)
+                    Text(
+                        text = listOfNotNull(
+                            clinicName.trim().takeIf { it.isNotEmpty() },
+                            doctorName.trim().takeIf { it.isNotEmpty() }?.let { "Dr. $it" }
+                        ).joinToString(" - "),
+                        style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)
+                    )
+                }
             }
         }
-    )
+        OutlinedTextField(
+            value = clinicName,
+            onValueChange = { clinicName = it },
+            label = { Text("Clinic Name") },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = doctorName,
+            onValueChange = { doctorName = it },
+            label = { Text("Doctor Name") },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = clinicPhone,
+            onValueChange = { clinicPhone = it.filter { c -> c.isDigit() }.take(10) },
+            label = { Text("Clinic Phone (Optional)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = clinicAddress,
+            onValueChange = { clinicAddress = it },
+            label = { Text("Address (Optional)") },
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }

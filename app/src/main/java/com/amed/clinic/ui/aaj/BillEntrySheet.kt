@@ -135,6 +135,21 @@ fun BillEntrySheet(
     var showClearConfirm by remember { mutableStateOf(false) }
     var shouldFlushDraft by remember { mutableStateOf(true) }
     var expandedItemKey by remember { mutableStateOf<String?>(null) }
+    var selectedKitIds by remember {
+        mutableStateOf(
+            comboKits
+                .filter { k -> initialDraft.complaintNote.split(", ").any { it.trim().equals(k.name, ignoreCase = true) } }
+                .map { it.id }
+                .toSet()
+        )
+    }
+    var kitItemKeysById by remember { mutableStateOf<Map<Long, List<String>>>(emptyMap()) }
+    var complaintManuallyEdited by remember {
+        mutableStateOf(
+            initialDraft.complaintNote.isNotBlank() &&
+                comboKits.none { initialDraft.complaintNote.split(", ").any { part -> part.trim().equals(it.name, ignoreCase = true) } }
+        )
+    }
     val listState = rememberLazyListState()
     val patientNameFocus = remember { FocusRequester() }
 
@@ -305,6 +320,9 @@ fun BillEntrySheet(
         moreOptionsError = null
         errorMessage = null
         expandedItemKey = null
+        selectedKitIds = emptySet()
+        kitItemKeysById = emptyMap()
+        complaintManuallyEdited = false
         photoFeedback = null
         showPatientDropdown = false
         shouldFlushDraft = true
@@ -575,7 +593,10 @@ fun BillEntrySheet(
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedTextField(
                             value = draft.complaintNote,
-                            onValueChange = { draft = draft.copy(complaintNote = it) },
+                            onValueChange = {
+                                complaintManuallyEdited = it.isNotBlank()
+                                draft = draft.copy(complaintNote = it)
+                            },
                             label = { Text("Complaint / Note (Optional)") },
                             placeholder = { Text("e.g. Fever, Cough, Follow-up") },
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -602,18 +623,55 @@ fun BillEntrySheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             comboKits.forEach { kit ->
+                                val isKitSelected = kit.id in selectedKitIds
                                 QuickChip(
                                     label = kit.name,
-                                    selected = false,
+                                    selected = isKitSelected,
                                     onClick = {
-                                        scope.launch {
-                                            val preload = onLoadKit(kit)
-                                            val merged = mergeBillItems(draft.items, preload.items)
-                                            draft = draft.copy(
-                                                items = merged,
-                                                complaintNote = if (draft.complaintNote.isBlank()) kit.name else draft.complaintNote,
-                                                manualTotalOverridePaise = null
-                                            )
+                                        if (isKitSelected) {
+                                            // Toggle OFF: remove items added by this kit and update auto-complaint.
+                                            scope.launch {
+                                                val removeKeys = kitItemKeysById[kit.id]?.toSet()
+                                                    ?: onLoadKit(kit).items.map { it.key }.toSet()
+                                                val updatedKitIds = selectedKitIds - kit.id
+                                                val updatedItems = if (removeKeys.isEmpty()) {
+                                                    draft.items
+                                                } else {
+                                                    draft.items.filterNot { it.key in removeKeys }
+                                                }
+                                                selectedKitIds = updatedKitIds
+                                                kitItemKeysById = kitItemKeysById - kit.id
+                                                val nextComplaint = if (!complaintManuallyEdited) {
+                                                    comboKits.filter { it.id in updatedKitIds }.joinToString(", ") { it.name }
+                                                } else {
+                                                    draft.complaintNote
+                                                }
+                                                draft = draft.copy(
+                                                    items = updatedItems,
+                                                    complaintNote = nextComplaint,
+                                                    manualTotalOverridePaise = null
+                                                )
+                                            }
+                                        } else {
+                                            // Toggle ON: add kit items and sync auto-complaint.
+                                            scope.launch {
+                                                val preload = onLoadKit(kit)
+                                                val updatedKitIds = selectedKitIds + kit.id
+                                                val addedKeys = preload.items.map { it.key }
+                                                val merged = mergeBillItems(draft.items, preload.items)
+                                                selectedKitIds = updatedKitIds
+                                                kitItemKeysById = kitItemKeysById + (kit.id to addedKeys)
+                                                val nextComplaint = if (!complaintManuallyEdited) {
+                                                    comboKits.filter { it.id in updatedKitIds }.joinToString(", ") { it.name }
+                                                } else {
+                                                    draft.complaintNote
+                                                }
+                                                draft = draft.copy(
+                                                    items = merged,
+                                                    complaintNote = nextComplaint,
+                                                    manualTotalOverridePaise = null
+                                                )
+                                            }
                                         }
                                     }
                                 )
@@ -630,24 +688,35 @@ fun BillEntrySheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             quickServices.forEach { svc ->
+                                val svcKey = "svc_${svc.id}"
+                                val isSvcSelected = draft.items.any { it.key == svcKey }
                                 val label = "${svc.name} ${CurrencyFormatter.formatPaise(svc.defaultAmountPaise)}"
                                 QuickChip(
                                     label = label,
-                                    selected = draft.items.any { it.key == "svc_${svc.id}" },
+                                    selected = isSvcSelected,
                                     onClick = {
-                                        val svcItem = DraftBillItem(
-                                            key = "svc_${svc.id}",
-                                            itemType = VisitItemTypes.SERVICE,
-                                            serviceId = svc.id,
-                                            name = svc.name,
-                                            qtyUnits = 1,
-                                            unitLabel = "service",
-                                            unitPricePaise = svc.defaultAmountPaise
-                                        )
-                                        draft = draft.copy(
-                                            items = mergeBillItems(draft.items, listOf(svcItem)),
-                                            manualTotalOverridePaise = null
-                                        )
+                                        if (isSvcSelected) {
+                                            // Toggle OFF: remove service from bill.
+                                            draft = draft.copy(
+                                                items = draft.items.filterNot { it.key == svcKey },
+                                                manualTotalOverridePaise = null
+                                            )
+                                        } else {
+                                            // Toggle ON: add service once.
+                                            val svcItem = DraftBillItem(
+                                                key = svcKey,
+                                                itemType = VisitItemTypes.SERVICE,
+                                                serviceId = svc.id,
+                                                name = svc.name,
+                                                qtyUnits = 1,
+                                                unitLabel = "service",
+                                                unitPricePaise = svc.defaultAmountPaise
+                                            )
+                                            draft = draft.copy(
+                                                items = mergeBillItems(draft.items, listOf(svcItem)),
+                                                manualTotalOverridePaise = null
+                                            )
+                                        }
                                     }
                                 )
                             }
@@ -812,6 +881,25 @@ fun BillEntrySheet(
                                                     draft = draft.copy(items = updated, manualTotalOverridePaise = null)
                                                 }
                                             )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(32.dp)
+                                                    .clip(AMedControlShape)
+                                                    .clickable {
+                                                        val updated = draft.items.filterNot { it.key == item.key }
+                                                        if (expandedItemKey == item.key) expandedItemKey = null
+                                                        draft = draft.copy(items = updated, manualTotalOverridePaise = null)
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(id = R.drawable.ic_lucide_x),
+                                                    contentDescription = "Remove",
+                                                    tint = AMedColors.TextMuted,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                         if (isExpanded && item.itemType == VisitItemTypes.MEDICINE) {
                                             Spacer(modifier = Modifier.height(6.dp))
@@ -932,15 +1020,25 @@ fun BillEntrySheet(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            listOf(50L, 100L, 150L, 200L).forEach { rupee ->
+                            listOf(50L, 100L, 150L, 200L, 300L, 500L).forEach { rupee ->
                                 val paise = rupee * 100L
+                                val isPresetSelected = !isFreeSingleMode && effectiveTotalPaise == paise
                                 QuickChip(
                                     label = "₹$rupee",
-                                    selected = effectiveTotalPaise == paise,
+                                    selected = isPresetSelected,
                                     onClick = {
                                         amountError = null
-                                        amountText = rupee.toString()
-                                        draft = draft.copy(manualTotalOverridePaise = paise)
+                                        if (isPresetSelected) {
+                                            // Toggle OFF: revert to item subtotal (or clear if no items).
+                                            draft = draft.copy(manualTotalOverridePaise = null)
+                                            if (draft.items.isEmpty()) amountText = ""
+                                        } else {
+                                            amountText = rupee.toString()
+                                            draft = draft.copy(
+                                                manualTotalOverridePaise = paise,
+                                                paymentMode = if (draft.paymentMode == PaymentModes.MUFT) PaymentModes.CASH else draft.paymentMode
+                                            )
+                                        }
                                     }
                                 )
                             }

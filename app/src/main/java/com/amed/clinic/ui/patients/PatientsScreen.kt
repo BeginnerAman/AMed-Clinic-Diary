@@ -572,14 +572,14 @@ private fun PatientDetailSheet(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedFlatButton(
-                                text = "+ New Bill",
+                                text = "New Bill",
                                 onClick = onNewVisit,
                                 borderColor = AMedColors.PrimaryTeal,
                                 contentColor = AMedColors.PrimaryTealDark,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedFlatButton(
-                                text = "+ Collect Payment",
+                                text = "Collect Payment",
                                 onClick = { showJamaDialog = true },
                                 borderColor = AMedColors.PaidGreen,
                                 contentColor = AMedColors.PaidGreen,

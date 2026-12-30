@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.6/AMed-v1.0.6.apk",
-  "sha256": "fa3623af00d28999534acd77dfece44e7aaa1276d548ea104bd4555bdb49ccb0",
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.7/AMed-v1.0.7.apk",
+  "sha256": "b3b90d99633618bb5232da3525ccdee72a65f84cbd349b630f7cbc6cb02a5e3e",
   "minSupportedCode": 1,
-  "changelog": "- Fixed Camera & Gallery bill photo uploads (moved launchers out of LazyColumn, added rememberSaveable & legacy picker fallback)\n- Fixed launch update popup (15-min check cooldown, per-version Later dismissal)\n- Starter medicines now begin with 0 stock (no fake inventory numbers)\n- Added Adjust / Set Stock dialog + 1-tap Reset Starter Stock to 0 for existing installs"
+  "changelog": "- Fixed double plus icon on Add Stock & Add Supplier buttons\n- Cleaned remaining starter service & dosage notes to professional English\n- Readable Stock History labels (Opening Stock, Stock In, Sale, Return, Adjustment)\n- Validated invalid sell/purchase price inputs in Medicines dialogs\n- Proper OWNER/HELPER audit role in Medicines & Patients + automatic midnight refresh"
 }

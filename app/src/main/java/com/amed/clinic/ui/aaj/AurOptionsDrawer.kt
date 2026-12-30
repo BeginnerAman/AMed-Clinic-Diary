@@ -254,7 +254,7 @@ fun AurOptionsDrawer(
                                 splitInputError = "Enter a valid Cash amount."
                             }
                         },
-                        label = { Text("Cash") },
+                        label = { Text("Cash", maxLines = 1) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -273,7 +273,7 @@ fun AurOptionsDrawer(
                                 splitInputError = "Enter a valid UPI amount."
                             }
                         },
-                        label = { Text("UPI") },
+                        label = { Text("UPI", maxLines = 1) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         shape = AMedControlShape,
@@ -292,7 +292,7 @@ fun AurOptionsDrawer(
                                 splitInputError = "Enter a valid Due amount."
                             }
                         },
-                        label = { Text("Due") },
+                        label = { Text("Due", maxLines = 1) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         shape = AMedControlShape,

@@ -315,7 +315,7 @@ fun BackupSheet(
                         BackupActionRow(
                             iconRes = R.drawable.ic_lucide_upload,
                             title = "Restore from Backup",
-                            subtitle = "Verified before restore (.amedbak / .zip)",
+                            subtitle = "Preview before restoring (.amedbak / .zip)",
                             onClick = { if (!busy) runCatching { restoreFilePicker.launch(arrayOf("*/*")) } }
                         )
                     }

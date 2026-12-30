@@ -567,7 +567,7 @@ fun BillEntrySheet(
                                 OutlinedTextField(
                                     value = draft.villageArea,
                                     onValueChange = { draft = draft.copy(villageArea = it) },
-                                    label = { Text("Village / Area") },
+                                    label = { Text("Village / Area", maxLines = 1) },
                                     singleLine = true,
                                     shape = AMedControlShape,
                                     colors = OutlinedTextFieldDefaults.colors(
@@ -579,7 +579,7 @@ fun BillEntrySheet(
                                 OutlinedTextField(
                                     value = draft.ageText,
                                     onValueChange = { draft = draft.copy(ageText = it.filter { c -> c.isDigit() }.take(3)) },
-                                    label = { Text("Age") },
+                                    label = { Text("Age", maxLines = 1) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
                                     shape = AMedControlShape,

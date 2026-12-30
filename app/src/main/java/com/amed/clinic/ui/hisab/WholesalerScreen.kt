@@ -203,9 +203,13 @@ fun WholesalerSheet(
                 )
             }
         ) {
-            OutlinedTextField(value = name, onValueChange = { name = it; err = null }, label = { Text("Agency Name") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = phone, onValueChange = { phone = it.filter { c -> c.isDigit() }.take(10) }, label = { Text("Phone (Opt.)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("City / Note (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+            val fieldColors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = AMedColors.PrimaryTeal,
+                unfocusedBorderColor = AMedColors.Border
+            )
+            OutlinedTextField(value = name, onValueChange = { name = it; err = null }, label = { Text("Agency Name") }, singleLine = true, shape = AMedControlShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = phone, onValueChange = { phone = it.filter { c -> c.isDigit() }.take(10) }, label = { Text("Phone (Opt.)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, shape = AMedControlShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("City / Note (Opt.)") }, singleLine = true, shape = AMedControlShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
             if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
         }
     }
@@ -380,6 +384,10 @@ private fun WholesalerDetailDialog(
                 )
             }
         ) {
+            val fieldColors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = AMedColors.PrimaryTeal,
+                unfocusedBorderColor = AMedColors.Border
+            )
             OutlinedTextField(
                 value = amtText,
                 onValueChange = { amtText = it; err = null },
@@ -387,6 +395,7 @@ private fun WholesalerDetailDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 shape = AMedControlShape,
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
             if (isPayment) {
@@ -395,7 +404,7 @@ private fun WholesalerDetailDialog(
                     QuickChip("UPI", payMode == PaymentModes.UPI, { payMode = PaymentModes.UPI }, Modifier.weight(1f))
                 }
             } else {
-                OutlinedTextField(value = billRef, onValueChange = { billRef = it }, label = { Text("Bill No. (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = billRef, onValueChange = { billRef = it }, label = { Text("Bill No. (Opt.)") }, singleLine = true, shape = AMedControlShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                 OutlinedFlatButton(
                     text = if (photoPath != null) "Bill Photo Attached" else "Attach Bill Photo",
                     iconRes = R.drawable.ic_lucide_image,
@@ -410,7 +419,7 @@ private fun WholesalerDetailDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note (Opt.)") }, singleLine = true, shape = AMedControlShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
             if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
         }
     }

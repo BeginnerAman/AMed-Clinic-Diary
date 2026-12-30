@@ -167,7 +167,7 @@ fun ExpenseSheet(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(exp.description, style = AMedTextStyles.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(
-                                            "${exp.category} - ${DateFormatters.formatShortEpochDay(exp.expenseDate)} (${exp.paymentMode})",
+                                            "${exp.category} - ${DateFormatters.formatShortEpochDay(exp.expenseDate)} (${PaymentModes.displayLabel(exp.paymentMode)})",
                                             style = AMedTextStyles.Caption
                                         )
                                     }

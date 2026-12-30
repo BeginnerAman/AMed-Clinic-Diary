@@ -222,7 +222,7 @@ class PatientRepository(private val db: AMedDatabase) {
                         entityType = "UDHAAR",
                         entityId = ledgerId,
                         action = AuditActions.CREATE,
-                        summaryNote = "${patient.name} jama ${CurrencyFormatter.formatPaise(amountPaise)} ($safeMode)",
+                        summaryNote = "${patient.name} paid ${CurrencyFormatter.formatPaise(amountPaise)} ($safeMode)",
                         actorRole = actorRole,
                         timestamp = now
                     )

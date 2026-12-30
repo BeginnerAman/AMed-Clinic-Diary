@@ -808,7 +808,7 @@ private fun PatientDetailSheet(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = entry.note?.takeIf { it.isNotBlank() } ?: when (entry.entryType) {
-                                                UdhaarEntryTypes.REPAYMENT -> "Payment (${entry.paymentMode})"
+                                                UdhaarEntryTypes.REPAYMENT -> "Payment (${PaymentModes.displayLabel(entry.paymentMode)})"
                                                 UdhaarEntryTypes.BILL_DUE -> "Bill Due"
                                                 else -> entry.entryType
                                             },

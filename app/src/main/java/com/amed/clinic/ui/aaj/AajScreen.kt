@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,10 +56,12 @@ import com.amed.clinic.domain.licensing.LicensePlan
 import com.amed.clinic.domain.licensing.LicenseState
 import com.amed.clinic.domain.model.PaymentModes
 import com.amed.clinic.ui.components.AMedConfirmDialog
+import com.amed.clinic.ui.components.AMedFormDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
 import com.amed.clinic.ui.components.EmptyStateCard
+import com.amed.clinic.ui.components.OutlinedFlatButton
 import com.amed.clinic.ui.components.PrimaryFlatButton
 import com.amed.clinic.ui.components.SectionHeader
 import com.amed.clinic.ui.components.StatusBanner
@@ -542,19 +542,67 @@ fun AajScreen(
     }
 
     selectedVisitForAction?.let { visit ->
-        AlertDialog(
-            onDismissRequest = { selectedVisitForAction = null },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text(visit.patientName, style = AMedTextStyles.SectionTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        AMedFormDialog(
+            title = visit.patientName,
+            subtitle = DateFormatters.formatDateTime(visit.visitTimestamp),
+            iconRes = R.drawable.ic_lucide_file_pen_line,
+            onDismiss = { selectedVisitForAction = null },
+            footer = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedFlatButton(
+                        text = if (isHelperLocked) "PIN (Delete)" else "Delete",
+                        iconRes = R.drawable.ic_lucide_trash_2,
+                        borderColor = AMedColors.AlertRed.copy(alpha = 0.4f),
+                        contentColor = AMedColors.AlertRed,
+                        onClick = {
+                            if (isHelperLocked) {
+                                selectedVisitForAction = null
+                                onRequestOwnerUnlock()
+                            } else {
+                                val id = visit.id
+                                selectedVisitForAction = null
+                                viewModel.undoVisit(id, reasonNote = "Deleted from Today list")
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    PrimaryFlatButton(
+                        text = "Share",
+                        iconRes = R.drawable.ic_lucide_share_2,
+                        onClick = {
+                            val v = visit
+                            selectedVisitForAction = null
+                            scope.launch {
+                                val parchi = viewModel.getParchiText(v)
+                                val phone = data.patients.firstOrNull { it.id == v.patientId }?.phone
+                                ShareHelper.shareToPatient(context, phone, parchi)
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        ) {
+            Surface(
+                shape = AMedControlShape,
+                color = AMedColors.Background,
+                border = BorderStroke(1.dp, AMedColors.Border),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = visit.complaintNote.orEmpty().ifEmpty { "OPD Visit" },
                         style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
                     )
                     Text(
-                        text = "Bill: ${if (visit.isFree) "Free" else CurrencyFormatter.formatPaise(visit.netAmountPaise)} (${visit.paymentSummaryMode})",
+                        text = "Bill: ${if (visit.isFree) "Free" else CurrencyFormatter.formatPaise(visit.netAmountPaise)} (${PaymentModes.displayLabel(visit.paymentSummaryMode)})",
                         style = AMedTextStyles.NumericAmount
                     )
                     if (visit.discountPaise > 0L && !visit.isFree) {
@@ -563,51 +611,24 @@ fun AajScreen(
                             style = AMedTextStyles.Caption
                         )
                     }
-                    if (selectedVisitItems.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        selectedVisitItems.forEach { item ->
-                            val dose = item.dosageNote?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
-                            Text(
-                                text = "- ${item.itemNameSnapshot} x${item.qtyUnits} ${item.unitLabelSnapshot}$dose",
-                                style = AMedTextStyles.Caption.copy(color = AMedColors.TextPrimary)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = DateFormatters.formatDateTime(visit.visitTimestamp),
-                        style = AMedTextStyles.Caption
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    if (isHelperLocked) {
-                        selectedVisitForAction = null
-                        onRequestOwnerUnlock()
-                    } else {
-                        val id = visit.id
-                        selectedVisitForAction = null
-                        viewModel.undoVisit(id, reasonNote = "Deleted from Aaj list")
-                    }
-                }) {
-                    Text(if (isHelperLocked) "PIN (Delete)" else "Delete", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val v = visit
-                    selectedVisitForAction = null
-                    scope.launch {
-                        val parchi = viewModel.getParchiText(v)
-                        val phone = data.patients.firstOrNull { it.id == v.patientId }?.phone
-                        ShareHelper.shareToPatient(context, phone, parchi)
-                    }
-                }) {
-                    Text("Share", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
                 }
             }
-        )
+            if (selectedVisitItems.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Items",
+                        style = AMedTextStyles.Label.copy(color = AMedColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                    )
+                    selectedVisitItems.forEach { item ->
+                        val dose = item.dosageNote?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+                        Text(
+                            text = "- ${item.itemNameSnapshot} x${item.qtyUnits} ${item.unitLabelSnapshot}$dose",
+                            style = AMedTextStyles.Caption.copy(color = AMedColors.TextPrimary)
+                        )
+                    }
+                }
+            }
+        }
     }
 
     if (showLicenseDialog) {

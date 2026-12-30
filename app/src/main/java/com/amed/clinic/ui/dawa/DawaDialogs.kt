@@ -421,7 +421,7 @@ fun StockInwardDialog(
                 OutlinedTextField(
                     value = looseText,
                     onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
-                    label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
+                    label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}", maxLines = 1) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -576,7 +576,7 @@ fun AdjustStockDialog(
                 OutlinedTextField(
                     value = looseText,
                     onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
-                    label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
+                    label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}", maxLines = 1) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     shape = AMedControlShape,

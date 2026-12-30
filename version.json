@@ -1,8 +1,8 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.3/AMed-v1.0.3.apk",
-  "sha256": "c8612c847d7d10d92da8cbf4b818edca585e0bcc0bb50c89a32de73a2aad94e8",
+  "versionCode": 5,
+  "versionName": "1.0.4",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.4/AMed-v1.0.4.apk",
+  "sha256": "faa1f18d67a8d7a855aa77a53d48bdb8e5923aa809412b7c501206fd7e68f569",
   "minSupportedCode": 1,
-  "changelog": "- Quiet, crisp bottom bar (no tab vibration, no oversized ripple)\n- New Bill fixes: blocks Rs.0 non-Free bills, fixes Clear draft bug, confirms Clear & kit overwrite, fixes decimal typing jumps, prevents invalid-input & overflow errors\n- New Bill polish: dynamic Save Rs.X CTA, Net Payable banner, Complaint/Note field, selected patient meta + due, quick qty/dose chips, Split Fill Rest helpers, midnight refresh, Helper audit role, and visit items preview"
+  "changelog": "- Sticky validation error strip right above Save bar in New Bill\n- Auto-scroll, field focus & highlight for missing Name, Amount, or Split errors\n- Auto-expands More Options if Discount or Split payment has an error\n- Redesigned Update popup with version badge, changelog card, safety note & live download progress bar\n- Remembers pending updates after tapping Later with a subtle badge on Hisab & Check for Updates"
 }

@@ -310,7 +310,7 @@ class InventoryRepository(private val db: AMedDatabase) {
                             batchId = batchId,
                             deltaUnits = delta,
                             balanceAfterUnits = targetUnits,
-                            reason = StockLedgerReasons.ADJUSTMENT,
+                            reason = StockLedgerReasons.ADJUST,
                             note = cleanNote,
                             entryTimestamp = now,
                             actorRole = actorRole
@@ -334,7 +334,7 @@ class InventoryRepository(private val db: AMedDatabase) {
                                 batchId = batch.id,
                                 deltaUnits = -take,
                                 balanceAfterUnits = runningBal,
-                                reason = StockLedgerReasons.ADJUSTMENT,
+                                reason = StockLedgerReasons.ADJUST,
                                 note = cleanNote,
                                 entryTimestamp = now,
                                 actorRole = actorRole
@@ -380,7 +380,7 @@ class InventoryRepository(private val db: AMedDatabase) {
                             batchId = batch.id,
                             deltaUnits = -qty,
                             balanceAfterUnits = (prevTotal - qty).coerceAtLeast(0),
-                            reason = StockLedgerReasons.ADJUSTMENT,
+                            reason = StockLedgerReasons.ADJUST,
                             note = "Starter stock cleared",
                             entryTimestamp = now,
                             actorRole = actorRole

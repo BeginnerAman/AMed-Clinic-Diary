@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.5/AMed-v1.0.5.apk",
-  "sha256": "120c06edb2766d60f8db51aca3fe73302812aa10ca8d834cd4ec079e9db2bfb9",
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.6/AMed-v1.0.6.apk",
+  "sha256": "fa3623af00d28999534acd77dfece44e7aaa1276d548ea104bd4555bdb49ccb0",
   "minSupportedCode": 1,
-  "changelog": "- Cleaner Backup & Restore screen (1 status card + compact action list)\n- Redesigned AMed License popup with status pill, compact Device ID & 2-step flow\n- Sleek rounded pill search bars across Patients & Medicines\n- Smart snoozable backup nudge (shows only after real clinic entries exist)\n- Removed redundant info (i) button from Home header"
+  "changelog": "- Fixed Camera & Gallery bill photo uploads (moved launchers out of LazyColumn, added rememberSaveable & legacy picker fallback)\n- Fixed launch update popup (15-min check cooldown, per-version Later dismissal)\n- Starter medicines now begin with 0 stock (no fake inventory numbers)\n- Added Adjust / Set Stock dialog + 1-tap Reset Starter Stock to 0 for existing installs"
 }

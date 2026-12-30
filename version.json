@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "1.0.8",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.8/AMed-v1.0.8.apk",
-  "sha256": "8fd13cdf0d87f4c5f48115e66b95d4318dbb53a212be1afd94adccacacd947d4",
+  "versionCode": 10,
+  "versionName": "1.0.9",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.9/AMed-v1.0.9.apk",
+  "sha256": "b977164e97b3913aaf2798820447fa2811ba6e338dde58451f4168e3b3f4b999",
   "minSupportedCode": 1,
-  "changelog": "- Quick Kits & Services now properly toggle ON/OFF (no accidental double-adding)\n- Auto-synced Complaint/Note tracks selected kits without overwriting custom text\n- Added 1-tap Remove (X) button on every bill item row\n- Amount presets (50, 100, 150, 200, 300, 500) toggle off cleanly & exit Free mode\n- Modern flat popups for Add Stock (+1/+2/+5/+10 presets & auto-slash expiry), Adjust Stock, Add/Edit Medicine, Collect Payment, Edit Patient & Clinic Profile"
+  "changelog": "- Unified modern flat design for ALL remaining popups across the app\n- Upgraded Services, Quick Kits, Return/Exchange, Owner PIN, Expenses, Supplier/Bill Due & Backup PIN/Restore dialogs\n- Uniform flat confirmation dialogs for Delete, Clear, Reset Stock, Remove Sample & Draft Replace"
 }

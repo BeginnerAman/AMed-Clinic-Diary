@@ -1,8 +1,8 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.4/AMed-v1.0.4.apk",
-  "sha256": "faa1f18d67a8d7a855aa77a53d48bdb8e5923aa809412b7c501206fd7e68f569",
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.5/AMed-v1.0.5.apk",
+  "sha256": "120c06edb2766d60f8db51aca3fe73302812aa10ca8d834cd4ec079e9db2bfb9",
   "minSupportedCode": 1,
-  "changelog": "- Sticky validation error strip right above Save bar in New Bill\n- Auto-scroll, field focus & highlight for missing Name, Amount, or Split errors\n- Auto-expands More Options if Discount or Split payment has an error\n- Redesigned Update popup with version badge, changelog card, safety note & live download progress bar\n- Remembers pending updates after tapping Later with a subtle badge on Hisab & Check for Updates"
+  "changelog": "- Cleaner Backup & Restore screen (1 status card + compact action list)\n- Redesigned AMed License popup with status pill, compact Device ID & 2-step flow\n- Sleek rounded pill search bars across Patients & Medicines\n- Smart snoozable backup nudge (shows only after real clinic entries exist)\n- Removed redundant info (i) button from Home header"
 }

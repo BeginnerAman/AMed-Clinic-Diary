@@ -1,8 +1,10 @@
 package com.amed.clinic.ui.navigation
 
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +25,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,24 +40,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.amed.clinic.core.security.PinSecurity
-import com.amed.clinic.data.local.prefs.FeatureToggles
-import com.amed.clinic.domain.model.ActorRoles
-import com.amed.clinic.ui.components.EnterPinDialog
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.amed.clinic.AppContainer
-import com.amed.clinic.R
+import com.amed.clinic.data.local.prefs.FeatureToggles
+import com.amed.clinic.domain.model.ActorRoles
+import com.amed.clinic.core.security.PinSecurity
 import com.amed.clinic.ui.aaj.AajScreen
 import com.amed.clinic.ui.aaj.AajViewModel
-import com.amed.clinic.ui.components.EmptyStateCard
+import com.amed.clinic.ui.components.EnterPinDialog
 import com.amed.clinic.ui.dawa.DawaScreen
 import com.amed.clinic.ui.dawa.DawaViewModel
+import com.amed.clinic.ui.hisab.BackupSheet
 import com.amed.clinic.ui.hisab.HisabScreen
 import com.amed.clinic.ui.patients.PatientsScreen
 import com.amed.clinic.ui.patients.PatientsViewModel
@@ -75,6 +77,7 @@ fun AMedRootApp(container: AppContainer) {
     }
     var showOwnerPinPrompt by remember { mutableStateOf(false) }
     var showQuickBackupSheet by remember { mutableStateOf(false) }
+    val view = LocalView.current
 
     Scaffold(
         containerColor = AMedColors.Background,
@@ -83,6 +86,9 @@ fun AMedRootApp(container: AppContainer) {
             AMedBottomBar(
                 currentRoute = currentRoute,
                 onSelectTab = { tab ->
+                    if (currentRoute == tab.route) return@AMedBottomBar
+                    // Subtle mechanical tick respecting system touch-feedback settings (no VIBRATE permission needed).
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     navController.navigate(tab.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
                             saveState = true
@@ -97,8 +103,13 @@ fun AMedRootApp(container: AppContainer) {
         NavHost(
             navController = navController,
             startDestination = AMedTab.AAJ.route,
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
             modifier = Modifier
                 .fillMaxSize()
+                .background(AMedColors.Background)
                 .padding(innerPadding)
                 .statusBarsPadding()
         ) {
@@ -111,14 +122,16 @@ fun AMedRootApp(container: AppContainer) {
                         licenseManager = container.licenseManager
                     )
                 )
-                AajScreen(
-                    viewModel = aajViewModel,
-                    isHelperLocked = isHelperLocked,
-                    showBackupReminder = showBackupReminder,
-                    onOpenBackup = { showQuickBackupSheet = true },
-                    onRequestOwnerUnlock = { showOwnerPinPrompt = true },
-                    onActivateLicenseKey = { key -> container.licenseManager.activateKey(key) }
-                )
+                Box(modifier = Modifier.fillMaxSize().background(AMedColors.Background)) {
+                    AajScreen(
+                        viewModel = aajViewModel,
+                        isHelperLocked = isHelperLocked,
+                        showBackupReminder = showBackupReminder,
+                        onOpenBackup = { showQuickBackupSheet = true },
+                        onRequestOwnerUnlock = { showOwnerPinPrompt = true },
+                        onActivateLicenseKey = { key -> container.licenseManager.activateKey(key) }
+                    )
+                }
             }
             composable(AMedTab.PATIENTS.route) {
                 val patientsViewModel: PatientsViewModel = viewModel(
@@ -129,11 +142,13 @@ fun AMedRootApp(container: AppContainer) {
                         licenseManager = container.licenseManager
                     )
                 )
-                PatientsScreen(
-                    viewModel = patientsViewModel,
-                    isHelperLocked = isHelperLocked,
-                    onRequestOwnerUnlock = { showOwnerPinPrompt = true }
-                )
+                Box(modifier = Modifier.fillMaxSize().background(AMedColors.Background)) {
+                    PatientsScreen(
+                        viewModel = patientsViewModel,
+                        isHelperLocked = isHelperLocked,
+                        onRequestOwnerUnlock = { showOwnerPinPrompt = true }
+                    )
+                }
             }
             composable(AMedTab.DAWA.route) {
                 val dawaViewModel: DawaViewModel = viewModel(
@@ -143,20 +158,24 @@ fun AMedRootApp(container: AppContainer) {
                         licenseManager = container.licenseManager
                     )
                 )
-                DawaScreen(
-                    viewModel = dawaViewModel,
-                    isHelperLocked = isHelperLocked,
-                    onRequestOwnerUnlock = { showOwnerPinPrompt = true }
-                )
+                Box(modifier = Modifier.fillMaxSize().background(AMedColors.Background)) {
+                    DawaScreen(
+                        viewModel = dawaViewModel,
+                        isHelperLocked = isHelperLocked,
+                        onRequestOwnerUnlock = { showOwnerPinPrompt = true }
+                    )
+                }
             }
             composable(AMedTab.HISAB.route) {
-                HisabScreen(container = container)
+                Box(modifier = Modifier.fillMaxSize().background(AMedColors.Background)) {
+                    HisabScreen(container = container)
+                }
             }
         }
     }
 
     if (showQuickBackupSheet) {
-        com.amed.clinic.ui.hisab.BackupSheet(
+        BackupSheet(
             backupManager = container.backupManager,
             prefs = container.prefs,
             onDismiss = { showQuickBackupSheet = false }
@@ -205,11 +224,7 @@ private fun AMedBottomBar(
                         .weight(1f)
                         .heightIn(min = AMedSpacing.MinTouchTarget)
                         .clip(AMedChipShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { onSelectTab(tab) }
-                        )
+                        .clickable { onSelectTab(tab) }
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -241,30 +256,5 @@ private fun AMedBottomBar(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SimpleTabPlaceholder(
-    title: String,
-    iconRes: Int,
-    emptyTitle: String,
-    emptySubtitle: String
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = AMedSpacing.ScreenHorizontal)
-    ) {
-        Text(
-            text = title,
-            style = AMedTextStyles.ScreenTitle,
-            modifier = Modifier.padding(top = 14.dp, bottom = 14.dp)
-        )
-        EmptyStateCard(
-            iconRes = iconRes,
-            title = emptyTitle,
-            subtitle = emptySubtitle
-        )
     }
 }

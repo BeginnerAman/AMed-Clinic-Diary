@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amed.clinic.R
 import com.amed.clinic.core.format.CurrencyFormatter
@@ -102,6 +104,10 @@ fun DawaScreen(
     }
     val today = remember { DateFormatters.todayEpochDay() }
     val soonExpiry = today + 60L
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshTodayIfChanged()
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Header
@@ -573,7 +579,7 @@ private fun MedicineDetailSheet(
                             modifier = Modifier.weight(1f)
                         )
                         PrimaryFlatButton(
-                            text = "+ Add Stock",
+                            text = "Add Stock",
                             iconRes = R.drawable.ic_lucide_plus,
                             onClick = onAddStock,
                             modifier = Modifier.weight(1f)
@@ -623,10 +629,14 @@ private fun MedicineDetailSheet(
                         BentoCard(modifier = Modifier.fillMaxWidth()) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = row.note ?: row.reason, style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    val titleText = row.note?.takeIf { it.isNotBlank() } ?: stockReasonLabel(row.reason)
+                                    val reasonBadge = stockReasonLabel(row.reason)
+                                    Text(text = titleText, style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
-                                        text = "${DateFormatters.formatDateTime(row.entryTimestamp)} - Bal: ${row.balanceAfterUnits}",
-                                        style = AMedTextStyles.Caption.copy(fontFeatureSettings = "tnum")
+                                        text = "$reasonBadge - ${DateFormatters.formatDateTime(row.entryTimestamp)} - Bal: ${row.balanceAfterUnits}",
+                                        style = AMedTextStyles.Caption.copy(fontFeatureSettings = "tnum"),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 AmountText(
@@ -658,4 +668,15 @@ private fun MedicineDetailSheet(
             }
         )
     }
+}
+
+private fun stockReasonLabel(reason: String): String = when (reason) {
+    "OPENING" -> "Opening Stock"
+    "PURCHASE" -> "Stock In"
+    "SALE" -> "Sale"
+    "RETURN" -> "Return"
+    "ADJUST" -> "Adjustment"
+    "UNDO_REVERT" -> "Undo Revert"
+    "SAMPLE_PURGE" -> "Sample Removed"
+    else -> reason
 }

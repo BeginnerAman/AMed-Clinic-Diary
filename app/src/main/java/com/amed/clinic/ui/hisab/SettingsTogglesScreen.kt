@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amed.clinic.AppContainer
 import com.amed.clinic.R
@@ -79,7 +81,11 @@ import java.time.LocalDate
 fun HisabScreen(container: AppContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val today = remember { DateFormatters.todayEpochDay() }
+    var today by remember { mutableLongStateOf(DateFormatters.todayEpochDay()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val current = DateFormatters.todayEpochDay()
+        if (today != current) today = current
+    }
 
     val toggles by container.prefs.featureToggles.collectAsStateWithLifecycle(initialValue = FeatureToggles())
     val currentRole by container.sessionRoleManager.currentRole.collectAsStateWithLifecycle()

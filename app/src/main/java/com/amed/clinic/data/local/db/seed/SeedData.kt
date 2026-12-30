@@ -123,7 +123,7 @@ class DatabaseSeeder(
                 )
                 db.quickServiceDao().insertAll(
                     listOf(
-                        QuickServiceEntity(name = "Injection Lagana", defaultAmountPaise = 3000L, sortOrder = 2, createdAt = now, updatedAt = now),
+                        QuickServiceEntity(name = "Injection", defaultAmountPaise = 3000L, sortOrder = 2, createdAt = now, updatedAt = now),
                         QuickServiceEntity(name = "Dressing", defaultAmountPaise = 5000L, sortOrder = 3, createdAt = now, updatedAt = now),
                         QuickServiceEntity(name = "Drip / IV", defaultAmountPaise = 15000L, sortOrder = 4, createdAt = now, updatedAt = now)
                     )
@@ -143,7 +143,7 @@ class DatabaseSeeder(
                 db.comboKitDao().insertItems(
                     listOfNotNull(
                         medicineIdByName["Dolo 650"]?.let { ComboKitItemEntity(kitId = bukharKitId, medicineId = it, defaultQtyUnits = 6, dosageNote = "1-1-1") },
-                        medicineIdByName["Pan 40"]?.let { ComboKitItemEntity(kitId = bukharKitId, medicineId = it, defaultQtyUnits = 4, dosageNote = "1-0-0 khali pet") },
+                        medicineIdByName["Pan 40"]?.let { ComboKitItemEntity(kitId = bukharKitId, medicineId = it, defaultQtyUnits = 4, dosageNote = "1-0-0 (Before food)") },
                         ComboKitItemEntity(kitId = bukharKitId, serviceId = feesId, defaultQtyUnits = 1)
                     )
                 )
@@ -162,7 +162,7 @@ class DatabaseSeeder(
                     listOfNotNull(
                         medicineIdByName["Cheston Cold"]?.let { ComboKitItemEntity(kitId = khansiKitId, medicineId = it, defaultQtyUnits = 6, dosageNote = "1-0-1") },
                         medicineIdByName["Cetirizine 10"]?.let { ComboKitItemEntity(kitId = khansiKitId, medicineId = it, defaultQtyUnits = 4, dosageNote = "0-0-1") },
-                        medicineIdByName["Ascoril LS Syrup"]?.let { ComboKitItemEntity(kitId = khansiKitId, medicineId = it, defaultQtyUnits = 1, dosageNote = "5ml 3 baar") }
+                        medicineIdByName["Ascoril LS Syrup"]?.let { ComboKitItemEntity(kitId = khansiKitId, medicineId = it, defaultQtyUnits = 1, dosageNote = "5ml (3 times/day)") }
                     )
                 )
 
@@ -178,9 +178,9 @@ class DatabaseSeeder(
                 )
                 db.comboKitDao().insertItems(
                     listOfNotNull(
-                        medicineIdByName["Meftal-Spas"]?.let { ComboKitItemEntity(kitId = petKitId, medicineId = it, defaultQtyUnits = 4, dosageNote = "dard hone par") },
+                        medicineIdByName["Meftal-Spas"]?.let { ComboKitItemEntity(kitId = petKitId, medicineId = it, defaultQtyUnits = 4, dosageNote = "SOS (For pain)") },
                         medicineIdByName["Pantocid-D"]?.let { ComboKitItemEntity(kitId = petKitId, medicineId = it, defaultQtyUnits = 4, dosageNote = "1-0-0") },
-                        medicineIdByName["ORS Electral"]?.let { ComboKitItemEntity(kitId = petKitId, medicineId = it, defaultQtyUnits = 2, dosageNote = "1L paani me") }
+                        medicineIdByName["ORS Electral"]?.let { ComboKitItemEntity(kitId = petKitId, medicineId = it, defaultQtyUnits = 2, dosageNote = "Mix in 1L water") }
                     )
                 )
 

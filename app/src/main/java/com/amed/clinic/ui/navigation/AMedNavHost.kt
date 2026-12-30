@@ -151,7 +151,8 @@ fun AMedRootApp(container: AppContainer) {
                         patientRepo = container.patientRepository,
                         visitRepo = container.visitRepository,
                         prefs = container.prefs,
-                        licenseManager = container.licenseManager
+                        licenseManager = container.licenseManager,
+                        sessionRoleManager = container.sessionRoleManager
                     )
                 )
                 Box(modifier = Modifier.fillMaxSize().background(AMedColors.Background)) {
@@ -167,7 +168,8 @@ fun AMedRootApp(container: AppContainer) {
                     factory = DawaViewModel.Factory(
                         inventoryRepo = container.inventoryRepository,
                         prefs = container.prefs,
-                        licenseManager = container.licenseManager
+                        licenseManager = container.licenseManager,
+                        sessionRoleManager = container.sessionRoleManager
                     )
                 )
                 Box(modifier = Modifier.fillMaxSize().background(AMedColors.Background)) {

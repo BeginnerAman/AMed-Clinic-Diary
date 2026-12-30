@@ -163,7 +163,7 @@ fun WholesalerSheet(
 
                 Column(modifier = Modifier.padding(AMedSpacing.ScreenHorizontal)) {
                     PrimaryFlatButton(
-                        text = "+ Add Supplier",
+                        text = "Add Supplier",
                         iconRes = R.drawable.ic_lucide_truck,
                         enabled = canWrite,
                         onClick = { showAddDialog = true },

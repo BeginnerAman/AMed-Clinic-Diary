@@ -220,8 +220,22 @@ fun MedicineFormDialog(
             TextButton(
                 enabled = !isSaving,
                 onClick = {
-                    val sellPaise = CurrencyFormatter.parseRupeesToPaise(sellText) ?: 0L
-                    val buyPaise = CurrencyFormatter.parseRupeesToPaise(buyText) ?: 0L
+                    val sellPaise = if (sellText.isBlank()) {
+                        0L
+                    } else {
+                        CurrencyFormatter.parseRupeesToPaise(sellText) ?: run {
+                            errorMsg = "Enter a valid sell price."
+                            return@TextButton
+                        }
+                    }
+                    val buyPaise = if (buyText.isBlank()) {
+                        0L
+                    } else {
+                        CurrencyFormatter.parseRupeesToPaise(buyText) ?: run {
+                            errorMsg = "Enter a valid purchase price."
+                            return@TextButton
+                        }
+                    }
                     onSave(
                         name,
                         generic,
@@ -389,7 +403,14 @@ fun StockInwardDialog(
                             return@TextButton
                         }
                     }
-                    val buyPaise = CurrencyFormatter.parseRupeesToPaise(buyText) ?: 0L
+                    val buyPaise = if (buyText.isBlank()) {
+                        0L
+                    } else {
+                        CurrencyFormatter.parseRupeesToPaise(buyText) ?: run {
+                            errorMsg = "Enter a valid purchase price."
+                            return@TextButton
+                        }
+                    }
                     onSave(
                         stripsText.toIntOrNull() ?: 0,
                         looseText.toIntOrNull() ?: 0,

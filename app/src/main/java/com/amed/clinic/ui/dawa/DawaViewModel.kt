@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.amed.clinic.core.format.DateFormatters
 import com.amed.clinic.core.search.FuzzySearchMatcher
+import com.amed.clinic.core.security.SessionRoleManager
 import com.amed.clinic.data.local.db.dao.MedicineWithStock
 import com.amed.clinic.data.local.db.entities.ComboKitEntity
 import com.amed.clinic.data.local.db.entities.ComboKitItemEntity
@@ -18,12 +19,15 @@ import com.amed.clinic.data.repository.KitItemDraft
 import com.amed.clinic.domain.licensing.LicenseManager
 import com.amed.clinic.domain.model.ActorRoles
 import com.amed.clinic.domain.model.AppResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -44,56 +48,74 @@ data class DawaUiState(
     val batchExpiryVisible: Boolean = false
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DawaViewModel(
     private val inventoryRepo: InventoryRepository,
     private val prefs: AppPrefs,
-    private val licenseManager: LicenseManager
+    private val licenseManager: LicenseManager,
+    private val sessionRoleManager: SessionRoleManager
 ) : ViewModel() {
 
-    private val todayEpochDay: Long = DateFormatters.todayEpochDay()
-    private val soonExpiryEpochDay: Long = todayEpochDay + 60L
+    private val todayEpochDayFlow = MutableStateFlow(DateFormatters.todayEpochDay())
 
     private val _query = MutableStateFlow("")
     private val _filter = MutableStateFlow(StockFilter.ALL)
 
-    val uiState: StateFlow<DawaUiState> = combine(
-        inventoryRepo.observeMedicinesWithStock(todayEpochDay),
-        inventoryRepo.observeQuickServices(),
-        inventoryRepo.observeComboKits(),
-        _query,
-        _filter
-    ) { meds, services, kits, q, f ->
-        val byFilter = when (f) {
-            StockFilter.ALL -> meds
-            StockFilter.LOW -> meds.filter { it.totalUnitsRemaining <= it.lowStockThresholdUnits }
-            StockFilter.EXPIRY -> meds.filter {
-                it.hasExpiredStock || (it.earliestExpiryDate != null && it.earliestExpiryDate <= soonExpiryEpochDay)
+    val uiState: StateFlow<DawaUiState> = todayEpochDayFlow.flatMapLatest { day ->
+        val soonExpiryEpochDay = day + 60L
+        combine(
+            inventoryRepo.observeMedicinesWithStock(day),
+            inventoryRepo.observeQuickServices(),
+            inventoryRepo.observeComboKits(),
+            _query,
+            _filter
+        ) { meds, services, kits, q, f ->
+            val byFilter = when (f) {
+                StockFilter.ALL -> meds
+                StockFilter.LOW -> meds.filter { it.totalUnitsRemaining <= it.lowStockThresholdUnits }
+                StockFilter.EXPIRY -> meds.filter {
+                    it.hasExpiredStock || (it.earliestExpiryDate != null && it.earliestExpiryDate <= soonExpiryEpochDay)
+                }
             }
+            val searched = if (q.isBlank()) {
+                byFilter
+            } else {
+                byFilter
+                    .map { it to FuzzySearchMatcher.scoreMatch(q, it.name, it.genericName) }
+                    .filter { it.second > 0 }
+                    .sortedByDescending { it.second }
+                    .map { it.first }
+            }
+            DawaUiState(
+                allMedicines = meds,
+                filteredMedicines = searched,
+                quickServices = services,
+                comboKits = kits,
+                query = q,
+                filter = f
+            )
+        }.combine(prefs.featureToggles) { base, toggles ->
+            base.copy(batchExpiryVisible = toggles.batchExpiryVisible)
         }
-        val searched = if (q.isBlank()) {
-            byFilter
-        } else {
-            byFilter
-                .map { it to FuzzySearchMatcher.scoreMatch(q, it.name, it.genericName) }
-                .filter { it.second > 0 }
-                .sortedByDescending { it.second }
-                .map { it.first }
-        }
-        DawaUiState(
-            allMedicines = meds,
-            filteredMedicines = searched,
-            quickServices = services,
-            comboKits = kits,
-            query = q,
-            filter = f
-        )
-    }.combine(prefs.featureToggles) { base, toggles ->
-        base.copy(batchExpiryVisible = toggles.batchExpiryVisible)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = DawaUiState()
     )
+
+    fun refreshTodayIfChanged() {
+        val current = DateFormatters.todayEpochDay()
+        if (todayEpochDayFlow.value != current) todayEpochDayFlow.value = current
+    }
+
+    private suspend fun resolveActorRole(): String {
+        val helperModeOn = prefs.featureToggles.first().helperModeEnabled
+        return if (helperModeOn && sessionRoleManager.currentRole.value == ActorRoles.HELPER) {
+            ActorRoles.HELPER
+        } else {
+            ActorRoles.OWNER
+        }
+    }
 
     private val _selectedMedicineId = MutableStateFlow<Long?>(null)
     val selectedMedicineId: StateFlow<Long?> = _selectedMedicineId.asStateFlow()
@@ -164,7 +186,7 @@ class DawaViewModel(
                 stripBuyPricePaise = stripBuyPricePaise,
                 lowStockThresholdUnits = lowStockThresholdUnits,
                 openingStrips = openingStrips,
-                actorRole = ActorRoles.OWNER
+                actorRole = resolveActorRole()
             )
             _isSaving.value = false
             when (res) {
@@ -200,7 +222,7 @@ class DawaViewModel(
                 expiryEpochDay = expiryEpochDay,
                 buyPricePerStripPaise = buyPricePerStripPaise,
                 note = note,
-                actorRole = ActorRoles.OWNER
+                actorRole = resolveActorRole()
             )
             _isSaving.value = false
             when (res) {
@@ -228,7 +250,7 @@ class DawaViewModel(
                 medicineId = medicineId,
                 targetUnits = targetUnits,
                 note = note,
-                actorRole = ActorRoles.OWNER
+                actorRole = resolveActorRole()
             )
             _isSaving.value = false
             when (res) {
@@ -244,7 +266,7 @@ class DawaViewModel(
             return
         }
         viewModelScope.launch {
-            when (val res = inventoryRepo.resetStarterOpeningStock(ActorRoles.OWNER)) {
+            when (val res = inventoryRepo.resetStarterOpeningStock(resolveActorRole())) {
                 is AppResult.Success -> Unit
                 is AppResult.Error -> _errorBanner.value = res.message
             }
@@ -257,7 +279,7 @@ class DawaViewModel(
             return
         }
         viewModelScope.launch {
-            when (val res = inventoryRepo.softDeleteMedicine(id, ActorRoles.OWNER)) {
+            when (val res = inventoryRepo.softDeleteMedicine(id, resolveActorRole())) {
                 is AppResult.Success -> closeMedicineDetail()
                 is AppResult.Error -> _errorBanner.value = res.message
             }
@@ -270,7 +292,7 @@ class DawaViewModel(
             return
         }
         viewModelScope.launch {
-            when (val res = inventoryRepo.saveQuickService(id, name, amountPaise, ActorRoles.OWNER)) {
+            when (val res = inventoryRepo.saveQuickService(id, name, amountPaise, resolveActorRole())) {
                 is AppResult.Success -> onDone()
                 is AppResult.Error -> onError(res.message)
             }
@@ -299,7 +321,7 @@ class DawaViewModel(
             return
         }
         viewModelScope.launch {
-            when (val res = inventoryRepo.saveComboKit(id, name, items, ActorRoles.OWNER)) {
+            when (val res = inventoryRepo.saveComboKit(id, name, items, resolveActorRole())) {
                 is AppResult.Success -> onDone()
                 is AppResult.Error -> onError(res.message)
             }
@@ -322,11 +344,12 @@ class DawaViewModel(
     class Factory(
         private val inventoryRepo: InventoryRepository,
         private val prefs: AppPrefs,
-        private val licenseManager: LicenseManager
+        private val licenseManager: LicenseManager,
+        private val sessionRoleManager: SessionRoleManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return DawaViewModel(inventoryRepo, prefs, licenseManager) as T
+            return DawaViewModel(inventoryRepo, prefs, licenseManager, sessionRoleManager) as T
         }
     }
 }

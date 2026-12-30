@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.amed.clinic.core.format.DateFormatters
 import com.amed.clinic.core.search.FuzzySearchMatcher
+import com.amed.clinic.core.security.SessionRoleManager
 import com.amed.clinic.data.local.db.dao.MedicineWithStock
 import com.amed.clinic.data.local.db.dao.PatientWithBalance
 import com.amed.clinic.data.local.db.entities.ComboKitEntity
@@ -68,10 +69,20 @@ class PatientsViewModel(
     private val patientRepo: PatientRepository,
     private val visitRepo: VisitRepository,
     private val prefs: AppPrefs,
-    private val licenseManager: LicenseManager
+    private val licenseManager: LicenseManager,
+    private val sessionRoleManager: SessionRoleManager
 ) : ViewModel() {
 
     private val todayEpochDay: Long = DateFormatters.todayEpochDay()
+
+    private suspend fun resolveActorRole(): String {
+        val helperModeOn = prefs.featureToggles.first().helperModeEnabled
+        return if (helperModeOn && sessionRoleManager.currentRole.value == ActorRoles.HELPER) {
+            ActorRoles.HELPER
+        } else {
+            ActorRoles.OWNER
+        }
+    }
 
     val licenseState: StateFlow<LicenseState> = licenseManager.state
 
@@ -215,7 +226,7 @@ class PatientsViewModel(
                 note = note,
                 clinicName = profile.clinicName,
                 doctorName = profile.doctorName,
-                actorRole = ActorRoles.OWNER
+                actorRole = resolveActorRole()
             )
             _isSaving.value = false
             when (res) {
@@ -223,7 +234,7 @@ class PatientsViewModel(
                     val data = res.data
                     showUndo("Payment recorded - ${data.patientName}") {
                         viewModelScope.launch {
-                            patientRepo.undoRepayment(data.patientId, data.paidPaise, ActorRoles.OWNER)
+                            patientRepo.undoRepayment(data.patientId, data.paidPaise, resolveActorRole())
                         }
                     }
                     onSaved(data, shareReceipt)
@@ -249,7 +260,7 @@ class PatientsViewModel(
             return
         }
         viewModelScope.launch {
-            when (val res = patientRepo.updatePatient(id, name, phone, guardianName, villageArea, age, notes, ActorRoles.OWNER)) {
+            when (val res = patientRepo.updatePatient(id, name, phone, guardianName, villageArea, age, notes, resolveActorRole())) {
                 is AppResult.Success -> onDone()
                 is AppResult.Error -> onError(res.message)
             }
@@ -262,7 +273,7 @@ class PatientsViewModel(
             return
         }
         viewModelScope.launch {
-            when (val res = patientRepo.softDeletePatient(id, ActorRoles.OWNER)) {
+            when (val res = patientRepo.softDeletePatient(id, resolveActorRole())) {
                 is AppResult.Success -> closePatientDetail()
                 is AppResult.Error -> _errorBanner.value = res.message
             }
@@ -298,14 +309,14 @@ class PatientsViewModel(
 
         viewModelScope.launch {
             val profile = prefs.clinicProfile.first()
-            val res = visitRepo.saveVisit(draft, profile.clinicName, profile.doctorName, ActorRoles.OWNER)
+            val res = visitRepo.saveVisit(draft, profile.clinicName, profile.doctorName, resolveActorRole())
             _isSaving.value = false
             when (res) {
                 is AppResult.Success -> {
                     val saved = res.data
                     showUndo("Saved - ${saved.patientName}") {
                         viewModelScope.launch {
-                            visitRepo.undoOrSoftDeleteVisit(saved.visitId, ActorRoles.OWNER, "Undo from Patients")
+                            visitRepo.undoOrSoftDeleteVisit(saved.visitId, resolveActorRole(), "Undo from Patients")
                         }
                     }
                     onSaved(saved, shareAfterSave)
@@ -335,7 +346,7 @@ class PatientsViewModel(
             return
         }
         viewModelScope.launch {
-            when (val res = visitRepo.recordMedicineReturn(originalVisitId, selections, refundMode, note, ActorRoles.OWNER)) {
+            when (val res = visitRepo.recordMedicineReturn(originalVisitId, selections, refundMode, note, resolveActorRole())) {
                 is AppResult.Success -> onDone()
                 is AppResult.Error -> onError(res.message)
             }
@@ -369,11 +380,12 @@ class PatientsViewModel(
         private val patientRepo: PatientRepository,
         private val visitRepo: VisitRepository,
         private val prefs: AppPrefs,
-        private val licenseManager: LicenseManager
+        private val licenseManager: LicenseManager,
+        private val sessionRoleManager: SessionRoleManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return PatientsViewModel(patientRepo, visitRepo, prefs, licenseManager) as T
+            return PatientsViewModel(patientRepo, visitRepo, prefs, licenseManager, sessionRoleManager) as T
         }
     }
 }

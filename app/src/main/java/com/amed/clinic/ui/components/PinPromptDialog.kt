@@ -1,14 +1,10 @@
 package com.amed.clinic.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,14 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
-import com.amed.clinic.ui.theme.AMedCardShape
+import com.amed.clinic.R
 import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedControlShape
-import com.amed.clinic.ui.theme.AMedTextStyles
 import kotlinx.coroutines.launch
 
 @Composable
@@ -39,43 +32,15 @@ fun EnterPinDialog(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text(title, style = AMedTextStyles.SectionTitle) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(subtitle, style = AMedTextStyles.Caption)
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = {
-                        pin = it.filter { c -> c.isDigit() }.take(6)
-                        errorMsg = null
-                    },
-                    label = { Text("PIN (4-6 digits)") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AMedColors.PrimaryTeal,
-                        unfocusedBorderColor = AMedColors.Border
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (errorMsg != null) {
-                    StatusBanner(errorMsg.orEmpty(), BannerTone.ERROR)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(
+    AMedFormDialog(
+        title = title,
+        subtitle = subtitle,
+        iconRes = R.drawable.ic_lucide_lock,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = if (checking) "Checking..." else "Unlock",
+                iconRes = R.drawable.ic_lucide_unlock,
                 enabled = pin.length >= 4 && !checking,
                 onClick = {
                     checking = true
@@ -89,12 +54,32 @@ fun EnterPinDialog(
                             pin = ""
                         }
                     }
-                }
-            ) {
-                Text("Unlock", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
-            }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-    )
+    ) {
+        OutlinedTextField(
+            value = pin,
+            onValueChange = {
+                pin = it.filter { c -> c.isDigit() }.take(6)
+                errorMsg = null
+            },
+            label = { Text("PIN (4-6 digits)") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = AMedColors.PrimaryTeal,
+                unfocusedBorderColor = AMedColors.Border
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (errorMsg != null) {
+            StatusBanner(errorMsg.orEmpty(), BannerTone.ERROR)
+        }
+    }
 }
 
 @Composable
@@ -115,51 +100,15 @@ fun SetOwnerPinDialog(
         unfocusedBorderColor = AMedColors.Border
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text(title, style = AMedTextStyles.SectionTitle) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Protects earnings, price edits, settings, and deletions when Staff Mode is active.",
-                    style = AMedTextStyles.Caption
-                )
-                OutlinedTextField(
-                    value = pin1,
-                    onValueChange = { pin1 = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
-                    label = { Text("New PIN (4-6 digits)") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = pin2,
-                    onValueChange = { pin2 = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
-                    label = { Text("Confirm PIN") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (errorMsg != null) {
-                    StatusBanner(errorMsg.orEmpty(), BannerTone.ERROR)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(
+    AMedFormDialog(
+        title = title,
+        subtitle = "Protects reports, prices & deletes in Staff Mode",
+        iconRes = R.drawable.ic_lucide_shield_check,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = if (saving) "Saving..." else "Save PIN",
+                iconRes = R.drawable.ic_lucide_check_circle_2,
                 enabled = !saving,
                 onClick = {
                     when {
@@ -174,10 +123,35 @@ fun SetOwnerPinDialog(
                             }
                         }
                     }
-                }
-            ) {
-                Text("Save PIN", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
-            }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-    )
+    ) {
+        OutlinedTextField(
+            value = pin1,
+            onValueChange = { pin1 = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
+            label = { Text("New PIN (4-6 digits)") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = pin2,
+            onValueChange = { pin2 = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
+            label = { Text("Confirm PIN") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (errorMsg != null) {
+            StatusBanner(errorMsg.orEmpty(), BannerTone.ERROR)
+        }
+    }
 }

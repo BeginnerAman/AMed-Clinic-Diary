@@ -613,3 +613,105 @@ fun AMedFormDialog(
         }
     }
 }
+
+/**
+ * Clean flat confirmation dialog for destructive or important actions (Delete, Clear, Reset).
+ */
+@Composable
+fun AMedConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    cancelLabel: String = "Cancel",
+    @DrawableRes iconRes: Int = R.drawable.ic_lucide_trash_2,
+    isDestructive: Boolean = true
+) {
+    val accentBg = if (isDestructive) AMedColors.AlertRedSoft else AMedColors.PrimaryTealSoft
+    val accentFg = if (isDestructive) AMedColors.AlertRed else AMedColors.PrimaryTealDark
+    val buttonBg = if (isDestructive) AMedColors.AlertRed else AMedColors.PrimaryTeal
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = AMedCardShape,
+            color = AMedColors.SurfaceCard,
+            border = BorderStroke(1.dp, AMedColors.Border),
+            shadowElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(accentBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = iconRes),
+                        contentDescription = null,
+                        tint = accentFg,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = title,
+                    style = AMedTextStyles.SectionTitle,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = message,
+                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedFlatButton(
+                        text = cancelLabel,
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = onConfirm,
+                        shape = AMedControlShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = buttonBg,
+                            contentColor = Color.White
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = AMedSpacing.MinTouchTarget)
+                    ) {
+                        Text(
+                            text = confirmLabel,
+                            style = AMedTextStyles.Label.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

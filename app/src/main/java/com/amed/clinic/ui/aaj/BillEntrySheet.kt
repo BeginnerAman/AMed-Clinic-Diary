@@ -78,6 +78,7 @@ import com.amed.clinic.domain.model.AppResult
 import com.amed.clinic.domain.model.PaymentModes
 import com.amed.clinic.domain.model.UnitTypes
 import com.amed.clinic.domain.model.VisitItemTypes
+import com.amed.clinic.ui.components.AMedConfirmDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
@@ -1235,30 +1236,15 @@ fun BillEntrySheet(
     }
 
     if (showClearConfirm) {
-        AlertDialog(
-            onDismissRequest = { showClearConfirm = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Clear Bill Draft?", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Text(
-                    "All entered patient details, medicines, and amount on this form will be cleared.",
-                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
-                )
+        AMedConfirmDialog(
+            title = "Clear Bill Draft?",
+            message = "All entered patient details, medicines, and amount on this form will be cleared.",
+            confirmLabel = "Clear",
+            onConfirm = {
+                showClearConfirm = false
+                performClearAll()
             },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) {
-                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showClearConfirm = false
-                    performClearAll()
-                }) {
-                    Text("Clear", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
-                }
-            }
+            onDismiss = { showClearConfirm = false }
         )
     }
 }

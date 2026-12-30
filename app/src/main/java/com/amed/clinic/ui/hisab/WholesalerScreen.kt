@@ -55,6 +55,7 @@ import com.amed.clinic.data.repository.AccountRepository
 import com.amed.clinic.domain.model.AppResult
 import com.amed.clinic.domain.model.PaymentModes
 import com.amed.clinic.ui.aaj.QuickChip
+import com.amed.clinic.ui.components.AMedFormDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
@@ -181,31 +182,32 @@ fun WholesalerSheet(
         var note by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
 
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Add Supplier", style = AMedTextStyles.ScreenTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it; err = null }, label = { Text("Agency Name") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = phone, onValueChange = { phone = it.filter { c -> c.isDigit() }.take(10) }, label = { Text("Phone (Opt.)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("City / Note (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
-                    if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch {
-                        when (val res = accountRepo.saveWholesaler(name, phone, note)) {
-                            is AppResult.Success -> showAddDialog = false
-                            is AppResult.Error -> err = res.message
+        AMedFormDialog(
+            title = "Add Supplier",
+            subtitle = "Track wholesaler & agency dues",
+            iconRes = R.drawable.ic_lucide_truck,
+            onDismiss = { showAddDialog = false },
+            footer = {
+                PrimaryFlatButton(
+                    text = "Save Supplier",
+                    iconRes = R.drawable.ic_lucide_check_circle_2,
+                    onClick = {
+                        scope.launch {
+                            when (val res = accountRepo.saveWholesaler(name, phone, note)) {
+                                is AppResult.Success -> showAddDialog = false
+                                is AppResult.Error -> err = res.message
+                            }
                         }
-                    }
-                }) { Text("Save", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)) }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-        )
+        ) {
+            OutlinedTextField(value = name, onValueChange = { name = it; err = null }, label = { Text("Agency Name") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = phone, onValueChange = { phone = it.filter { c -> c.isDigit() }.take(10) }, label = { Text("Phone (Opt.)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("City / Note (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+            if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
+        }
     }
 
     selectedWholesaler?.let { w ->
@@ -350,60 +352,66 @@ private fun WholesalerDetailDialog(
             }
         }
 
-        AlertDialog(
-            onDismissRequest = { entryDialogMode = null },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text(if (isPayment) "Record Payment" else "Add Bill Due", style = AMedTextStyles.ScreenTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = amtText,
-                        onValueChange = { amtText = it; err = null },
-                        label = { Text("Amount (₹)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (isPayment) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            QuickChip("Cash", payMode == PaymentModes.CASH, { payMode = PaymentModes.CASH }, Modifier.weight(1f))
-                            QuickChip("UPI", payMode == PaymentModes.UPI, { payMode = PaymentModes.UPI }, Modifier.weight(1f))
+        AMedFormDialog(
+            title = if (isPayment) "Record Payment" else "Add Bill Due",
+            subtitle = wholesaler.name,
+            iconRes = if (isPayment) R.drawable.ic_lucide_wallet else R.drawable.ic_lucide_truck,
+            iconBgColor = if (isPayment) AMedColors.PaidGreenSoft else AMedColors.AlertRedSoft,
+            iconTint = if (isPayment) AMedColors.PaidGreen else AMedColors.AlertRed,
+            onDismiss = { entryDialogMode = null },
+            footer = {
+                PrimaryFlatButton(
+                    text = if (isPayment) "Save Payment" else "Save Bill Due",
+                    iconRes = R.drawable.ic_lucide_check_circle_2,
+                    onClick = {
+                        val paise = CurrencyFormatter.parseRupeesToPaise(amtText)
+                        if (paise == null || paise <= 0L) {
+                            err = "Enter a valid amount."
+                            return@PrimaryFlatButton
                         }
-                    } else {
-                        OutlinedTextField(value = billRef, onValueChange = { billRef = it }, label = { Text("Bill No. (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
-                        OutlinedFlatButton(
-                            text = if (photoPath != null) "Bill Photo Attached" else "Attach Bill Photo",
-                            iconRes = R.drawable.ic_lucide_image,
-                            onClick = {
-                                runCatching {
-                                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                }.onFailure {
-                                    runCatching { legacyGalleryLauncher.launch("image/*") }
-                                        .onFailure { err = "Unable to open gallery." }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
-                    if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
-                }
-            },
-            dismissButton = { TextButton(onClick = { entryDialogMode = null }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
-            confirmButton = {
-                TextButton(onClick = {
-                    val paise = CurrencyFormatter.parseRupeesToPaise(amtText)
-                    if (paise == null || paise <= 0L) { err = "Enter a valid amount."; return@TextButton }
-                    scope.launch {
-                        when (val res = accountRepo.recordWholesalerLedgerEntry(wholesaler.id, paise, isPayment, payMode, billRef, photoPath, note)) {
-                            is AppResult.Success -> entryDialogMode = null
-                            is AppResult.Error -> err = res.message
+                        scope.launch {
+                            when (val res = accountRepo.recordWholesalerLedgerEntry(wholesaler.id, paise, isPayment, payMode, billRef, photoPath, note)) {
+                                is AppResult.Success -> entryDialogMode = null
+                                is AppResult.Error -> err = res.message
+                            }
                         }
-                    }
-                }) { Text("Save", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)) }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-        )
+        ) {
+            OutlinedTextField(
+                value = amtText,
+                onValueChange = { amtText = it; err = null },
+                label = { Text("Amount (₹)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                shape = AMedControlShape,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (isPayment) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickChip("Cash", payMode == PaymentModes.CASH, { payMode = PaymentModes.CASH }, Modifier.weight(1f))
+                    QuickChip("UPI", payMode == PaymentModes.UPI, { payMode = PaymentModes.UPI }, Modifier.weight(1f))
+                }
+            } else {
+                OutlinedTextField(value = billRef, onValueChange = { billRef = it }, label = { Text("Bill No. (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+                OutlinedFlatButton(
+                    text = if (photoPath != null) "Bill Photo Attached" else "Attach Bill Photo",
+                    iconRes = R.drawable.ic_lucide_image,
+                    onClick = {
+                        runCatching {
+                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }.onFailure {
+                            runCatching { legacyGalleryLauncher.launch("image/*") }
+                                .onFailure { err = "Unable to open gallery." }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note (Opt.)") }, singleLine = true, shape = AMedControlShape, modifier = Modifier.fillMaxWidth())
+            if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
+        }
     }
 }

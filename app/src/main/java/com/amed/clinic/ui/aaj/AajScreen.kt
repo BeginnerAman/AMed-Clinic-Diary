@@ -56,6 +56,7 @@ import com.amed.clinic.data.repository.VisitDraftPayload
 import com.amed.clinic.domain.licensing.KeyVerificationResult
 import com.amed.clinic.domain.licensing.LicenseState
 import com.amed.clinic.domain.model.PaymentModes
+import com.amed.clinic.ui.components.AMedConfirmDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
@@ -481,67 +482,40 @@ fun AajScreen(
     }
 
     if (showSampleConfirm) {
-        AlertDialog(
-            onDismissRequest = { showSampleConfirm = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Remove Sample Data?", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Text(
-                    "Only sample patients and sample visits will be removed. Your medicines and real entries remain safe.",
-                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
-                )
+        AMedConfirmDialog(
+            title = "Remove Sample Data?",
+            message = "Only sample patients and sample visits will be removed. Your medicines and real entries remain safe.",
+            confirmLabel = "Remove",
+            onConfirm = {
+                showSampleConfirm = false
+                viewModel.removeSampleData()
             },
-            dismissButton = {
-                TextButton(onClick = { showSampleConfirm = false }) {
-                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showSampleConfirm = false
-                    viewModel.removeSampleData()
-                }) {
-                    Text("Remove", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
-                }
-            }
+            onDismiss = { showSampleConfirm = false }
         )
     }
 
     pendingKitOverwrite?.let { kit ->
-        AlertDialog(
-            onDismissRequest = { pendingKitOverwrite = null },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Saved Draft Found", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Text(
-                    "You have an unsaved draft bill. Resume it or start a new bill with ${kit.name}?",
-                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
-                )
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    pendingKitOverwrite = null
-                    scope.launch {
-                        activeSheetDraft = viewModel.loadDraft() ?: VisitDraftPayload()
-                    }
-                }) {
-                    Text("Resume Draft", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark))
+        AMedConfirmDialog(
+            title = "Saved Draft Found",
+            message = "You have an unsaved draft bill. Resume it or start a new bill with ${kit.name}?",
+            confirmLabel = "Replace",
+            cancelLabel = "Resume Draft",
+            iconRes = R.drawable.ic_lucide_file_pen_line,
+            isDestructive = true,
+            onConfirm = {
+                pendingKitOverwrite = null
+                scope.launch {
+                    val preload = viewModel.loadKitItems(kit)
+                    activeSheetDraft = VisitDraftPayload(
+                        complaintNote = kit.name,
+                        items = preload.items
+                    )
                 }
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingKitOverwrite = null
-                    scope.launch {
-                        val preload = viewModel.loadKitItems(kit)
-                        activeSheetDraft = VisitDraftPayload(
-                            complaintNote = kit.name,
-                            items = preload.items
-                        )
-                    }
-                }) {
-                    Text("Replace", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+            onDismiss = {
+                pendingKitOverwrite = null
+                scope.launch {
+                    activeSheetDraft = viewModel.loadDraft() ?: VisitDraftPayload()
                 }
             }
         )

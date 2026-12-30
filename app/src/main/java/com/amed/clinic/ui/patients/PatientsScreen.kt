@@ -64,6 +64,7 @@ import com.amed.clinic.domain.model.UdhaarEntryTypes
 import com.amed.clinic.domain.model.VisitEntryTypes
 import com.amed.clinic.ui.aaj.BillEntrySheet
 import com.amed.clinic.ui.aaj.QuickChip
+import com.amed.clinic.ui.components.AMedConfirmDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
@@ -747,30 +748,15 @@ private fun PatientDetailSheet(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Delete Patient?", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Text(
-                    "${patient.name} will remain in the Recycle Bin for 30 days.",
-                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
-                )
+        AMedConfirmDialog(
+            title = "Delete Patient?",
+            message = "${patient.name} will remain in the Recycle Bin for 30 days.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                showDeleteConfirm = false
+                onDeletePatient()
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirm = false
-                    onDeletePatient()
-                }) {
-                    Text("Delete", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
-                }
-            }
+            onDismiss = { showDeleteConfirm = false }
         )
     }
 }

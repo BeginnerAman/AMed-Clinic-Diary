@@ -56,6 +56,7 @@ import com.amed.clinic.data.local.prefs.FeatureToggles
 import com.amed.clinic.data.update.UpdateCheckResult
 import com.amed.clinic.domain.model.ActorRoles
 import com.amed.clinic.ui.aaj.QuickChip
+import com.amed.clinic.ui.components.AMedConfirmDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
@@ -554,19 +555,15 @@ fun HisabScreen(container: AppContainer) {
         }
     }
     if (showSampleConfirm) {
-        AlertDialog(
-            onDismissRequest = { showSampleConfirm = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Remove Sample Data?", style = AMedTextStyles.SectionTitle) },
-            text = { Text("Only sample entries will be removed. Your medicines and real data remain safe.", style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)) },
-            dismissButton = { TextButton(onClick = { showSampleConfirm = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
-            confirmButton = {
-                TextButton(onClick = {
-                    showSampleConfirm = false
-                    scope.launch { container.maintenanceRepository.removeSampleDataOnly(currentRole) }
-                }) { Text("Remove", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold)) }
-            }
+        AMedConfirmDialog(
+            title = "Remove Sample Data?",
+            message = "Only sample entries will be removed. Your medicines and real data remain safe.",
+            confirmLabel = "Remove",
+            onConfirm = {
+                showSampleConfirm = false
+                scope.launch { container.maintenanceRepository.removeSampleDataOnly(currentRole) }
+            },
+            onDismiss = { showSampleConfirm = false }
         )
     }
     if (showLicenseDialog) {

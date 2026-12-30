@@ -62,6 +62,7 @@ import com.amed.clinic.data.backup.BackupManager
 import com.amed.clinic.data.backup.BackupPreview
 import com.amed.clinic.data.local.prefs.AppPrefs
 import com.amed.clinic.domain.model.AppResult
+import com.amed.clinic.ui.components.AMedFormDialog
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
 import com.amed.clinic.ui.components.PrimaryFlatButton
@@ -333,132 +334,144 @@ fun BackupSheet(
     if (showExportPinDialog) {
         var pin by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
-            onDismissRequest = { showExportPinDialog = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Set Backup PIN", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("You will need this PIN to restore this backup.", style = AMedTextStyles.Caption)
-                    OutlinedTextField(
-                        value = pin,
-                        onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); err = null },
-                        label = { Text("PIN (4-8 digits)") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AMedColors.PrimaryTeal, unfocusedBorderColor = AMedColors.Border),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showExportPinDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (pin.length < 4) { err = "Enter at least 4 digits."; return@TextButton }
-                    showExportPinDialog = false
-                    busy = true
-                    scope.launch {
-                        when (val res = backupManager.exportEncryptedBackup(pin, includePhotos)) {
-                            is AppResult.Success -> {
-                                statusMsg = "Encrypted backup ready to share." to BannerTone.SUCCESS
-                                backupManager.shareExportFile(context, res.data)
+        AMedFormDialog(
+            title = "Set Backup PIN",
+            subtitle = "Required to restore this encrypted file",
+            iconRes = R.drawable.ic_lucide_shield_check,
+            onDismiss = { showExportPinDialog = false },
+            footer = {
+                PrimaryFlatButton(
+                    text = "Export & Share",
+                    iconRes = R.drawable.ic_lucide_share_2,
+                    onClick = {
+                        if (pin.length < 4) { err = "Enter at least 4 digits."; return@PrimaryFlatButton }
+                        showExportPinDialog = false
+                        busy = true
+                        scope.launch {
+                            when (val res = backupManager.exportEncryptedBackup(pin, includePhotos)) {
+                                is AppResult.Success -> {
+                                    statusMsg = "Encrypted backup ready to share." to BannerTone.SUCCESS
+                                    backupManager.shareExportFile(context, res.data)
+                                }
+                                is AppResult.Error -> statusMsg = res.message to BannerTone.ERROR
                             }
-                            is AppResult.Error -> statusMsg = res.message to BannerTone.ERROR
+                            busy = false
                         }
-                        busy = false
-                    }
-                }) { Text("Export & Share", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)) }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-        )
+        ) {
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); err = null },
+                label = { Text("PIN (4-8 digits)") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AMedColors.PrimaryTeal, unfocusedBorderColor = AMedColors.Border),
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
+        }
     }
 
     if (showRestorePinDialog) {
         var pin by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
-            onDismissRequest = { showRestorePinDialog = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Enter Backup PIN", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = pin,
-                        onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); err = null },
-                        label = { Text("Encrypted Backup PIN") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showRestorePinDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
-            confirmButton = {
-                TextButton(onClick = {
-                    val uri = pendingRestoreUri ?: return@TextButton
-                    scope.launch {
-                        when (val res = backupManager.inspectBackupUri(uri, pin)) {
-                            is AppResult.Success -> {
-                                showRestorePinDialog = false
-                                restorePreview = res.data
+        AMedFormDialog(
+            title = "Enter Backup PIN",
+            subtitle = "Unlock encrypted backup file",
+            iconRes = R.drawable.ic_lucide_lock,
+            onDismiss = { showRestorePinDialog = false },
+            footer = {
+                PrimaryFlatButton(
+                    text = "Verify Backup",
+                    iconRes = R.drawable.ic_lucide_check_circle_2,
+                    onClick = {
+                        val uri = pendingRestoreUri ?: return@PrimaryFlatButton
+                        scope.launch {
+                            when (val res = backupManager.inspectBackupUri(uri, pin)) {
+                                is AppResult.Success -> {
+                                    showRestorePinDialog = false
+                                    restorePreview = res.data
+                                }
+                                is AppResult.Error -> err = res.message
                             }
-                            is AppResult.Error -> err = res.message
                         }
-                    }
-                }) { Text("Verify Backup", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold)) }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-        )
+        ) {
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); err = null },
+                label = { Text("Encrypted Backup PIN") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                singleLine = true,
+                shape = AMedControlShape,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
+        }
     }
 
     restorePreview?.let { preview ->
         val m = preview.manifest
-        AlertDialog(
-            onDismissRequest = { restorePreview = null },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Confirm Restore", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Date: ${DateFormatters.formatDateTime(m.createdAtMs)}", style = AMedTextStyles.Body)
+        AMedFormDialog(
+            title = "Confirm Restore",
+            subtitle = DateFormatters.formatDateTime(m.createdAtMs),
+            iconRes = R.drawable.ic_lucide_upload,
+            iconBgColor = AMedColors.AlertRedSoft,
+            iconTint = AMedColors.AlertRed,
+            onDismiss = { restorePreview = null },
+            footer = {
+                PrimaryFlatButton(
+                    text = "Restore Now",
+                    iconRes = R.drawable.ic_lucide_check_circle_2,
+                    onClick = {
+                        val staged = preview.stagedDir
+                        restorePreview = null
+                        busy = true
+                        scope.launch {
+                            when (val res = backupManager.applyStagedRestore(staged)) {
+                                is AppResult.Success -> {
+                                    // Restart app cleanly to reopen fresh restored Room database.
+                                    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                                    if (launch != null) {
+                                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                        context.startActivity(launch)
+                                    }
+                                    kotlin.system.exitProcess(0)
+                                }
+                                is AppResult.Error -> statusMsg = res.message to BannerTone.ERROR
+                            }
+                            busy = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        ) {
+            Surface(
+                shape = AMedControlShape,
+                color = AMedColors.Background,
+                border = BorderStroke(1.dp, AMedColors.Border),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Patients: ${m.patientsCount}", style = AMedTextStyles.Body)
                     Text("Visits / Bills: ${m.visitsCount}", style = AMedTextStyles.Body)
                     Text("Medicines: ${m.medicinesCount}", style = AMedTextStyles.Body)
                     Text("Photos: ${m.photosCount}", style = AMedTextStyles.Body)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    StatusBanner("Integrity check passed. Current data will be snapshotted first.", BannerTone.SUCCESS)
                 }
-            },
-            dismissButton = { TextButton(onClick = { restorePreview = null }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) } },
-            confirmButton = {
-                TextButton(onClick = {
-                    val staged = preview.stagedDir
-                    restorePreview = null
-                    busy = true
-                    scope.launch {
-                        when (val res = backupManager.applyStagedRestore(staged)) {
-                            is AppResult.Success -> {
-                                // Restart app cleanly to reopen fresh restored Room database.
-                                val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                                if (launch != null) {
-                                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                                    context.startActivity(launch)
-                                }
-                                kotlin.system.exitProcess(0)
-                            }
-                            is AppResult.Error -> statusMsg = res.message to BannerTone.ERROR
-                        }
-                        busy = false
-                    }
-                }) { Text("Restore Now", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold)) }
             }
-        )
+            StatusBanner("Integrity check passed. Current data will be snapshotted first.", BannerTone.SUCCESS)
+        }
     }
 }
 

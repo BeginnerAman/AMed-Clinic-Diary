@@ -52,6 +52,7 @@ import com.amed.clinic.domain.model.ActorRoles
 import com.amed.clinic.domain.model.AppResult
 import com.amed.clinic.domain.model.PaymentModes
 import com.amed.clinic.ui.aaj.QuickChip
+import com.amed.clinic.ui.components.AMedFormDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
@@ -203,72 +204,71 @@ fun ExpenseSheet(
         var mode by remember { mutableStateOf(PaymentModes.CASH) }
         var err by remember { mutableStateOf<String?>(null) }
 
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Add Expense", style = AMedTextStyles.ScreenTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        EXPENSE_CATEGORIES.forEach { cat ->
-                            QuickChip(cat, category == cat, { category = cat })
+        AMedFormDialog(
+            title = "Add Expense",
+            subtitle = "Track daily clinic costs",
+            iconRes = R.drawable.ic_lucide_minus_circle,
+            iconBgColor = AMedColors.AlertRedSoft,
+            iconTint = AMedColors.AlertRed,
+            onDismiss = { showAddDialog = false },
+            footer = {
+                PrimaryFlatButton(
+                    text = "Save Expense",
+                    iconRes = R.drawable.ic_lucide_check_circle_2,
+                    onClick = {
+                        val paise = CurrencyFormatter.parseRupeesToPaise(amtText)
+                        if (paise == null || paise <= 0L) {
+                            err = "Enter a valid amount."
+                            return@PrimaryFlatButton
                         }
-                    }
-                    OutlinedTextField(
-                        value = amtText,
-                        onValueChange = { amtText = it; err = null },
-                        label = { Text("Amount (₹)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AMedColors.PrimaryTeal, unfocusedBorderColor = AMedColors.Border),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(20L, 50L, 100L, 500L).forEach { r ->
-                            QuickChip("₹$r", CurrencyFormatter.parseRupeesToPaise(amtText) == r * 100L, { amtText = r.toString() }, Modifier.weight(1f))
+                        scope.launch {
+                            when (val res = accountRepo.addExpense(category, desc, paise, mode, today, actorRole)) {
+                                is AppResult.Success -> showAddDialog = false
+                                is AppResult.Error -> err = res.message
+                            }
                         }
-                    }
-                    OutlinedTextField(
-                        value = desc,
-                        onValueChange = { desc = it },
-                        label = { Text("Note (Optional)") },
-                        singleLine = true,
-                        shape = AMedControlShape,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AMedColors.PrimaryTeal, unfocusedBorderColor = AMedColors.Border),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickChip("Cash", mode == PaymentModes.CASH, { mode = PaymentModes.CASH }, Modifier.weight(1f))
-                        QuickChip("UPI", mode == PaymentModes.UPI, { mode = PaymentModes.UPI }, Modifier.weight(1f))
-                    }
-                    if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val paise = CurrencyFormatter.parseRupeesToPaise(amtText)
-                    if (paise == null || paise <= 0L) {
-                        err = "Enter a valid amount."
-                        return@TextButton
-                    }
-                    scope.launch {
-                        when (val res = accountRepo.addExpense(category, desc, paise, mode, today, actorRole)) {
-                            is AppResult.Success -> showAddDialog = false
-                            is AppResult.Error -> err = res.message
-                        }
-                    }
-                }) {
-                    Text("Save", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                EXPENSE_CATEGORIES.forEach { cat ->
+                    QuickChip(cat, category == cat, { category = cat })
                 }
             }
-        )
+            OutlinedTextField(
+                value = amtText,
+                onValueChange = { amtText = it; err = null },
+                label = { Text("Amount (₹)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AMedColors.PrimaryTeal, unfocusedBorderColor = AMedColors.Border),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(20L, 50L, 100L, 500L).forEach { r ->
+                    QuickChip("₹$r", CurrencyFormatter.parseRupeesToPaise(amtText) == r * 100L, { amtText = r.toString() }, Modifier.weight(1f))
+                }
+            }
+            OutlinedTextField(
+                value = desc,
+                onValueChange = { desc = it },
+                label = { Text("Note (Optional)") },
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AMedColors.PrimaryTeal, unfocusedBorderColor = AMedColors.Border),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickChip("Cash", mode == PaymentModes.CASH, { mode = PaymentModes.CASH }, Modifier.weight(1f))
+                QuickChip("UPI", mode == PaymentModes.UPI, { mode = PaymentModes.UPI }, Modifier.weight(1f))
+            }
+            if (err != null) StatusBanner(err.orEmpty(), BannerTone.ERROR)
+        }
     }
 }

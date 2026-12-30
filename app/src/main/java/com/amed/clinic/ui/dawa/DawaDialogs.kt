@@ -584,51 +584,53 @@ fun QuickServiceDialog(
         unfocusedBorderColor = AMedColors.Border
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text(if (existing == null) "New Service" else "Edit Service", style = AMedTextStyles.ScreenTitle) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it; errorMsg = null },
-                    label = { Text("Service Name") },
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = amtText,
-                    onValueChange = { amtText = it },
-                    label = { Text("Default Charge (₹)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (errorMsg != null) {
-                    StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val amt = CurrencyFormatter.parseRupeesToPaise(amtText) ?: 0L
-                onSave(name, amt) { err -> errorMsg = err }
-            }) {
-                Text("Save", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
-            }
+    AMedFormDialog(
+        title = if (existing == null) "New Service" else "Edit Service",
+        subtitle = "Does not affect medicine stock",
+        iconRes = R.drawable.ic_lucide_check_circle_2,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = "Save Service",
+                iconRes = R.drawable.ic_lucide_check_circle_2,
+                onClick = {
+                    val amt = if (amtText.isBlank()) {
+                        0L
+                    } else {
+                        CurrencyFormatter.parseRupeesToPaise(amtText) ?: run {
+                            errorMsg = "Enter a valid charge amount."
+                            return@PrimaryFlatButton
+                        }
+                    }
+                    onSave(name, amt) { err -> errorMsg = err }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-    )
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it; errorMsg = null },
+            label = { Text("Service Name") },
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = amtText,
+            onValueChange = { amtText = it; errorMsg = null },
+            label = { Text("Default Charge (₹)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (errorMsg != null) {
+            StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
+        }
+    }
 }
 
 @Composable
@@ -659,139 +661,126 @@ fun ComboKitDialog(
         else medicines.filter { FuzzySearchMatcher.matches(search, it.name, it.genericName) }.take(5)
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AMedColors.SurfaceCard,
-        shape = AMedCardShape,
-        title = { Text(if (existing == null) "New Quick Kit" else "Edit Quick Kit", style = AMedTextStyles.ScreenTitle) },
-        text = {
-            Column(
+    AMedFormDialog(
+        title = if (existing == null) "New Quick Kit" else "Edit Quick Kit",
+        subtitle = "Group medicines & services for 1-tap billing",
+        iconRes = R.drawable.ic_lucide_pill,
+        onDismiss = onDismiss,
+        footer = {
+            PrimaryFlatButton(
+                text = "Save Kit",
+                iconRes = R.drawable.ic_lucide_check_circle_2,
+                onClick = { onSave(name, selectedItems.toList()) { err -> errorMsg = err } },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it; errorMsg = null },
+            label = { Text("Kit Name (e.g. Fever Kit)") },
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = AMedColors.PrimaryTeal,
+                unfocusedBorderColor = AMedColors.Border
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            placeholder = { Text("Search and add medicine...") },
+            singleLine = true,
+            shape = AMedControlShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = AMedColors.PrimaryTeal,
+                unfocusedBorderColor = AMedColors.Border
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        filteredMeds.forEach { med ->
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it; errorMsg = null },
-                    label = { Text("Kit Name (e.g. Fever Kit)") },
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AMedColors.PrimaryTeal,
-                        unfocusedBorderColor = AMedColors.Border
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    placeholder = { Text("Search and add medicine...") },
-                    singleLine = true,
-                    shape = AMedControlShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AMedColors.PrimaryTeal,
-                        unfocusedBorderColor = AMedColors.Border
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                filteredMeds.forEach { med ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(AMedControlShape)
-                            .background(AMedColors.Background)
-                            .clickable {
-                                if (selectedItems.none { it.medicineId == med.id }) {
-                                    selectedItems.add(KitItemDraft(medicineId = med.id, qtyUnits = 4))
-                                }
-                                search = ""
-                            }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(med.name, style = AMedTextStyles.Body, modifier = Modifier.weight(1f))
-                        Text("+", style = AMedTextStyles.SectionTitle.copy(color = AMedColors.PrimaryTealDark))
+                    .clip(AMedControlShape)
+                    .background(AMedColors.Background)
+                    .clickable {
+                        if (selectedItems.none { it.medicineId == med.id }) {
+                            selectedItems.add(KitItemDraft(medicineId = med.id, qtyUnits = 4))
+                        }
+                        search = ""
                     }
-                }
-                Text("Add Services", style = AMedTextStyles.Caption)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(med.name, style = AMedTextStyles.Body, modifier = Modifier.weight(1f))
+                Text("+", style = AMedTextStyles.SectionTitle.copy(color = AMedColors.PrimaryTealDark))
+            }
+        }
+        Text("Add Services", style = AMedTextStyles.Caption)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            services.forEach { svc ->
+                val active = selectedItems.any { it.serviceId == svc.id }
+                QuickChip(
+                    label = svc.name,
+                    selected = active,
+                    onClick = {
+                        if (active) {
+                            selectedItems.removeAll { it.serviceId == svc.id }
+                        } else {
+                            selectedItems.add(KitItemDraft(serviceId = svc.id, qtyUnits = 1))
+                        }
+                    }
+                )
+            }
+        }
+        if (selectedItems.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text("Selected Items (${selectedItems.size})", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+            selectedItems.forEachIndexed { idx, item ->
+                val label = item.medicineId?.let { medMap[it]?.name }
+                    ?: item.serviceId?.let { svcMap[it]?.name }
+                    ?: "Item"
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .clip(AMedControlShape)
+                        .background(AMedColors.Background)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    services.forEach { svc ->
-                        val active = selectedItems.any { it.serviceId == svc.id }
-                        QuickChip(
-                            label = svc.name,
-                            selected = active,
-                            onClick = {
-                                if (active) {
-                                    selectedItems.removeAll { it.serviceId == svc.id }
-                                } else {
-                                    selectedItems.add(KitItemDraft(serviceId = svc.id, qtyUnits = 1))
-                                }
-                            }
-                        )
-                    }
+                    Text(label, style = AMedTextStyles.Label, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clickable {
+                                if (item.qtyUnits <= 1) selectedItems.removeAt(idx)
+                                else selectedItems[idx] = item.copy(qtyUnits = item.qtyUnits - 1)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) { Text("-", style = AMedTextStyles.SectionTitle) }
+                    Text("${item.qtyUnits}", style = AMedTextStyles.Label.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"))
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clickable {
+                                selectedItems[idx] = item.copy(qtyUnits = item.qtyUnits + 1)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) { Text("+", style = AMedTextStyles.SectionTitle.copy(color = AMedColors.PrimaryTealDark)) }
                 }
-                if (selectedItems.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("Selected Items", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-                    selectedItems.forEachIndexed { idx, item ->
-                        val label = item.medicineId?.let { medMap[it]?.name }
-                            ?: item.serviceId?.let { svcMap[it]?.name }
-                            ?: "Item"
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(AMedControlShape)
-                                .background(AMedColors.Background)
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(label, style = AMedTextStyles.Label, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clickable {
-                                        if (item.qtyUnits <= 1) selectedItems.removeAt(idx)
-                                        else selectedItems[idx] = item.copy(qtyUnits = item.qtyUnits - 1)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) { Text("-", style = AMedTextStyles.SectionTitle) }
-                            Text("${item.qtyUnits}", style = AMedTextStyles.Label.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"))
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clickable {
-                                        selectedItems[idx] = item.copy(qtyUnits = item.qtyUnits + 1)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) { Text("+", style = AMedTextStyles.SectionTitle.copy(color = AMedColors.PrimaryTealDark)) }
-                        }
-                    }
-                }
-                if (errorMsg != null) {
-                    StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onSave(name, selectedItems.toList()) { err -> errorMsg = err }
-            }) {
-                Text("Save Kit", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
             }
         }
-    )
+        if (errorMsg != null) {
+            StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
+        }
+    }
 }
 
 private fun parseMonthYearToEpochDay(raw: String): Long? {

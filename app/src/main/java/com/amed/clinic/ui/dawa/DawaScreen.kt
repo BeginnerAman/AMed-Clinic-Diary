@@ -60,6 +60,7 @@ import com.amed.clinic.data.local.db.entities.StockLedgerEntity
 import com.amed.clinic.domain.billing.StripUnitCalculator
 import com.amed.clinic.domain.model.UnitTypes
 import com.amed.clinic.ui.aaj.QuickChip
+import com.amed.clinic.ui.components.AMedConfirmDialog
 import com.amed.clinic.ui.components.AmountText
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
@@ -437,30 +438,15 @@ fun DawaScreen(
     }
 
     if (showResetStarterConfirm) {
-        AlertDialog(
-            onDismissRequest = { showResetStarterConfirm = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Reset Starter Stock to 0?", style = AMedTextStyles.SectionTitle) },
-            text = {
-                Text(
-                    "Only the preset starter stock on $starterOpeningCount medicines will be set to 0. Any stock you added manually and your sales history remain safe.",
-                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
-                )
+        AMedConfirmDialog(
+            title = "Reset Starter Stock to 0?",
+            message = "Only the preset starter stock on $starterOpeningCount medicines will be set to 0. Any stock you added manually and your sales history remain safe.",
+            confirmLabel = "Set to 0",
+            onConfirm = {
+                showResetStarterConfirm = false
+                viewModel.resetStarterOpeningStock()
             },
-            dismissButton = {
-                TextButton(onClick = { showResetStarterConfirm = false }) {
-                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showResetStarterConfirm = false
-                    viewModel.resetStarterOpeningStock()
-                }) {
-                    Text("Set to 0", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
-                }
-            }
+            onDismiss = { showResetStarterConfirm = false }
         )
     }
 
@@ -652,20 +638,15 @@ private fun MedicineDetailSheet(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            containerColor = AMedColors.SurfaceCard,
-            shape = AMedCardShape,
-            title = { Text("Delete Medicine?", style = AMedTextStyles.SectionTitle) },
-            text = { Text("${medicine.name} will remain in the Recycle Bin for 30 days.", style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)) },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)) }
+        AMedConfirmDialog(
+            title = "Delete Medicine?",
+            message = "${medicine.name} will remain in the Recycle Bin for 30 days.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                showDeleteConfirm = false
+                onDelete()
             },
-            confirmButton = {
-                TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
-                    Text("Delete", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
-                }
-            }
+            onDismiss = { showDeleteConfirm = false }
         )
     }
 }

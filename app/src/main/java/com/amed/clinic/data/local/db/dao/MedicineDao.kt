@@ -92,4 +92,10 @@ interface MedicineDao {
 
     @Query("SELECT COALESCE(SUM(qty_remaining_units), 0) FROM medicine_batches WHERE medicine_id = :medicineId AND is_deleted = 0")
     suspend fun getTotalStockUnits(medicineId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM medicine_batches WHERE batch_number = 'OPENING' AND is_deleted = 0 AND qty_remaining_units > 0")
+    fun observeStarterOpeningBatchCount(): Flow<Int>
+
+    @Query("SELECT * FROM medicine_batches WHERE batch_number = 'OPENING' AND is_deleted = 0 AND qty_remaining_units > 0")
+    suspend fun getStarterOpeningBatches(): List<MedicineBatchEntity>
 }

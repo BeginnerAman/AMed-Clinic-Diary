@@ -222,6 +222,22 @@ class AppPrefs(private val context: Context) {
         store.edit { it[KEY_UPDATE_DISMISSED_DAY] = day }
     }
 
+    suspend fun getLastUpdateCheckMs(): Long {
+        return store.data.first()[KEY_LAST_UPDATE_CHECK_MS] ?: 0L
+    }
+
+    suspend fun setLastUpdateCheckMs(ms: Long) {
+        store.edit { it[KEY_LAST_UPDATE_CHECK_MS] = ms }
+    }
+
+    suspend fun getDismissedUpdateVersionCode(): Int {
+        return store.data.first()[KEY_DISMISSED_UPDATE_VERSION_CODE] ?: 0
+    }
+
+    suspend fun setDismissedUpdateVersionCode(versionCode: Int) {
+        store.edit { it[KEY_DISMISSED_UPDATE_VERSION_CODE] = versionCode }
+    }
+
     companion object {
         private val KEY_CLINIC_NAME = stringPreferencesKey("clinic_name")
         private val KEY_DOCTOR_NAME = stringPreferencesKey("doctor_name")
@@ -254,5 +270,7 @@ class AppPrefs(private val context: Context) {
         private val KEY_SKIPPED_UPDATE_VERSION = intPreferencesKey("skipped_update_version_code")
         private val KEY_CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
         private val KEY_UPDATE_DISMISSED_DAY = longPreferencesKey("update_dismissed_epoch_day")
+        private val KEY_LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
+        private val KEY_DISMISSED_UPDATE_VERSION_CODE = intPreferencesKey("dismissed_update_version_code")
     }
 }

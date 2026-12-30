@@ -329,6 +329,16 @@ private fun WholesalerDetailDialog(
         var photoPath by remember { mutableStateOf<String?>(null) }
         var err by remember { mutableStateOf<String?>(null) }
 
+        val legacyGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    when (val res = PhotoCompressor.compressFromUri(context, uri, "wholesaler")) {
+                        is AppResult.Success -> photoPath = res.data.absolutePath
+                        is AppResult.Error -> err = res.message
+                    }
+                }
+            }
+        }
         val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 scope.launch {
@@ -366,7 +376,14 @@ private fun WholesalerDetailDialog(
                         OutlinedFlatButton(
                             text = if (photoPath != null) "Bill Photo Attached" else "Attach Bill Photo",
                             iconRes = R.drawable.ic_lucide_image,
-                            onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onClick = {
+                                runCatching {
+                                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                }.onFailure {
+                                    runCatching { legacyGalleryLauncher.launch("image/*") }
+                                        .onFailure { err = "Unable to open gallery." }
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

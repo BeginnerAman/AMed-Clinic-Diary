@@ -98,6 +98,9 @@ class DawaViewModel(
     private val _selectedMedicineId = MutableStateFlow<Long?>(null)
     val selectedMedicineId: StateFlow<Long?> = _selectedMedicineId.asStateFlow()
 
+    val starterOpeningBatchCount: StateFlow<Int> = inventoryRepo.observeStarterOpeningBatchCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), 0)
+
     private val _detailBatches = MutableStateFlow<List<MedicineBatchEntity>>(emptyList())
     val detailBatches: StateFlow<List<MedicineBatchEntity>> = _detailBatches.asStateFlow()
 
@@ -203,6 +206,47 @@ class DawaViewModel(
             when (res) {
                 is AppResult.Success -> onDone()
                 is AppResult.Error -> onError(res.message)
+            }
+        }
+    }
+
+    fun setExactStock(
+        medicineId: Long,
+        targetUnits: Int,
+        note: String?,
+        onDone: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (!licenseManager.canWriteData()) {
+            onError("Trial expired. Activate license to adjust stock.")
+            return
+        }
+        if (_isSaving.value) return
+        _isSaving.value = true
+        viewModelScope.launch {
+            val res = inventoryRepo.setExactStock(
+                medicineId = medicineId,
+                targetUnits = targetUnits,
+                note = note,
+                actorRole = ActorRoles.OWNER
+            )
+            _isSaving.value = false
+            when (res) {
+                is AppResult.Success -> onDone()
+                is AppResult.Error -> onError(res.message)
+            }
+        }
+    }
+
+    fun resetStarterOpeningStock() {
+        if (!licenseManager.canWriteData()) {
+            _errorBanner.value = "Trial expired. Activate license to adjust stock."
+            return
+        }
+        viewModelScope.launch {
+            when (val res = inventoryRepo.resetStarterOpeningStock(ActorRoles.OWNER)) {
+                is AppResult.Success -> Unit
+                is AppResult.Error -> _errorBanner.value = res.message
             }
         }
     }

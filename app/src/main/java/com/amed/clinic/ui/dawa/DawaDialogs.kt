@@ -407,6 +407,126 @@ fun StockInwardDialog(
 }
 
 @Composable
+fun AdjustStockDialog(
+    medicine: MedicineWithStock,
+    isSaving: Boolean,
+    onSave: (targetUnits: Int, note: String, onError: (String) -> Unit) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val initStrips = if (medicine.unitsPerStrip > 1) medicine.totalUnitsRemaining / medicine.unitsPerStrip else medicine.totalUnitsRemaining
+    val initLoose = if (medicine.unitsPerStrip > 1) medicine.totalUnitsRemaining % medicine.unitsPerStrip else 0
+
+    var stripsText by remember { mutableStateOf(initStrips.toString()) }
+    var looseText by remember { mutableStateOf(if (initLoose > 0) initLoose.toString() else "") }
+    var noteText by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val targetUnits = StripUnitCalculator.toTotalUnits(
+        stripsText.toIntOrNull() ?: 0,
+        looseText.toIntOrNull() ?: 0,
+        medicine.unitsPerStrip
+    )
+    val delta = targetUnits - medicine.totalUnitsRemaining
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = AMedColors.PrimaryTeal,
+        unfocusedBorderColor = AMedColors.Border
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AMedColors.SurfaceCard,
+        shape = AMedCardShape,
+        title = { Text("Adjust Stock Count", style = AMedTextStyles.ScreenTitle) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(text = medicine.name, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.SemiBold))
+                Text(
+                    text = "Current: ${StripUnitCalculator.formatStockUnits(medicine.totalUnitsRemaining, medicine.unitsPerStrip, medicine.unitType)}",
+                    style = AMedTextStyles.Caption
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = stripsText,
+                        onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                        label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Exact Count") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = AMedControlShape,
+                        colors = colors,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (medicine.unitsPerStrip > 1) {
+                        OutlinedTextField(
+                            value = looseText,
+                            onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                            label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = AMedControlShape,
+                            colors = colors,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickChip(
+                        label = "Set to 0",
+                        selected = targetUnits == 0,
+                        selectedBg = AMedColors.AlertRedSoft,
+                        selectedFg = AMedColors.AlertRed,
+                        onClick = {
+                            stripsText = "0"
+                            looseText = ""
+                            errorMsg = null
+                        }
+                    )
+                }
+                val diffLabel = when {
+                    delta > 0 -> "+$delta units"
+                    delta < 0 -> "$delta units"
+                    else -> "No change"
+                }
+                StatusBanner(
+                    message = "New stock: ${StripUnitCalculator.formatStockUnits(targetUnits, medicine.unitsPerStrip, medicine.unitType)} ($diffLabel)",
+                    tone = if (delta == 0) BannerTone.INFO else BannerTone.WARNING
+                )
+                OutlinedTextField(
+                    value = noteText,
+                    onValueChange = { noteText = it },
+                    label = { Text("Reason (Optional)") },
+                    placeholder = { Text("e.g. Stock recount, damaged") },
+                    singleLine = true,
+                    shape = AMedControlShape,
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (errorMsg != null) {
+                    StatusBanner(message = errorMsg.orEmpty(), tone = BannerTone.ERROR)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !isSaving,
+                onClick = { onSave(targetUnits, noteText) { err -> errorMsg = err } }
+            ) {
+                Text("Update Stock", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark, fontWeight = FontWeight.SemiBold))
+            }
+        }
+    )
+}
+
+@Composable
 fun QuickServiceDialog(
     existing: QuickServiceEntity?,
     onSave: (name: String, amountPaise: Long, onError: (String) -> Unit) -> Unit,

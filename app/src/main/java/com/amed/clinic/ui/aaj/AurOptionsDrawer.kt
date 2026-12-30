@@ -2,9 +2,6 @@ package com.amed.clinic.ui.aaj
 
 import android.app.DatePickerDialog
 import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +46,6 @@ import com.amed.clinic.core.media.PhotoCompressor
 import com.amed.clinic.data.repository.VisitDraftPayload
 import com.amed.clinic.domain.billing.PaymentValidationResult
 import com.amed.clinic.domain.billing.SplitPaymentValidator
-import com.amed.clinic.domain.model.AppResult
 import com.amed.clinic.ui.components.BannerTone
 import com.amed.clinic.ui.components.BentoCard
 import com.amed.clinic.ui.components.OutlinedFlatButton
@@ -60,7 +55,6 @@ import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedControlShape
 import com.amed.clinic.ui.theme.AMedTextStyles
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -77,10 +71,14 @@ fun AurOptionsDrawer(
     effectiveTotalPaise: Long,
     onDraftChange: (VisitDraftPayload) -> Unit,
     onInputErrorChange: (String?) -> Unit = {},
-    forceExpandSignal: Int = 0
+    forceExpandSignal: Int = 0,
+    photoBusy: Boolean = false,
+    photoFeedback: String? = null,
+    onClearPhotoFeedback: () -> Unit = {},
+    onPickCamera: () -> Unit = {},
+    onPickGallery: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val today = remember { DateFormatters.todayEpochDay() }
 
     val hasActiveExtra = draft.isSplitMode ||
@@ -94,12 +92,8 @@ fun AurOptionsDrawer(
             expanded = true
         }
     }
-    var photoBusy by remember { mutableStateOf(false) }
-    var photoFeedback by remember { mutableStateOf<String?>(null) }
     var thumbnail by remember { mutableStateOf<Bitmap?>(null) }
     var photoSizeKb by remember { mutableStateOf<Long?>(null) }
-    var pendingCameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
 
     LaunchedEffect(draft.billPhotoPath) {
         val path = draft.billPhotoPath
@@ -112,57 +106,6 @@ fun AurOptionsDrawer(
                 val f = File(path)
                 photoSizeKb = if (f.exists()) (f.length() / 1024L).coerceAtLeast(1L) else null
             }
-        }
-    }
-
-    val galleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            photoBusy = true
-            photoFeedback = null
-            scope.launch {
-                when (val res = PhotoCompressor.compressFromUri(context, uri, "bill")) {
-                    is AppResult.Success -> {
-                        val oldPath = draft.billPhotoPath
-                        if (!oldPath.isNullOrBlank() && oldPath != res.data.absolutePath) {
-                            PhotoCompressor.deletePhotoQuietly(oldPath)
-                        }
-                        onDraftChange(draft.copy(billPhotoPath = res.data.absolutePath))
-                        photoFeedback = "Photo saved (${(res.data.sizeBytes / 1024L).coerceAtLeast(1L)} KB)"
-                    }
-                    is AppResult.Error -> photoFeedback = res.message
-                }
-                photoBusy = false
-            }
-        }
-    }
-
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture()
-    ) { success ->
-        val uri = pendingCameraUri
-        val tmpFile = pendingCameraFile
-        if (success && uri != null) {
-            photoBusy = true
-            photoFeedback = null
-            scope.launch {
-                when (val res = PhotoCompressor.compressFromUri(context, uri, "bill")) {
-                    is AppResult.Success -> {
-                        val oldPath = draft.billPhotoPath
-                        if (!oldPath.isNullOrBlank() && oldPath != res.data.absolutePath) {
-                            PhotoCompressor.deletePhotoQuietly(oldPath)
-                        }
-                        onDraftChange(draft.copy(billPhotoPath = res.data.absolutePath))
-                        photoFeedback = "Photo saved (${(res.data.sizeBytes / 1024L).coerceAtLeast(1L)} KB)"
-                    }
-                    is AppResult.Error -> photoFeedback = res.message
-                }
-                runCatching { tmpFile?.delete() }
-                photoBusy = false
-            }
-        } else {
-            runCatching { tmpFile?.delete() }
         }
     }
 
@@ -472,30 +415,14 @@ fun AurOptionsDrawer(
                     text = if (photoBusy) "..." else "Camera",
                     iconRes = R.drawable.ic_lucide_camera,
                     enabled = !photoBusy,
-                    onClick = {
-                        val pair = PhotoCompressor.createTempCameraUri(context)
-                        if (pair != null) {
-                            pendingCameraUri = pair.first
-                            pendingCameraFile = pair.second
-                            runCatching { cameraLauncher.launch(pair.first) }
-                                .onFailure { photoFeedback = "Unable to open camera." }
-                        } else {
-                            photoFeedback = "Unable to create temporary photo file."
-                        }
-                    },
+                    onClick = onPickCamera,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedFlatButton(
                     text = if (photoBusy) "..." else "Gallery",
                     iconRes = R.drawable.ic_lucide_image,
                     enabled = !photoBusy,
-                    onClick = {
-                        runCatching {
-                            galleryLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }.onFailure { photoFeedback = "Unable to open gallery." }
-                    },
+                    onClick = onPickGallery,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -540,7 +467,7 @@ fun AurOptionsDrawer(
                             .clickable {
                                 PhotoCompressor.deletePhotoQuietly(draft.billPhotoPath)
                                 onDraftChange(draft.copy(billPhotoPath = null))
-                                photoFeedback = null
+                                onClearPhotoFeedback()
                             }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     )

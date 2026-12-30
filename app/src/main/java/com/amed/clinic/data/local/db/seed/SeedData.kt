@@ -86,7 +86,8 @@ class DatabaseSeeder(
                     )
                     medicineIdByName[med.name] = medId
 
-                    val openingUnits = med.openingStrips * med.unitsPerStrip
+                    // Starter catalog ships with 0 stock so clinics never start with fake inventory numbers.
+                    val openingUnits = 0
                     if (openingUnits > 0) {
                         val batchId = db.medicineDao().insertBatch(
                             MedicineBatchEntity(

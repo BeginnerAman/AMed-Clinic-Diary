@@ -48,6 +48,9 @@ class InventoryRepository(private val db: AMedDatabase) {
     fun observeComboKits(): Flow<List<ComboKitEntity>> =
         db.comboKitDao().observeAllActive()
 
+    fun observeStarterOpeningBatchCount(): Flow<Int> =
+        db.medicineDao().observeStarterOpeningBatchCount()
+
     suspend fun getComboKitItems(kitId: Long): List<ComboKitItemEntity> =
         db.comboKitDao().getItemsForKit(kitId)
 
@@ -263,6 +266,144 @@ class InventoryRepository(private val db: AMedDatabase) {
             AppResult.Error("Storage full. Free up space and try again.", e)
         } catch (e: Exception) {
             AppResult.Error(e.message ?: "Unable to add stock.", e)
+        }
+    }
+
+    /**
+     * Adjusts a medicine's total stock to an exact clinic count (can increase, decrease, or set to 0).
+     * Records an immutable ADJUSTMENT entry in `stock_ledger`.
+     */
+    suspend fun setExactStock(
+        medicineId: Long,
+        targetUnits: Int,
+        note: String? = null,
+        actorRole: String = ActorRoles.OWNER
+    ): AppResult<Unit> {
+        if (targetUnits < 0) return AppResult.Error("Stock cannot be negative.")
+        val now = System.currentTimeMillis()
+        val cleanNote = note?.trim()?.ifEmpty { null } ?: "Manual stock count"
+        return try {
+            db.withTransaction {
+                val med = db.medicineDao().getById(medicineId)
+                    ?: throw IllegalStateException("Medicine not found.")
+                val currentTotal = db.medicineDao().getTotalStockUnits(medicineId)
+                val delta = targetUnits - currentTotal
+                if (delta == 0) return@withTransaction
+
+                if (delta > 0) {
+                    val batchId = db.medicineDao().insertBatch(
+                        MedicineBatchEntity(
+                            medicineId = medicineId,
+                            batchNumber = "ADJUST",
+                            expiryDate = null,
+                            qtyInitialUnits = delta,
+                            qtyRemainingUnits = delta,
+                            buyPricePerStripPaise = med.stripBuyPricePaise,
+                            receivedAt = now,
+                            createdAt = now,
+                            updatedAt = now
+                        )
+                    )
+                    db.stockLedgerDao().insert(
+                        StockLedgerEntity(
+                            medicineId = medicineId,
+                            batchId = batchId,
+                            deltaUnits = delta,
+                            balanceAfterUnits = targetUnits,
+                            reason = StockLedgerReasons.ADJUSTMENT,
+                            note = cleanNote,
+                            entryTimestamp = now,
+                            actorRole = actorRole
+                        )
+                    )
+                } else {
+                    var toRemove = -delta
+                    var runningBal = currentTotal
+                    val batches = db.medicineDao().getActiveBatchesForMedicine(medicineId)
+                        .sortedBy { it.expiryDate ?: Long.MAX_VALUE }
+                    for (batch in batches) {
+                        if (toRemove <= 0) break
+                        val take = minOf(toRemove, batch.qtyRemainingUnits)
+                        if (take <= 0) continue
+                        db.medicineDao().adjustBatchQty(batch.id, -take, now)
+                        runningBal -= take
+                        toRemove -= take
+                        db.stockLedgerDao().insert(
+                            StockLedgerEntity(
+                                medicineId = medicineId,
+                                batchId = batch.id,
+                                deltaUnits = -take,
+                                balanceAfterUnits = runningBal,
+                                reason = StockLedgerReasons.ADJUSTMENT,
+                                note = cleanNote,
+                                entryTimestamp = now,
+                                actorRole = actorRole
+                            )
+                        )
+                    }
+                }
+
+                db.auditLogDao().insert(
+                    AuditLogEntity(
+                        entityType = "MEDICINE",
+                        entityId = medicineId,
+                        action = AuditActions.UPDATE,
+                        summaryNote = "Stock set $currentTotal -> $targetUnits (${med.name})",
+                        actorRole = actorRole,
+                        timestamp = now
+                    )
+                )
+            }
+            AppResult.Success(Unit)
+        } catch (e: Exception) {
+            AppResult.Error(e.message ?: "Unable to adjust stock.", e)
+        }
+    }
+
+    /**
+     * Clears only preset starter `OPENING` batches to 0 so upgrading clinics can remove fake starter stock
+     * without touching any real added batches or sales history.
+     */
+    suspend fun resetStarterOpeningStock(actorRole: String = ActorRoles.OWNER): AppResult<Int> {
+        val now = System.currentTimeMillis()
+        return try {
+            val cleared = db.withTransaction {
+                val starterBatches = db.medicineDao().getStarterOpeningBatches()
+                for (batch in starterBatches) {
+                    val qty = batch.qtyRemainingUnits
+                    if (qty <= 0) continue
+                    val prevTotal = db.medicineDao().getTotalStockUnits(batch.medicineId)
+                    db.medicineDao().adjustBatchQty(batch.id, -qty, now)
+                    db.stockLedgerDao().insert(
+                        StockLedgerEntity(
+                            medicineId = batch.medicineId,
+                            batchId = batch.id,
+                            deltaUnits = -qty,
+                            balanceAfterUnits = (prevTotal - qty).coerceAtLeast(0),
+                            reason = StockLedgerReasons.ADJUSTMENT,
+                            note = "Starter stock cleared",
+                            entryTimestamp = now,
+                            actorRole = actorRole
+                        )
+                    )
+                }
+                if (starterBatches.isNotEmpty()) {
+                    db.auditLogDao().insert(
+                        AuditLogEntity(
+                            entityType = "MEDICINE",
+                            entityId = 0L,
+                            action = AuditActions.UPDATE,
+                            summaryNote = "Cleared starter opening stock on ${starterBatches.size} medicines",
+                            actorRole = actorRole,
+                            timestamp = now
+                        )
+                    )
+                }
+                starterBatches.size
+            }
+            AppResult.Success(cleared)
+        } catch (e: Exception) {
+            AppResult.Error(e.message ?: "Unable to clear starter stock.", e)
         }
     }
 

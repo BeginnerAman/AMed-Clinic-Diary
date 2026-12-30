@@ -80,15 +80,20 @@ class GitHubUpdater(
     suspend fun shouldShowLaunchPopup(todayEpochDay: Long = DateFormatters.todayEpochDay()): Boolean {
         val update = _availableUpdate.value ?: return false
         if (update.versionCode <= BuildConfig.VERSION_CODE) return false
-        return prefs.getUpdateDismissedEpochDay() != todayEpochDay
+        val dismissedVersion = prefs.getDismissedUpdateVersionCode()
+        val dismissedDay = prefs.getUpdateDismissedEpochDay()
+        // Only suppress the specific version the user dismissed today; a newer version always pops up.
+        return !(dismissedVersion == update.versionCode && dismissedDay == todayEpochDay)
     }
 
     suspend fun dismissPopupForToday(todayEpochDay: Long = DateFormatters.todayEpochDay()) {
+        val currentVersion = _availableUpdate.value?.versionCode ?: return
+        prefs.setDismissedUpdateVersionCode(currentVersion)
         prefs.setUpdateDismissedEpochDay(todayEpochDay)
     }
 
     /**
-     * Checks GitHub `version.json` at most once per calendar day on automatic launch checks.
+     * Checks GitHub `version.json` with a short 15-minute launch cooldown (manual checks always run).
      * Keeps `_availableUpdate` cached across app restarts until the new APK is installed.
      */
     suspend fun checkForUpdate(forceManual: Boolean = false): UpdateCheckResult = withContext(Dispatchers.IO) {
@@ -103,8 +108,10 @@ class GitHubUpdater(
             return@withContext if (cached != null) UpdateCheckResult.Available(cached) else UpdateCheckResult.Offline
         }
 
+        val nowMs = System.currentTimeMillis()
         val today = DateFormatters.todayEpochDay()
-        if (!forceManual && prefs.getLastUpdateCheckEpochDay() == today) {
+        val cooldownMs = 15L * 60L * 1000L
+        if (!forceManual && (nowMs - prefs.getLastUpdateCheckMs()) < cooldownMs) {
             val cached = _availableUpdate.value
             return@withContext if (cached != null) UpdateCheckResult.Available(cached) else UpdateCheckResult.SkippedRateLimit
         }
@@ -114,6 +121,7 @@ class GitHubUpdater(
                 connectTimeout = 8_000
                 readTimeout = 8_000
                 requestMethod = "GET"
+                useCaches = false
             }
             conn.useDisconnect {
                 if (it.responseCode != HttpURLConnection.HTTP_OK) {
@@ -121,6 +129,7 @@ class GitHubUpdater(
                 }
                 val body = it.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
                 prefs.setLastUpdateCheckEpochDay(today)
+                prefs.setLastUpdateCheckMs(nowMs)
                 val info = json.decodeFromString<RemoteVersionInfo>(body)
                 if (info.versionCode > BuildConfig.VERSION_CODE) {
                     prefs.saveCachedUpdateJson(json.encodeToString(info))

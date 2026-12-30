@@ -85,12 +85,15 @@ fun DawaScreen(
     val selectedMedId by viewModel.selectedMedicineId.collectAsStateWithLifecycle()
     val detailBatches by viewModel.detailBatches.collectAsStateWithLifecycle()
     val detailPassbook by viewModel.detailPassbook.collectAsStateWithLifecycle()
+    val starterOpeningCount by viewModel.starterOpeningBatchCount.collectAsStateWithLifecycle()
     val errorBanner by viewModel.errorBanner.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
 
     var subTab by remember { mutableIntStateOf(0) } // 0=Stock, 1=Combo Kits, 2=Services
     var showMedicineForm by remember { mutableStateOf<Pair<Boolean, MedicineWithStock?>>(false to null) }
     var showInwardFor by remember { mutableStateOf<MedicineWithStock?>(null) }
+    var showAdjustFor by remember { mutableStateOf<MedicineWithStock?>(null) }
+    var showResetStarterConfirm by remember { mutableStateOf(false) }
     var showServiceDialog by remember { mutableStateOf<Pair<Boolean, QuickServiceEntity?>>(false to null) }
     var showKitDialog by remember { mutableStateOf<Triple<Boolean, ComboKitEntity?, List<ComboKitItemEntity>>>(Triple(false, null, emptyList())) }
 
@@ -188,6 +191,16 @@ fun DawaScreen(
 
             when (subTab) {
                 0 -> {
+                    if (starterOpeningCount > 0 && !isHelperLocked) {
+                        item(key = "reset_starter_banner") {
+                            StatusBanner(
+                                message = "$starterOpeningCount medicines have preset starter stock.",
+                                tone = BannerTone.INFO,
+                                actionLabel = "Set to 0",
+                                onActionClick = { showResetStarterConfirm = true }
+                            )
+                        }
+                    }
                     if (state.filteredMedicines.isEmpty()) {
                         item(key = "empty_med") {
                             EmptyStateCard(
@@ -343,6 +356,9 @@ fun DawaScreen(
             showBatches = state.batchExpiryVisible || med.hasExpiredStock,
             onDismiss = { viewModel.closeMedicineDetail() },
             onAddStock = { showInwardFor = med },
+            onAdjustStock = {
+                if (isHelperLocked) onRequestOwnerUnlock() else showAdjustFor = med
+            },
             onEdit = {
                 if (isHelperLocked) onRequestOwnerUnlock() else showMedicineForm = true to med
             },
@@ -397,6 +413,51 @@ fun DawaScreen(
         )
     }
 
+    showAdjustFor?.let { med ->
+        AdjustStockDialog(
+            medicine = med,
+            isSaving = isSaving,
+            onSave = { targetUnits, note, onErr ->
+                viewModel.setExactStock(
+                    medicineId = med.id,
+                    targetUnits = targetUnits,
+                    note = note,
+                    onDone = { showAdjustFor = null },
+                    onError = onErr
+                )
+            },
+            onDismiss = { showAdjustFor = null }
+        )
+    }
+
+    if (showResetStarterConfirm) {
+        AlertDialog(
+            onDismissRequest = { showResetStarterConfirm = false },
+            containerColor = AMedColors.SurfaceCard,
+            shape = AMedCardShape,
+            title = { Text("Reset Starter Stock to 0?", style = AMedTextStyles.SectionTitle) },
+            text = {
+                Text(
+                    "Only the preset starter stock on $starterOpeningCount medicines will be set to 0. Any stock you added manually and your sales history remain safe.",
+                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetStarterConfirm = false }) {
+                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showResetStarterConfirm = false
+                    viewModel.resetStarterOpeningStock()
+                }) {
+                    Text("Set to 0", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                }
+            }
+        )
+    }
+
     if (showServiceDialog.first) {
         val editing = showServiceDialog.second
         QuickServiceDialog(
@@ -431,6 +492,7 @@ private fun MedicineDetailSheet(
     showBatches: Boolean,
     onDismiss: () -> Unit,
     onAddStock: () -> Unit,
+    onAdjustStock: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -503,12 +565,20 @@ private fun MedicineDetailSheet(
                 }
 
                 item(key = "cta") {
-                    PrimaryFlatButton(
-                        text = "+ Add Stock",
-                        iconRes = R.drawable.ic_lucide_plus,
-                        onClick = onAddStock,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedFlatButton(
+                            text = "Adjust Stock",
+                            iconRes = R.drawable.ic_lucide_sliders_horizontal,
+                            onClick = onAdjustStock,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PrimaryFlatButton(
+                            text = "+ Add Stock",
+                            iconRes = R.drawable.ic_lucide_plus,
+                            onClick = onAddStock,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
 
                 if (showBatches && batches.isNotEmpty()) {

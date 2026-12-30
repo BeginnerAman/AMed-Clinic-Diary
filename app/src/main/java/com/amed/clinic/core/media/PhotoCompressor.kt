@@ -3,8 +3,10 @@ package com.amed.clinic.core.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import com.amed.clinic.domain.model.AppResult
@@ -58,17 +60,35 @@ object PhotoCompressor {
             } ?: return@withContext AppResult.Error("Unable to read image.")
 
             val maxDim = max(bounds.outWidth, bounds.outHeight)
-            if (maxDim <= 0) return@withContext AppResult.Error("Invalid image file.")
-
-            var sampleSize = 1
-            while (maxDim / sampleSize > MAX_EDGE_PX * 2) {
-                sampleSize *= 2
-            }
-
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val rawBitmap = resolver.openInputStream(sourceUri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            } ?: return@withContext AppResult.Error("Unable to load image.")
+            val rawBitmap = if (maxDim > 0) {
+                var sampleSize = 1
+                while (maxDim / sampleSize > MAX_EDGE_PX * 2) {
+                    sampleSize *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                resolver.openInputStream(sourceUri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, decodeOpts)
+                }
+            } else {
+                null
+            } ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                runCatching {
+                    val src = ImageDecoder.createSource(resolver, sourceUri)
+                    ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                        decoder.isMutableRequired = true
+                        val maxSide = max(info.size.width, info.size.height)
+                        if (maxSide > MAX_EDGE_PX) {
+                            val ratio = MAX_EDGE_PX.toFloat() / maxSide.toFloat()
+                            decoder.setTargetSize(
+                                (info.size.width * ratio).toInt().coerceAtLeast(1),
+                                (info.size.height * ratio).toInt().coerceAtLeast(1)
+                            )
+                        }
+                    }
+                }.getOrNull()
+            } else {
+                null
+            } ?: return@withContext AppResult.Error("Could not decode image format.")
 
             // 2. Read EXIF rotation safely.
             val rotationDegrees = runCatching {
@@ -132,7 +152,8 @@ object PhotoCompressor {
         } catch (e: OutOfMemoryError) {
             AppResult.Error("Image too large. Select a smaller photo.", e)
         } catch (e: Exception) {
-            AppResult.Error("Unable to save photo.", e)
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+            AppResult.Error("Unable to save photo$detail.", e)
         }
     }
 

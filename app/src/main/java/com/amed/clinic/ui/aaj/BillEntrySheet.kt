@@ -1,5 +1,9 @@
 package com.amed.clinic.ui.aaj
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +74,7 @@ import com.amed.clinic.data.repository.DraftBillItem
 import com.amed.clinic.data.repository.KitPreloadData
 import com.amed.clinic.data.repository.VisitDraftPayload
 import com.amed.clinic.domain.billing.StripUnitCalculator
+import com.amed.clinic.domain.model.AppResult
 import com.amed.clinic.domain.model.PaymentModes
 import com.amed.clinic.domain.model.UnitTypes
 import com.amed.clinic.domain.model.VisitItemTypes
@@ -105,6 +111,7 @@ fun BillEntrySheet(
     onSaveVisit: (VisitDraftPayload, shareAfterSave: Boolean, onError: (String) -> Unit) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val today = remember { DateFormatters.todayEpochDay() }
 
@@ -130,6 +137,74 @@ fun BillEntrySheet(
     var expandedItemKey by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val patientNameFocus = remember { FocusRequester() }
+
+    // Photo pickers live at sheet root (OUTSIDE LazyColumn) so scrolling/IME resize never cancels callbacks.
+    var photoBusy by remember { mutableStateOf(false) }
+    var photoFeedback by remember { mutableStateOf<String?>(null) }
+    var pendingCameraUriStr by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun handlePickedPhotoUri(uri: Uri) {
+        photoBusy = true
+        photoFeedback = null
+        scope.launch {
+            when (val res = PhotoCompressor.compressFromUri(context, uri, "bill")) {
+                is AppResult.Success -> {
+                    val oldPath = draft.billPhotoPath
+                    if (!oldPath.isNullOrBlank() && oldPath != res.data.absolutePath) {
+                        PhotoCompressor.deletePhotoQuietly(oldPath)
+                    }
+                    draft = draft.copy(billPhotoPath = res.data.absolutePath)
+                    photoFeedback = "Photo saved (${(res.data.sizeBytes / 1024L).coerceAtLeast(1L)} KB)"
+                }
+                is AppResult.Error -> photoFeedback = res.message
+            }
+            photoBusy = false
+        }
+    }
+
+    val legacyGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) handlePickedPhotoUri(uri)
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) handlePickedPhotoUri(uri)
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val uriStr = pendingCameraUriStr
+        val tmpPath = pendingCameraFilePath
+        pendingCameraUriStr = null
+        pendingCameraFilePath = null
+        if (success && !uriStr.isNullOrBlank()) {
+            photoBusy = true
+            photoFeedback = null
+            scope.launch {
+                val uri = Uri.parse(uriStr)
+                when (val res = PhotoCompressor.compressFromUri(context, uri, "bill")) {
+                    is AppResult.Success -> {
+                        val oldPath = draft.billPhotoPath
+                        if (!oldPath.isNullOrBlank() && oldPath != res.data.absolutePath) {
+                            PhotoCompressor.deletePhotoQuietly(oldPath)
+                        }
+                        draft = draft.copy(billPhotoPath = res.data.absolutePath)
+                        photoFeedback = "Photo saved (${(res.data.sizeBytes / 1024L).coerceAtLeast(1L)} KB)"
+                    }
+                    is AppResult.Error -> photoFeedback = res.message
+                }
+                tmpPath?.let { PhotoCompressor.deletePhotoQuietly(it) }
+                photoBusy = false
+            }
+        } else {
+            tmpPath?.let { PhotoCompressor.deletePhotoQuietly(it) }
+        }
+    }
 
     // Auto-save draft cleanly whenever user pauses typing (400ms debounce).
     LaunchedEffect(draft, shouldFlushDraft) {
@@ -230,6 +305,7 @@ fun BillEntrySheet(
         moreOptionsError = null
         errorMessage = null
         expandedItemKey = null
+        photoFeedback = null
         showPatientDropdown = false
         shouldFlushDraft = true
         onDiscardDraft()
@@ -903,7 +979,35 @@ fun BillEntrySheet(
                         effectiveTotalPaise = effectiveTotalPaise,
                         onDraftChange = { updated -> draft = updated },
                         onInputErrorChange = { err -> moreOptionsError = err },
-                        forceExpandSignal = forceExpandMoreOptionsSignal
+                        forceExpandSignal = forceExpandMoreOptionsSignal,
+                        photoBusy = photoBusy,
+                        photoFeedback = photoFeedback,
+                        onClearPhotoFeedback = { photoFeedback = null },
+                        onPickCamera = {
+                            val pair = PhotoCompressor.createTempCameraUri(context)
+                            if (pair != null) {
+                                pendingCameraUriStr = pair.first.toString()
+                                pendingCameraFilePath = pair.second.absolutePath
+                                runCatching { cameraLauncher.launch(pair.first) }
+                                    .onFailure {
+                                        pendingCameraUriStr = null
+                                        pendingCameraFilePath = null
+                                        photoFeedback = "Unable to open camera."
+                                    }
+                            } else {
+                                photoFeedback = "Unable to create temporary photo file."
+                            }
+                        },
+                        onPickGallery = {
+                            runCatching {
+                                galleryLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }.onFailure {
+                                runCatching { legacyGalleryLauncher.launch("image/*") }
+                                    .onFailure { photoFeedback = "Unable to open gallery." }
+                            }
+                        }
                     )
                 }
             }

@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "1.0.10",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.0.10/AMed-v1.0.10.apk",
-  "sha256": "f80e5b877f35bbf5227797bad82d51a1702719bdd92dab1e439a5722ae111a7e",
+  "versionCode": 12,
+  "versionName": "1.1.0",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.1.0/AMed-v1.1.0.apk",
+  "sha256": "1f113c92b19fbcf61473336c6b73445e8110387df01eb9f258a62daf93723c3e",
   "minSupportedCode": 1,
-  "changelog": "- Expanded Unit Types to 18 clinic forms (Tablet, Capsule, Syrup, mL, Injection, Vial, Bottle, Sachet, Powder, Tube, Cream, Gel, Drop, Spray, Inhaler, Patch, Piece, Other) with Custom Unit support\n- Fixed uneven Sell/Buy price boxes in Add Medicine + clean FlowRow chips & dynamic Opening Stock label\n- Polished Patients list (initials avatar, last visit date, clean chevron for paid vs red Due pill)\n- Redesigned Patient Detail (Status/Balance label, balanced 2-button bar, segmented Visits/Payments tabs, clean payment mode labels & Return/Share icons)\n- Added duplicate patient guard (exact same Name + Phone asks Use Existing vs Create New)"
+  "changelog": "- Smart update caching: cancelling the installer never forces a re-download\n- Shows friendly 'Ready to install. Tap below to update.' note with Install Now button\n- Safer background downloads with automatic cleanup of old update files"
 }

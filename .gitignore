@@ -16,8 +16,15 @@ local.properties
 # Keystores & Secrets (NEVER commit)
 *.jks
 *.keystore
+*.pem
+*.p12
 secrets.properties
 key.properties
+recovery-credentials.txt
+tools/secret/
+tools/secrets/
+secret/
+secrets/
 
 # Temporary generated files
 *.apk

@@ -13,8 +13,12 @@ import com.amed.clinic.core.format.DateFormatters
 import com.amed.clinic.data.local.prefs.AppPrefs
 import com.amed.clinic.domain.model.AppResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.net.HttpURLConnection
@@ -31,12 +35,23 @@ data class RemoteVersionInfo(
     val changelog: String = ""
 )
 
+sealed interface UpdateCheckResult {
+    data class Available(val info: RemoteVersionInfo) : UpdateCheckResult
+    data object UpToDate : UpdateCheckResult
+    data object Offline : UpdateCheckResult
+    data class Error(val message: String) : UpdateCheckResult
+    data object SkippedRateLimit : UpdateCheckResult
+}
+
 class GitHubUpdater(
     context: Context,
     private val prefs: AppPrefs
 ) {
     private val appContext = context.applicationContext
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    private val _availableUpdate = MutableStateFlow<RemoteVersionInfo?>(null)
+    val availableUpdate: StateFlow<RemoteVersionInfo?> = _availableUpdate.asStateFlow()
 
     private fun isOnline(): Boolean {
         val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
@@ -46,36 +61,91 @@ class GitHubUpdater(
     }
 
     /**
-     * Checks GitHub `version.json` at most once per calendar day when online.
-     * Skips silently if offline or UPDATE_VERSION_JSON_URL is not configured yet.
+     * Loads any previously cached update from DataStore.
+     * Auto-clears stale cache once the app has been updated to that version or newer.
      */
-    suspend fun checkForUpdate(forceManual: Boolean = false): RemoteVersionInfo? = withContext(Dispatchers.IO) {
+    suspend fun loadCachedUpdate(): RemoteVersionInfo? = withContext(Dispatchers.IO) {
+        val raw = prefs.getCachedUpdateJson() ?: return@withContext null
+        val info = runCatching { json.decodeFromString<RemoteVersionInfo>(raw) }.getOrNull()
+        if (info != null && info.versionCode > BuildConfig.VERSION_CODE) {
+            _availableUpdate.value = info
+            info
+        } else {
+            prefs.saveCachedUpdateJson(null)
+            _availableUpdate.value = null
+            null
+        }
+    }
+
+    suspend fun shouldShowLaunchPopup(todayEpochDay: Long = DateFormatters.todayEpochDay()): Boolean {
+        val update = _availableUpdate.value ?: return false
+        if (update.versionCode <= BuildConfig.VERSION_CODE) return false
+        return prefs.getUpdateDismissedEpochDay() != todayEpochDay
+    }
+
+    suspend fun dismissPopupForToday(todayEpochDay: Long = DateFormatters.todayEpochDay()) {
+        prefs.setUpdateDismissedEpochDay(todayEpochDay)
+    }
+
+    /**
+     * Checks GitHub `version.json` at most once per calendar day on automatic launch checks.
+     * Keeps `_availableUpdate` cached across app restarts until the new APK is installed.
+     */
+    suspend fun checkForUpdate(forceManual: Boolean = false): UpdateCheckResult = withContext(Dispatchers.IO) {
+        loadCachedUpdate()
+
         val urlStr = BuildConfig.UPDATE_VERSION_JSON_URL.trim()
-        if (urlStr.isEmpty()) return@withContext null
-        if (!isOnline()) return@withContext null
+        if (urlStr.isEmpty()) {
+            return@withContext UpdateCheckResult.Error("Update feed not configured.")
+        }
+        if (!isOnline()) {
+            val cached = _availableUpdate.value
+            return@withContext if (cached != null) UpdateCheckResult.Available(cached) else UpdateCheckResult.Offline
+        }
 
         val today = DateFormatters.todayEpochDay()
         if (!forceManual && prefs.getLastUpdateCheckEpochDay() == today) {
-            return@withContext null
+            val cached = _availableUpdate.value
+            return@withContext if (cached != null) UpdateCheckResult.Available(cached) else UpdateCheckResult.SkippedRateLimit
         }
 
-        runCatching {
+        try {
             val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8_000
                 readTimeout = 8_000
                 requestMethod = "GET"
             }
             conn.useDisconnect {
-                if (it.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
+                if (it.responseCode != HttpURLConnection.HTTP_OK) {
+                    return@withContext UpdateCheckResult.Error("Could not check updates (HTTP ${it.responseCode}).")
+                }
                 val body = it.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
                 prefs.setLastUpdateCheckEpochDay(today)
                 val info = json.decodeFromString<RemoteVersionInfo>(body)
-                if (info.versionCode > BuildConfig.VERSION_CODE) info else null
+                if (info.versionCode > BuildConfig.VERSION_CODE) {
+                    prefs.saveCachedUpdateJson(json.encodeToString(info))
+                    _availableUpdate.value = info
+                    UpdateCheckResult.Available(info)
+                } else {
+                    prefs.saveCachedUpdateJson(null)
+                    _availableUpdate.value = null
+                    UpdateCheckResult.UpToDate
+                }
             }
-        }.getOrNull()
+        } catch (_: Exception) {
+            val cached = _availableUpdate.value
+            if (cached != null && !forceManual) {
+                UpdateCheckResult.Available(cached)
+            } else {
+                UpdateCheckResult.Error("Could not check updates right now.")
+            }
+        }
     }
 
-    suspend fun downloadAndVerifyApk(info: RemoteVersionInfo): AppResult<File> = withContext(Dispatchers.IO) {
+    suspend fun downloadAndVerifyApk(
+        info: RemoteVersionInfo,
+        onProgress: (bytesRead: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): AppResult<File> = withContext(Dispatchers.IO) {
         runCatching {
             val updatesDir = File(appContext.cacheDir, "updates").apply { mkdirs() }
             val outFile = File(updatesDir, "AMed-${info.versionName}.apk")
@@ -89,9 +159,25 @@ class GitHubUpdater(
                 if (it.responseCode !in 200..299) {
                     throw IllegalStateException("Download failed (HTTP ${it.responseCode}).")
                 }
+                val totalBytes = it.contentLengthLong
+                var downloaded = 0L
+                var lastReportBytes = 0L
                 it.inputStream.use { input ->
-                    outFile.outputStream().use { output -> input.copyTo(output) }
+                    outFile.outputStream().use { output ->
+                        val buf = ByteArray(8192)
+                        var read = input.read(buf)
+                        while (read != -1) {
+                            output.write(buf, 0, read)
+                            downloaded += read
+                            if (downloaded - lastReportBytes >= 65_536L || (totalBytes > 0L && downloaded >= totalBytes)) {
+                                lastReportBytes = downloaded
+                                onProgress(downloaded, totalBytes)
+                            }
+                            read = input.read(buf)
+                        }
+                    }
                 }
+                onProgress(downloaded, totalBytes)
             }
 
             if (info.sha256.isNotBlank()) {

@@ -1,6 +1,7 @@
 package com.amed.clinic.ui.hisab
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -49,6 +51,7 @@ import com.amed.clinic.core.share.ShareHelper
 import com.amed.clinic.data.local.db.dao.PeriodTotals
 import com.amed.clinic.data.local.prefs.ClinicProfile
 import com.amed.clinic.data.local.prefs.FeatureToggles
+import com.amed.clinic.data.update.UpdateCheckResult
 import com.amed.clinic.domain.model.ActorRoles
 import com.amed.clinic.ui.aaj.QuickChip
 import com.amed.clinic.ui.components.AmountText
@@ -61,6 +64,7 @@ import com.amed.clinic.ui.components.SetOwnerPinDialog
 import com.amed.clinic.ui.components.StatusBanner
 import com.amed.clinic.ui.gate.LicenseActivationDialog
 import com.amed.clinic.ui.theme.AMedCardShape
+import com.amed.clinic.ui.theme.AMedChipShape
 import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedSpacing
 import com.amed.clinic.ui.theme.AMedTextStyles
@@ -119,7 +123,9 @@ fun HisabScreen(container: AppContainer) {
     var showRecycleBin by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
     var showSampleConfirm by remember { mutableStateOf(false) }
-    var updateInfo by remember { mutableStateOf<com.amed.clinic.data.update.RemoteVersionInfo?>(null) }
+    val pendingUpdate by container.githubUpdater.availableUpdate.collectAsStateWithLifecycle()
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
     var updateCheckMessage by remember { mutableStateOf<String?>(null) }
 
     fun requireOwner(action: () -> Unit) {
@@ -427,18 +433,40 @@ fun HisabScreen(container: AppContainer) {
                         onClick = { requireOwner { showBackupSheet = true } }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
+                    val hasUpdate = pendingUpdate != null
                     NavRow(
-                        iconRes = R.drawable.ic_lucide_refresh_cw,
+                        iconRes = if (hasUpdate) R.drawable.ic_lucide_download else R.drawable.ic_lucide_refresh_cw,
                         title = "Check for Updates",
-                        subtitle = updateCheckMessage ?: "Version ${com.amed.clinic.BuildConfig.VERSION_NAME}",
+                        subtitle = when {
+                            isCheckingUpdate -> "Checking for updates..."
+                            hasUpdate -> "New version ready - Tap to update"
+                            else -> updateCheckMessage ?: "Version ${com.amed.clinic.BuildConfig.VERSION_NAME}"
+                        },
+                        tint = if (hasUpdate) AMedColors.PrimaryTeal else AMedColors.PrimaryTealDark,
+                        badgeText = pendingUpdate?.let { "Update v${it.versionName}" },
                         onClick = {
-                            scope.launch {
-                                val res = container.githubUpdater.checkForUpdate(forceManual = true)
-                                if (res != null) {
-                                    updateInfo = res
-                                    updateCheckMessage = null
-                                } else {
-                                    updateCheckMessage = "You are on the latest version (or offline)."
+                            if (hasUpdate) {
+                                showUpdateDialog = true
+                            } else if (!isCheckingUpdate) {
+                                isCheckingUpdate = true
+                                updateCheckMessage = null
+                                scope.launch {
+                                    when (val res = container.githubUpdater.checkForUpdate(forceManual = true)) {
+                                        is UpdateCheckResult.Available -> {
+                                            showUpdateDialog = true
+                                        }
+                                        UpdateCheckResult.UpToDate -> {
+                                            updateCheckMessage = "You are on the latest version (v${com.amed.clinic.BuildConfig.VERSION_NAME})"
+                                        }
+                                        UpdateCheckResult.Offline -> {
+                                            updateCheckMessage = "No internet connection"
+                                        }
+                                        is UpdateCheckResult.Error -> {
+                                            updateCheckMessage = res.message
+                                        }
+                                        UpdateCheckResult.SkippedRateLimit -> Unit
+                                    }
+                                    isCheckingUpdate = false
                                 }
                             }
                         }
@@ -512,8 +540,12 @@ fun HisabScreen(container: AppContainer) {
     if (showBackupSheet) {
         BackupSheet(container.backupManager, container.prefs) { showBackupSheet = false }
     }
-    updateInfo?.let { info ->
-        UpdateAvailableDialog(info = info, updater = container.githubUpdater) { updateInfo = null }
+    if (showUpdateDialog) {
+        pendingUpdate?.let { info ->
+            UpdateAvailableDialog(info = info, updater = container.githubUpdater) {
+                showUpdateDialog = false
+            }
+        }
     }
     if (showSampleConfirm) {
         AlertDialog(
@@ -547,6 +579,7 @@ private fun NavRow(
     title: String,
     subtitle: String,
     tint: Color = AMedColors.PrimaryTealDark,
+    badgeText: String? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -560,7 +593,31 @@ private fun NavRow(
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = AMedTextStyles.CardTitle.copy(fontWeight = FontWeight.Medium))
-            Text(subtitle, style = AMedTextStyles.Caption)
+            Text(
+                text = subtitle,
+                style = AMedTextStyles.Caption.copy(
+                    color = if (badgeText != null) AMedColors.PrimaryTealDark else AMedColors.TextMuted
+                )
+            )
+        }
+        if (badgeText != null) {
+            Surface(
+                shape = AMedChipShape,
+                color = AMedColors.PrimaryTealSoft,
+                border = BorderStroke(1.dp, AMedColors.PrimaryTeal.copy(alpha = 0.35f)),
+                shadowElevation = 0.dp
+            ) {
+                Text(
+                    text = badgeText,
+                    style = AMedTextStyles.Caption.copy(
+                        color = AMedColors.PrimaryTealDark,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
         }
         Icon(painter = painterResource(id = R.drawable.ic_lucide_chevron_right), contentDescription = null, tint = AMedColors.TextMuted, modifier = Modifier.size(18.dp))
     }

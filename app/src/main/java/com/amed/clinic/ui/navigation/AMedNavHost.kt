@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -70,6 +72,7 @@ fun AMedRootApp(container: AppContainer) {
     val toggles by container.prefs.featureToggles.collectAsStateWithLifecycle(initialValue = FeatureToggles())
     val role by container.sessionRoleManager.currentRole.collectAsStateWithLifecycle()
     val lastExternalBackupMs by container.prefs.lastExternalBackupMs.collectAsStateWithLifecycle(initialValue = 0L)
+    val availableUpdate by container.githubUpdater.availableUpdate.collectAsStateWithLifecycle()
     val isHelperLocked = toggles.helperModeEnabled && role == ActorRoles.HELPER
     val showBackupReminder = remember(lastExternalBackupMs) {
         container.backupManager.isExternalBackupOverdue(lastExternalBackupMs)
@@ -83,6 +86,7 @@ fun AMedRootApp(container: AppContainer) {
         bottomBar = {
             AMedBottomBar(
                 currentRoute = currentRoute,
+                hasUpdateDot = availableUpdate != null,
                 onSelectTab = { tab ->
                     if (currentRoute == tab.route) return@AMedBottomBar
                     navController.navigate(tab.route) {
@@ -196,6 +200,7 @@ fun AMedRootApp(container: AppContainer) {
 @Composable
 private fun AMedBottomBar(
     currentRoute: String,
+    hasUpdateDot: Boolean,
     onSelectTab: (AMedTab) -> Unit
 ) {
     Column(
@@ -242,6 +247,16 @@ private fun AMedBottomBar(
                             tint = tint,
                             modifier = Modifier.size(20.dp)
                         )
+                        if (hasUpdateDot && tab == AMedTab.HISAB) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 6.dp, y = (-1).dp)
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(AMedColors.PrimaryTeal)
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(

@@ -76,7 +76,8 @@ fun AurOptionsDrawer(
     draft: VisitDraftPayload,
     effectiveTotalPaise: Long,
     onDraftChange: (VisitDraftPayload) -> Unit,
-    onInputErrorChange: (String?) -> Unit = {}
+    onInputErrorChange: (String?) -> Unit = {},
+    forceExpandSignal: Int = 0
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -88,6 +89,11 @@ fun AurOptionsDrawer(
         !draft.billPhotoPath.isNullOrBlank()
 
     var expanded by remember { mutableStateOf(hasActiveExtra) }
+    LaunchedEffect(forceExpandSignal) {
+        if (forceExpandSignal > 0) {
+            expanded = true
+        }
+    }
     var photoBusy by remember { mutableStateOf(false) }
     var photoFeedback by remember { mutableStateOf<String?>(null) }
     var thumbnail by remember { mutableStateOf<Bitmap?>(null) }

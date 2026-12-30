@@ -20,8 +20,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -118,11 +121,15 @@ fun BillEntrySheet(
 
     var medQuery by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var nameError by remember { mutableStateOf<String?>(null) }
     var amountError by remember { mutableStateOf<String?>(null) }
     var moreOptionsError by remember { mutableStateOf<String?>(null) }
+    var forceExpandMoreOptionsSignal by remember { mutableStateOf(0) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var shouldFlushDraft by remember { mutableStateOf(true) }
     var expandedItemKey by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    val patientNameFocus = remember { FocusRequester() }
 
     // Auto-save draft cleanly whenever user pauses typing (400ms debounce).
     LaunchedEffect(draft, shouldFlushDraft) {
@@ -218,6 +225,7 @@ fun BillEntrySheet(
         patientQuery = ""
         medQuery = ""
         amountText = ""
+        nameError = null
         amountError = null
         moreOptionsError = null
         errorMessage = null
@@ -277,6 +285,7 @@ fun BillEntrySheet(
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -286,13 +295,7 @@ fun BillEntrySheet(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (errorMessage != null) {
-                    item(key = "err") {
-                        StatusBanner(message = errorMessage.orEmpty(), tone = BannerTone.ERROR)
-                    }
-                }
-
-                // 1. Patient Block
+                // 0. Patient Block
                 item(key = "patient_block") {
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -316,12 +319,15 @@ fun BillEntrySheet(
                             value = patientQuery,
                             onValueChange = { input ->
                                 patientQuery = input
+                                nameError = null
                                 errorMessage = null
                                 draft = draft.copy(selectedPatientId = null, patientName = input)
                                 showPatientDropdown = true
                             },
                             label = { Text("Patient Name") },
                             placeholder = { Text("Name or phone number") },
+                            isError = nameError != null,
+                            supportingText = nameError?.let { msg -> { Text(msg) } },
                             trailingIcon = {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_lucide_mic),
@@ -337,7 +343,9 @@ fun BillEntrySheet(
                                 focusedBorderColor = AMedColors.PrimaryTeal,
                                 unfocusedBorderColor = AMedColors.Border
                             ),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(patientNameFocus)
                         )
 
                         if (draft.selectedPatientId != null) {
@@ -391,6 +399,8 @@ fun BillEntrySheet(
                                             .background(AMedColors.SurfaceCard)
                                             .clickable {
                                                 patientQuery = p.name
+                                                nameError = null
+                                                errorMessage = null
                                                 showPatientDropdown = false
                                                 draft = draft.copy(
                                                     selectedPatientId = p.id,
@@ -892,19 +902,109 @@ fun BillEntrySheet(
                         draft = draft,
                         effectiveTotalPaise = effectiveTotalPaise,
                         onDraftChange = { updated -> draft = updated },
-                        onInputErrorChange = { err -> moreOptionsError = err }
+                        onInputErrorChange = { err -> moreOptionsError = err },
+                        forceExpandSignal = forceExpandMoreOptionsSignal
                     )
                 }
             }
 
-            // Sticky thumb-friendly Save Bar
+            // Sticky error strip + thumb-friendly Save Bar (always visible regardless of scroll position)
             val saveButtonLabel = when {
                 isSaving -> "Saving..."
                 isFreeSingleMode -> "Save Free"
                 netPayablePaise > 0L -> "Save ${CurrencyFormatter.formatPaise(netPayablePaise)}"
                 else -> "Save"
             }
+
+            fun validateAndSubmit(shareAfterSave: Boolean) {
+                // 1. Patient name missing -> scroll to top & focus Patient Name
+                if (draft.selectedPatientId == null && draft.patientName.trim().isEmpty()) {
+                    val msg = "Enter patient name."
+                    nameError = msg
+                    errorMessage = msg
+                    scope.launch {
+                        listState.animateScrollToItem(0)
+                        runCatching { patientNameFocus.requestFocus() }
+                    }
+                    return
+                }
+                // 2. Malformed Total input -> scroll to Payment card (index 3)
+                if (amountError != null) {
+                    errorMessage = amountError
+                    scope.launch { listState.animateScrollToItem(3) }
+                    return
+                }
+                // 3. Non-free Rs.0 bill -> highlight Total & scroll to Payment card (index 3)
+                if (effectiveTotalPaise == 0L && !isFreeSingleMode) {
+                    val msg = if (draft.isSplitMode) {
+                        "Enter bill amount (or turn off Split and select Free)."
+                    } else {
+                        "Enter bill amount (or select Free)."
+                    }
+                    amountError = msg
+                    errorMessage = msg
+                    scope.launch { listState.animateScrollToItem(3) }
+                    return
+                }
+                // 4. Discount > total or Split mismatch/error -> auto-expand More Options & scroll (index 4)
+                if (moreOptionsError != null || draft.discountPaise > effectiveTotalPaise) {
+                    errorMessage = moreOptionsError ?: "Discount cannot exceed total bill."
+                    forceExpandMoreOptionsSignal++
+                    scope.launch { listState.animateScrollToItem(4) }
+                    return
+                }
+                if (draft.isSplitMode) {
+                    val net = effectiveTotalPaise - draft.discountPaise
+                    if (draft.splitCashPaise + draft.splitUpiPaise + draft.splitUdhaarPaise != net) {
+                        val diff = net - (draft.splitCashPaise + draft.splitUpiPaise + draft.splitUdhaarPaise)
+                        val hint = if (diff > 0L) {
+                            "${CurrencyFormatter.formatPaise(diff)} remaining"
+                        } else {
+                            "${CurrencyFormatter.formatPaise(-diff)} over total"
+                        }
+                        errorMessage = "Split mismatch: $hint."
+                        forceExpandMoreOptionsSignal++
+                        scope.launch { listState.animateScrollToItem(4) }
+                        return
+                    }
+                }
+
+                errorMessage = null
+                shouldFlushDraft = false
+                onSaveVisit(draft, shareAfterSave) { err ->
+                    shouldFlushDraft = true
+                    errorMessage = err
+                }
+            }
+
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
+            if (errorMessage != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(AMedColors.AlertRedSoft)
+                        .padding(horizontal = AMedSpacing.ScreenHorizontal, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_lucide_alert_circle),
+                        contentDescription = null,
+                        tint = AMedColors.AlertRed,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = errorMessage.orEmpty(),
+                        style = AMedTextStyles.Label.copy(
+                            color = AMedColors.AlertRed,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -918,34 +1018,14 @@ fun BillEntrySheet(
                     enabled = !isSaving,
                     borderColor = AMedColors.PrimaryTeal,
                     contentColor = AMedColors.PrimaryTealDark,
-                    onClick = {
-                        if (amountError != null || moreOptionsError != null) {
-                            errorMessage = amountError ?: moreOptionsError
-                            return@OutlinedFlatButton
-                        }
-                        shouldFlushDraft = false
-                        onSaveVisit(draft, true) { err ->
-                            shouldFlushDraft = true
-                            errorMessage = err
-                        }
-                    },
+                    onClick = { validateAndSubmit(shareAfterSave = true) },
                     modifier = Modifier.weight(1f)
                 )
                 PrimaryFlatButton(
                     text = saveButtonLabel,
                     iconRes = R.drawable.ic_lucide_check_circle_2,
                     enabled = !isSaving,
-                    onClick = {
-                        if (amountError != null || moreOptionsError != null) {
-                            errorMessage = amountError ?: moreOptionsError
-                            return@PrimaryFlatButton
-                        }
-                        shouldFlushDraft = false
-                        onSaveVisit(draft, false) { err ->
-                            shouldFlushDraft = true
-                            errorMessage = err
-                        }
-                    },
+                    onClick = { validateAndSubmit(shareAfterSave = false) },
                     modifier = Modifier.weight(1f)
                 )
             }

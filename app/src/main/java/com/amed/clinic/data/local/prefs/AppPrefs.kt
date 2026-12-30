@@ -196,6 +196,24 @@ class AppPrefs(private val context: Context) {
         store.edit { it[KEY_SKIPPED_UPDATE_VERSION] = versionCode }
     }
 
+    suspend fun getCachedUpdateJson(): String? {
+        return store.data.first()[KEY_CACHED_UPDATE_JSON]
+    }
+
+    suspend fun saveCachedUpdateJson(json: String?) {
+        store.edit { p ->
+            if (json.isNullOrBlank()) p.remove(KEY_CACHED_UPDATE_JSON) else p[KEY_CACHED_UPDATE_JSON] = json
+        }
+    }
+
+    suspend fun getUpdateDismissedEpochDay(): Long {
+        return store.data.first()[KEY_UPDATE_DISMISSED_DAY] ?: 0L
+    }
+
+    suspend fun setUpdateDismissedEpochDay(day: Long) {
+        store.edit { it[KEY_UPDATE_DISMISSED_DAY] = day }
+    }
+
     companion object {
         private val KEY_CLINIC_NAME = stringPreferencesKey("clinic_name")
         private val KEY_DOCTOR_NAME = stringPreferencesKey("doctor_name")
@@ -225,5 +243,7 @@ class AppPrefs(private val context: Context) {
 
         private val KEY_LAST_UPDATE_CHECK_DAY = longPreferencesKey("last_update_check_epoch_day")
         private val KEY_SKIPPED_UPDATE_VERSION = intPreferencesKey("skipped_update_version_code")
+        private val KEY_CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
+        private val KEY_UPDATE_DISMISSED_DAY = longPreferencesKey("update_dismissed_epoch_day")
     }
 }

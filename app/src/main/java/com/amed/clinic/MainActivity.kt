@@ -10,16 +10,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amed.clinic.core.crash.LocalCrashLogger
-import com.amed.clinic.data.update.RemoteVersionInfo
 import com.amed.clinic.domain.licensing.LicenseState
 import com.amed.clinic.ui.gate.ClockTamperedScreen
 import com.amed.clinic.ui.gate.CrashRecoveryScreen
 import com.amed.clinic.ui.hisab.UpdateAvailableDialog
 import com.amed.clinic.ui.navigation.AMedRootApp
 import com.amed.clinic.ui.theme.AMedTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,13 +51,18 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                val scope = rememberCoroutineScope()
                 val licenseState by licenseManager.state.collectAsStateWithLifecycle()
-                var availableUpdate by remember { mutableStateOf<RemoteVersionInfo?>(null) }
+                val availableUpdate by app.container.githubUpdater.availableUpdate.collectAsStateWithLifecycle()
+                var showLaunchUpdatePopup by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     runCatching { licenseManager.refresh() }
                     runCatching {
-                        availableUpdate = app.container.githubUpdater.checkForUpdate(forceManual = false)
+                        app.container.githubUpdater.checkForUpdate(forceManual = false)
+                        if (app.container.githubUpdater.shouldShowLaunchPopup()) {
+                            showLaunchUpdatePopup = true
+                        }
                     }
                 }
 
@@ -79,12 +85,19 @@ class MainActivity : ComponentActivity() {
                     }
                     else -> {
                         AMedRootApp(container = app.container)
-                        availableUpdate?.let { info ->
-                            UpdateAvailableDialog(
-                                info = info,
-                                updater = app.container.githubUpdater,
-                                onDismiss = { availableUpdate = null }
-                            )
+                        if (showLaunchUpdatePopup) {
+                            availableUpdate?.let { info ->
+                                UpdateAvailableDialog(
+                                    info = info,
+                                    updater = app.container.githubUpdater,
+                                    onDismiss = {
+                                        showLaunchUpdatePopup = false
+                                        scope.launch {
+                                            app.container.githubUpdater.dismissPopupForToday()
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }

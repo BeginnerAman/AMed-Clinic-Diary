@@ -98,7 +98,8 @@ class GitHubUpdater(
     }
 
     /**
-     * Checks GitHub `version.json` with a short 15-minute launch cooldown (manual checks always run).
+     * Checks GitHub `version.json` with cache-busting headers and a 5-minute launch cooldown
+     * (manual checks always hit the network fresh and also query GitHub Contents API if raw CDN is stale).
      * Keeps `_availableUpdate` cached across app restarts until the new APK is installed.
      */
     suspend fun checkForUpdate(forceManual: Boolean = false): UpdateCheckResult = withContext(Dispatchers.IO) {
@@ -115,45 +116,87 @@ class GitHubUpdater(
 
         val nowMs = System.currentTimeMillis()
         val today = DateFormatters.todayEpochDay()
-        val cooldownMs = 15L * 60L * 1000L
+        val cooldownMs = 5L * 60L * 1000L
         if (!forceManual && (nowMs - prefs.getLastUpdateCheckMs()) < cooldownMs) {
             val cached = _availableUpdate.value
             return@withContext if (cached != null) UpdateCheckResult.Available(cached) else UpdateCheckResult.SkippedRateLimit
         }
 
-        try {
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8_000
-                readTimeout = 8_000
-                requestMethod = "GET"
-                useCaches = false
+        // Primary: cache-busted configured URL (zero GitHub API rate-limit pressure).
+        var latestInfo = fetchRemoteVersionInfo(appendCacheBuster(urlStr, nowMs), acceptHeader = "application/json")
+        val rawFailed = latestInfo == null
+
+        // Fallback: GitHub Contents API (60s CDN vs 300s raw Fastly CDN) when manual checking
+        // or when raw returned an error or appeared up-to-date right after a new release push.
+        val apiUrl = toGitHubContentsApiUrl(urlStr)
+        if (apiUrl != null && (forceManual || rawFailed) &&
+            (latestInfo == null || latestInfo.versionCode <= BuildConfig.VERSION_CODE)
+        ) {
+            val apiInfo = fetchRemoteVersionInfo(apiUrl, acceptHeader = "application/vnd.github.raw+json")
+            if (apiInfo != null && (latestInfo == null || apiInfo.versionCode >= latestInfo.versionCode)) {
+                latestInfo = apiInfo
             }
-            conn.useDisconnect {
-                if (it.responseCode != HttpURLConnection.HTTP_OK) {
-                    return@withContext UpdateCheckResult.Error("Could not check updates (HTTP ${it.responseCode}).")
-                }
-                val body = it.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
-                prefs.setLastUpdateCheckEpochDay(today)
-                prefs.setLastUpdateCheckMs(nowMs)
-                val info = json.decodeFromString<RemoteVersionInfo>(body)
-                if (info.versionCode > BuildConfig.VERSION_CODE) {
-                    prefs.saveCachedUpdateJson(json.encodeToString(info))
-                    _availableUpdate.value = info
-                    UpdateCheckResult.Available(info)
-                } else {
-                    prefs.saveCachedUpdateJson(null)
-                    _availableUpdate.value = null
-                    UpdateCheckResult.UpToDate
-                }
-            }
-        } catch (_: Exception) {
+        }
+
+        if (latestInfo == null) {
             val cached = _availableUpdate.value
-            if (cached != null && !forceManual) {
+            return@withContext if (cached != null && !forceManual) {
                 UpdateCheckResult.Available(cached)
             } else {
                 UpdateCheckResult.Error("Could not check updates right now.")
             }
         }
+
+        prefs.setLastUpdateCheckEpochDay(today)
+        prefs.setLastUpdateCheckMs(nowMs)
+        if (latestInfo.versionCode > BuildConfig.VERSION_CODE) {
+            prefs.saveCachedUpdateJson(json.encodeToString(latestInfo))
+            _availableUpdate.value = latestInfo
+            UpdateCheckResult.Available(latestInfo)
+        } else {
+            prefs.saveCachedUpdateJson(null)
+            _availableUpdate.value = null
+            UpdateCheckResult.UpToDate
+        }
+    }
+
+    private fun fetchRemoteVersionInfo(urlStr: String, acceptHeader: String): RemoteVersionInfo? {
+        return try {
+            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8_000
+                readTimeout = 8_000
+                requestMethod = "GET"
+                useCaches = false
+                setRequestProperty("Accept", acceptHeader)
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Pragma", "no-cache")
+                setRequestProperty("User-Agent", "AMed-Clinic-Updater/${BuildConfig.VERSION_NAME}")
+            }
+            conn.useDisconnect {
+                if (it.responseCode != HttpURLConnection.HTTP_OK) return@useDisconnect null
+                val body = it.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
+                json.decodeFromString<RemoteVersionInfo>(body)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun appendCacheBuster(urlStr: String, nowMs: Long): String {
+        val separator = if ('?' in urlStr) '&' else '?'
+        return "$urlStr${separator}t=$nowMs"
+    }
+
+    /**
+     * Converts `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>`
+     * to `https://api.github.com/repos/<owner>/<repo>/contents/<path>?ref=<branch>`
+     * which refreshes in ~60s instead of Fastly's 300s raw CDN cache.
+     */
+    private fun toGitHubContentsApiUrl(rawUrl: String): String? {
+        val regex = Regex("^https://raw\\.githubusercontent\\.com/([^/]+)/([^/]+)/([^/]+)/(.+?)(?:\\?.*)?$")
+        val m = regex.matchEntire(rawUrl.trim()) ?: return null
+        val (owner, repo, branch, path) = m.destructured
+        return "https://api.github.com/repos/$owner/$repo/contents/$path?ref=$branch"
     }
 
     /**

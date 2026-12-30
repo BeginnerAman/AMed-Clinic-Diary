@@ -54,6 +54,8 @@ import com.amed.clinic.data.local.db.dao.PeriodTotals
 import com.amed.clinic.data.local.prefs.ClinicProfile
 import com.amed.clinic.data.local.prefs.FeatureToggles
 import com.amed.clinic.data.update.UpdateCheckResult
+import com.amed.clinic.domain.licensing.LicensePlan
+import com.amed.clinic.domain.licensing.LicenseState
 import com.amed.clinic.domain.model.ActorRoles
 import com.amed.clinic.ui.aaj.QuickChip
 import com.amed.clinic.ui.components.AMedConfirmDialog
@@ -473,10 +475,56 @@ fun HisabScreen(container: AppContainer) {
                         }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = AMedColors.Border)
+                    val licenseIcon = if (licenseState is LicenseState.Licensed) {
+                        R.drawable.ic_lucide_shield_check
+                    } else {
+                        R.drawable.ic_lucide_key_round
+                    }
+                    val licenseTint = when (val ls = licenseState) {
+                        is LicenseState.Licensed -> if (ls.showRenewalBanner) AMedColors.WarningAmber else AMedColors.PaidGreen
+                        is LicenseState.Trial -> if (ls.showWarningBanner) AMedColors.WarningAmber else AMedColors.PrimaryTealDark
+                        is LicenseState.ReadOnlyExpired -> AMedColors.AlertRed
+                        is LicenseState.ClockTampered -> AMedColors.WarningAmber
+                    }
+                    val licenseSubtitle = when (val ls = licenseState) {
+                        is LicenseState.Licensed -> if (ls.plan == LicensePlan.LIFETIME) {
+                            "Lifetime Plan - Active forever"
+                        } else {
+                            "${ls.plan.label} Plan - till ${DateFormatters.formatEpochDay(ls.expiryEpochDay)}"
+                        }
+                        is LicenseState.Trial -> if (ls.daysLeft == 1) {
+                            "Free Trial - 1 day left"
+                        } else {
+                            "Free Trial - ${ls.daysLeft} days left"
+                        }
+                        is LicenseState.ReadOnlyExpired -> if (ls.isLicenseExpired) {
+                            "License expired - Read-only mode"
+                        } else {
+                            "Trial expired - Read-only mode"
+                        }
+                        is LicenseState.ClockTampered -> "Device date check required"
+                    }
+                    val licenseBadge = when (val ls = licenseState) {
+                        is LicenseState.Licensed -> if (ls.showRenewalBanner) "Renew" else "Active"
+                        is LicenseState.Trial -> "Trial"
+                        is LicenseState.ReadOnlyExpired -> "Expired"
+                        is LicenseState.ClockTampered -> "Fix"
+                    }
+                    val licenseBadgeBg = when (val ls = licenseState) {
+                        is LicenseState.Licensed -> if (ls.showRenewalBanner) AMedColors.WarningAmberSoft else AMedColors.PaidGreenSoft
+                        is LicenseState.Trial -> if (ls.showWarningBanner) AMedColors.WarningAmberSoft else AMedColors.PrimaryTealSoft
+                        is LicenseState.ReadOnlyExpired -> AMedColors.AlertRedSoft
+                        is LicenseState.ClockTampered -> AMedColors.WarningAmberSoft
+                    }
                     NavRow(
-                        iconRes = R.drawable.ic_lucide_key_round,
+                        iconRes = licenseIcon,
                         title = "License & Plan",
-                        subtitle = "Device ID: ${licenseState.deviceId}",
+                        subtitle = licenseSubtitle,
+                        tint = licenseTint,
+                        badgeText = licenseBadge,
+                        badgeBgColor = licenseBadgeBg,
+                        badgeTextColor = licenseTint,
+                        badgeBorderColor = licenseTint.copy(alpha = 0.30f),
                         onClick = { showLicenseDialog = true }
                     )
                     val lastCrash = LocalCrashLogger.readCrashReport(context)
@@ -577,6 +625,9 @@ private fun NavRow(
     subtitle: String,
     tint: Color = AMedColors.PrimaryTealDark,
     badgeText: String? = null,
+    badgeBgColor: Color = AMedColors.PrimaryTealSoft,
+    badgeTextColor: Color = AMedColors.PrimaryTealDark,
+    badgeBorderColor: Color = AMedColors.PrimaryTeal.copy(alpha = 0.35f),
     onClick: () -> Unit
 ) {
     Row(
@@ -593,21 +644,21 @@ private fun NavRow(
             Text(
                 text = subtitle,
                 style = AMedTextStyles.Caption.copy(
-                    color = if (badgeText != null) AMedColors.PrimaryTealDark else AMedColors.TextMuted
+                    color = if (badgeText != null) badgeTextColor else AMedColors.TextMuted
                 )
             )
         }
         if (badgeText != null) {
             Surface(
                 shape = AMedChipShape,
-                color = AMedColors.PrimaryTealSoft,
-                border = BorderStroke(1.dp, AMedColors.PrimaryTeal.copy(alpha = 0.35f)),
+                color = badgeBgColor,
+                border = BorderStroke(1.dp, badgeBorderColor),
                 shadowElevation = 0.dp
             ) {
                 Text(
                     text = badgeText,
                     style = AMedTextStyles.Caption.copy(
-                        color = AMedColors.PrimaryTealDark,
+                        color = badgeTextColor,
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
                     ),

@@ -6,12 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amed.clinic.core.crash.LocalCrashLogger
 import com.amed.clinic.domain.licensing.LicenseState
@@ -56,12 +57,14 @@ class MainActivity : ComponentActivity() {
                 val availableUpdate by app.container.githubUpdater.availableUpdate.collectAsStateWithLifecycle()
                 var showLaunchUpdatePopup by remember { mutableStateOf(false) }
 
-                LaunchedEffect(Unit) {
-                    runCatching { licenseManager.refresh() }
-                    runCatching {
-                        app.container.githubUpdater.checkForUpdate(forceManual = false)
-                        if (app.container.githubUpdater.shouldShowLaunchPopup()) {
-                            showLaunchUpdatePopup = true
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                    scope.launch {
+                        runCatching { licenseManager.refresh() }
+                        runCatching {
+                            app.container.githubUpdater.checkForUpdate(forceManual = false)
+                            if (app.container.githubUpdater.shouldShowLaunchPopup()) {
+                                showLaunchUpdatePopup = true
+                            }
                         }
                     }
                 }

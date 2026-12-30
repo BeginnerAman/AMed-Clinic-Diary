@@ -237,6 +237,7 @@ fun LicenseActivationDialog(
     var keyInput by remember { mutableStateOf("") }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     var feedbackTone by remember { mutableStateOf(BannerTone.ERROR) }
+    var justActivated by remember { mutableStateOf<KeyVerificationResult.Valid?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val isLicensedActive = state is LicenseState.Licensed
@@ -290,6 +291,77 @@ fun LicenseActivationDialog(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                val activated = justActivated
+                if (activated != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clip(CircleShape)
+                                .background(AMedColors.PaidGreenSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_lucide_shield_check),
+                                contentDescription = null,
+                                tint = AMedColors.PaidGreen,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                        Text(
+                            text = "License Activated",
+                            style = AMedTextStyles.ScreenTitle.copy(fontSize = 20.sp),
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = if (activated.plan == LicensePlan.LIFETIME) {
+                                "Your clinic is now activated on the Lifetime plan."
+                            } else {
+                                "Your clinic is now activated on the ${activated.plan.label} plan."
+                            },
+                            style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted),
+                            textAlign = TextAlign.Center
+                        )
+                        Surface(
+                            shape = AMedControlShape,
+                            color = AMedColors.PaidGreenSoft,
+                            border = BorderStroke(1.dp, AMedColors.PaidGreen.copy(alpha = 0.25f)),
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                MembershipMetaRow("Plan", activated.plan.label)
+                                MembershipMetaRow(
+                                    "Validity",
+                                    if (activated.plan == LicensePlan.LIFETIME) {
+                                        "Active forever"
+                                    } else {
+                                        "Till ${DateFormatters.formatEpochDay(activated.expiryEpochDay)}"
+                                    }
+                                )
+                                MembershipMetaRow("Device ID", state.deviceId)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        PrimaryFlatButton(
+                            text = "Done",
+                            iconRes = R.drawable.ic_lucide_check_circle_2,
+                            onClick = onDismiss,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    return@Column
+                }
+
                 // Header: icon circle + title + status pill + top-right X
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -409,6 +481,35 @@ fun LicenseActivationDialog(
                     }
                 }
 
+                if (state is LicenseState.Licensed && !showKeyForm) {
+                    Surface(
+                        shape = AMedControlShape,
+                        color = AMedColors.PaidGreenSoft,
+                        border = BorderStroke(1.dp, AMedColors.PaidGreen.copy(alpha = 0.25f)),
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            MembershipMetaRow("Plan", state.plan.label)
+                            MembershipMetaRow("Status", "Active")
+                            MembershipMetaRow(
+                                "Valid Till",
+                                if (state.plan == LicensePlan.LIFETIME) {
+                                    "Lifetime"
+                                } else {
+                                    DateFormatters.formatEpochDay(state.expiryEpochDay)
+                                }
+                            )
+                            if (state.daysLeft != null) {
+                                MembershipMetaRow("Remaining", "${state.daysLeft} days")
+                            }
+                        }
+                    }
+                }
+
                 if (isLicensedActive && !showKeyForm) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -491,8 +592,8 @@ fun LicenseActivationDialog(
                             scope.launch {
                                 when (val res = onActivateKey(keyInput)) {
                                     is KeyVerificationResult.Valid -> {
-                                        feedbackTone = BannerTone.SUCCESS
-                                        feedbackMessage = "License activated - ${res.plan.label}."
+                                        justActivated = res
+                                        feedbackMessage = null
                                         keyInput = ""
                                     }
                                     is KeyVerificationResult.Invalid -> {
@@ -508,6 +609,28 @@ fun LicenseActivationDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MembershipMetaRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted)
+        )
+        Text(
+            text = value,
+            style = AMedTextStyles.Label.copy(
+                color = AMedColors.TextPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum"
+            )
+        )
     }
 }
 

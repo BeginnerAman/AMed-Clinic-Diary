@@ -54,6 +54,7 @@ import com.amed.clinic.data.local.db.entities.ComboKitEntity
 import com.amed.clinic.data.local.db.entities.VisitItemEntity
 import com.amed.clinic.data.repository.VisitDraftPayload
 import com.amed.clinic.domain.licensing.KeyVerificationResult
+import com.amed.clinic.domain.licensing.LicensePlan
 import com.amed.clinic.domain.licensing.LicenseState
 import com.amed.clinic.domain.model.PaymentModes
 import com.amed.clinic.ui.components.AMedConfirmDialog
@@ -141,19 +142,12 @@ fun AajScreen(
                         )
                     }
                 }
-                IconButton(onClick = { showLicenseDialog = true }) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_lucide_key_round),
-                        contentDescription = "License",
-                        tint = when (val ls = licenseState) {
-                            is LicenseState.ReadOnlyExpired -> AMedColors.AlertRed
-                            is LicenseState.Licensed -> if (ls.showRenewalBanner) AMedColors.WarningAmber else AMedColors.TextMuted
-                            is LicenseState.Trial -> if (ls.showWarningBanner) AMedColors.WarningAmber else AMedColors.TextMuted
-                            else -> AMedColors.TextMuted
-                        },
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
+                Spacer(modifier = Modifier.width(6.dp))
+                HeaderLicenseBadge(
+                    state = licenseState,
+                    onClick = { showLicenseDialog = true }
+                )
+                Spacer(modifier = Modifier.width(10.dp))
             }
 
             LazyColumn(
@@ -721,6 +715,95 @@ private fun VisitRowCard(
                     modifier = Modifier.size(18.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun HeaderLicenseBadge(
+    state: LicenseState,
+    onClick: () -> Unit
+) {
+    val label: String
+    val iconRes: Int
+    val bg: Color
+    val fg: Color
+    val border: Color
+
+    when (state) {
+        is LicenseState.Licensed -> {
+            iconRes = R.drawable.ic_lucide_shield_check
+            if (state.showRenewalBanner) {
+                val days = state.daysLeft ?: 0
+                label = if (days == 0) "Today" else "${days}d left"
+                bg = AMedColors.WarningAmberSoft
+                fg = AMedColors.WarningAmber
+                border = AMedColors.WarningAmber.copy(alpha = 0.35f)
+            } else {
+                label = if (state.plan == LicensePlan.LIFETIME) "Lifetime" else "Active"
+                bg = AMedColors.PaidGreenSoft
+                fg = AMedColors.PaidGreen
+                border = AMedColors.PaidGreen.copy(alpha = 0.30f)
+            }
+        }
+        is LicenseState.Trial -> {
+            iconRes = R.drawable.ic_lucide_key_round
+            label = "Trial ${state.daysLeft}d"
+            if (state.showWarningBanner) {
+                bg = AMedColors.WarningAmberSoft
+                fg = AMedColors.WarningAmber
+                border = AMedColors.WarningAmber.copy(alpha = 0.35f)
+            } else {
+                bg = AMedColors.SurfaceCard
+                fg = AMedColors.TextMuted
+                border = AMedColors.Border
+            }
+        }
+        is LicenseState.ReadOnlyExpired -> {
+            iconRes = R.drawable.ic_lucide_key_round
+            label = "Expired"
+            bg = AMedColors.AlertRedSoft
+            fg = AMedColors.AlertRed
+            border = AMedColors.AlertRed.copy(alpha = 0.30f)
+        }
+        is LicenseState.ClockTampered -> {
+            iconRes = R.drawable.ic_lucide_calendar
+            label = "Fix Date"
+            bg = AMedColors.WarningAmberSoft
+            fg = AMedColors.WarningAmber
+            border = AMedColors.WarningAmber.copy(alpha = 0.35f)
+        }
+    }
+
+    Surface(
+        shape = AMedChipShape,
+        color = bg,
+        border = BorderStroke(1.dp, border),
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .clip(AMedChipShape)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = "License status",
+                tint = fg,
+                modifier = Modifier.size(13.dp)
+            )
+            Text(
+                text = label,
+                style = AMedTextStyles.Caption.copy(
+                    color = fg,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                maxLines = 1
+            )
         }
     }
 }

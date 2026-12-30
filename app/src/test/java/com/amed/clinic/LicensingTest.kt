@@ -99,6 +99,80 @@ class LicensingTest {
     }
 
     @Test
+    fun distinguishesExpiredPaidLicenseAndRenewalWarning() {
+        val device = DeviceIdProvider.formatDeviceIdFromRaw("device_paid")
+        val today = 20500L
+        val nowMs = 1_760_000_000_000L
+
+        // Expired paid key after trial ended -> License expired (not Trial expired)
+        val expiredKey = HmacLicenseVerifier.generateKey(device, LicensePlan.ONE_MONTH, today - 1L, testSecret)
+        val expiredState = AntiTamperAndLicenseGuard.evaluate(
+            deviceId = device, nowMs = nowMs, todayEpochDay = today,
+            trialStartEpochDay = today - 31L, trialDays = 15,
+            lastSeenTimestampMs = nowMs, licenseKey = expiredKey, secret = testSecret
+        )
+        assertTrue(expiredState is LicenseState.ReadOnlyExpired)
+        expiredState as LicenseState.ReadOnlyExpired
+        assertTrue(expiredState.isLicenseExpired)
+        assertTrue(expiredState.reasonMessage.startsWith("License expired"))
+        assertEquals(
+            "License expired. Renew to save new bills.",
+            expiredState.writeBlockedMessage("save new bills")
+        )
+
+        // Trial expired (no key) -> Trial expired message
+        val trialExpired = AntiTamperAndLicenseGuard.evaluate(
+            deviceId = device, nowMs = nowMs, todayEpochDay = today,
+            trialStartEpochDay = today - 15L, trialDays = 15,
+            lastSeenTimestampMs = nowMs, licenseKey = "", secret = testSecret
+        )
+        assertTrue(trialExpired is LicenseState.ReadOnlyExpired)
+        trialExpired as LicenseState.ReadOnlyExpired
+        assertFalse(trialExpired.isLicenseExpired)
+        assertTrue(trialExpired.reasonMessage.startsWith("Trial expired"))
+        assertEquals(
+            "Trial expired. Activate license to save new bills.",
+            trialExpired.writeBlockedMessage("save new bills")
+        )
+
+        // Paid plan with 7 days left -> showRenewalBanner = true
+        val soonKey = HmacLicenseVerifier.generateKey(device, LicensePlan.ONE_YEAR, today + 7L, testSecret)
+        val soonState = AntiTamperAndLicenseGuard.evaluate(
+            deviceId = device, nowMs = nowMs, todayEpochDay = today,
+            trialStartEpochDay = today - 358L, trialDays = 15,
+            lastSeenTimestampMs = nowMs, licenseKey = soonKey, secret = testSecret
+        )
+        assertTrue(soonState is LicenseState.Licensed)
+        soonState as LicenseState.Licensed
+        assertEquals(7, soonState.daysLeft)
+        assertTrue(soonState.showRenewalBanner)
+
+        // Paid plan with 8 days left -> showRenewalBanner = false
+        val okKey = HmacLicenseVerifier.generateKey(device, LicensePlan.ONE_YEAR, today + 8L, testSecret)
+        val okState = AntiTamperAndLicenseGuard.evaluate(
+            deviceId = device, nowMs = nowMs, todayEpochDay = today,
+            trialStartEpochDay = today - 357L, trialDays = 15,
+            lastSeenTimestampMs = nowMs, licenseKey = okKey, secret = testSecret
+        )
+        assertTrue(okState is LicenseState.Licensed)
+        okState as LicenseState.Licensed
+        assertEquals(8, okState.daysLeft)
+        assertFalse(okState.showRenewalBanner)
+
+        // Lifetime plan -> never shows renewal banner
+        val ltKey = HmacLicenseVerifier.generateKey(device, LicensePlan.LIFETIME, 0L, testSecret)
+        val ltState = AntiTamperAndLicenseGuard.evaluate(
+            deviceId = device, nowMs = nowMs, todayEpochDay = today,
+            trialStartEpochDay = today - 500L, trialDays = 15,
+            lastSeenTimestampMs = nowMs, licenseKey = ltKey, secret = testSecret
+        )
+        assertTrue(ltState is LicenseState.Licensed)
+        ltState as LicenseState.Licensed
+        assertNull(ltState.daysLeft)
+        assertFalse(ltState.showRenewalBanner)
+    }
+
+    @Test
     fun verifiesOfflineClockResetCode() {
         val deviceA = DeviceIdProvider.formatDeviceIdFromRaw("reset_a")
         val deviceB = DeviceIdProvider.formatDeviceIdFromRaw("reset_b")

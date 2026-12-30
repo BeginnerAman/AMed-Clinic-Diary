@@ -170,7 +170,7 @@ class DawaViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to save medicines.")
+            onError(licenseManager.writeBlockedMessage("save medicines"))
             return
         }
         if (_isSaving.value) return
@@ -208,7 +208,7 @@ class DawaViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to add stock.")
+            onError(licenseManager.writeBlockedMessage("add stock"))
             return
         }
         if (_isSaving.value) return
@@ -240,7 +240,7 @@ class DawaViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to adjust stock.")
+            onError(licenseManager.writeBlockedMessage("adjust stock"))
             return
         }
         if (_isSaving.value) return
@@ -262,7 +262,7 @@ class DawaViewModel(
 
     fun resetStarterOpeningStock() {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial expired. Activate license to adjust stock."
+            _errorBanner.value = licenseManager.writeBlockedMessage("adjust stock")
             return
         }
         viewModelScope.launch {
@@ -275,7 +275,7 @@ class DawaViewModel(
 
     fun softDeleteMedicine(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial expired. Activate license to delete items."
+            _errorBanner.value = licenseManager.writeBlockedMessage("delete items")
             return
         }
         viewModelScope.launch {
@@ -288,7 +288,7 @@ class DawaViewModel(
 
     fun saveQuickService(id: Long?, name: String, amountPaise: Long, onDone: () -> Unit, onError: (String) -> Unit) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to continue.")
+            onError(licenseManager.writeBlockedMessage("continue"))
             return
         }
         viewModelScope.launch {
@@ -301,7 +301,7 @@ class DawaViewModel(
 
     fun deleteQuickService(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial expired. Activate license to continue."
+            _errorBanner.value = licenseManager.writeBlockedMessage("continue")
             return
         }
         viewModelScope.launch {
@@ -317,7 +317,7 @@ class DawaViewModel(
 
     fun saveComboKit(id: Long?, name: String, items: List<KitItemDraft>, onDone: () -> Unit, onError: (String) -> Unit) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to continue.")
+            onError(licenseManager.writeBlockedMessage("continue"))
             return
         }
         viewModelScope.launch {
@@ -330,7 +330,7 @@ class DawaViewModel(
 
     fun deleteComboKit(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial expired. Activate license to continue."
+            _errorBanner.value = licenseManager.writeBlockedMessage("continue")
             return
         }
         viewModelScope.launch {

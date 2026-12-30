@@ -4,6 +4,16 @@ sealed interface LicenseState {
     val deviceId: String
     val canWriteData: Boolean
 
+    fun writeBlockedMessage(action: String): String = when (this) {
+        is ReadOnlyExpired -> if (isLicenseExpired) {
+            "License expired. Renew to $action."
+        } else {
+            "Trial expired. Activate license to $action."
+        }
+        is ClockTampered -> "Please fix device date to $action."
+        else -> "Activate license to $action."
+    }
+
     data class Trial(
         override val deviceId: String,
         val daysLeft: Int,
@@ -16,14 +26,16 @@ sealed interface LicenseState {
         override val deviceId: String,
         val plan: LicensePlan,
         val expiryEpochDay: Long,
-        val daysLeft: Int?
+        val daysLeft: Int?,
+        val showRenewalBanner: Boolean = false
     ) : LicenseState {
         override val canWriteData: Boolean = true
     }
 
     data class ReadOnlyExpired(
         override val deviceId: String,
-        val reasonMessage: String
+        val reasonMessage: String,
+        val isLicenseExpired: Boolean = false
     ) : LicenseState {
         override val canWriteData: Boolean = false
     }
@@ -43,6 +55,7 @@ sealed interface LicenseState {
  */
 object AntiTamperAndLicenseGuard {
     const val TWO_HOURS_MS = 2L * 60L * 60L * 1000L
+    const val RENEWAL_WARNING_DAYS = 7
 
     fun evaluate(
         deviceId: String,
@@ -64,6 +77,7 @@ object AntiTamperAndLicenseGuard {
         }
 
         // 2. Verify stored offline license key if present.
+        var paidLicenseExpired = false
         if (licenseKey.isNotBlank() && secret.isNotBlank()) {
             when (val verified = HmacLicenseVerifier.verifyKey(licenseKey, deviceId, todayEpochDay, secret)) {
                 is KeyVerificationResult.Valid -> {
@@ -76,11 +90,14 @@ object AntiTamperAndLicenseGuard {
                         deviceId = deviceId,
                         plan = verified.plan,
                         expiryEpochDay = verified.expiryEpochDay,
-                        daysLeft = daysLeft
+                        daysLeft = daysLeft,
+                        showRenewalBanner = daysLeft != null && daysLeft <= RENEWAL_WARNING_DAYS
                     )
                 }
                 is KeyVerificationResult.Invalid -> {
-                    // Fall through to Read-Only if key expired after trial window.
+                    if (verified.reason == KeyInvalidReason.EXPIRED) {
+                        paidLicenseExpired = true
+                    }
                 }
             }
         }
@@ -96,10 +113,17 @@ object AntiTamperAndLicenseGuard {
                 daysLeft = remainingDays,
                 showWarningBanner = remainingDays <= 3
             )
+        } else if (paidLicenseExpired) {
+            LicenseState.ReadOnlyExpired(
+                deviceId = deviceId,
+                reasonMessage = "License expired. Renew to continue saving (your data is safe).",
+                isLicenseExpired = true
+            )
         } else {
             LicenseState.ReadOnlyExpired(
                 deviceId = deviceId,
-                reasonMessage = "Trial expired. Read-only mode active (your data is safe)."
+                reasonMessage = "Trial expired. Read-only mode active (your data is safe).",
+                isLicenseExpired = false
             )
         }
     }

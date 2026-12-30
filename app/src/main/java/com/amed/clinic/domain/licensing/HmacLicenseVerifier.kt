@@ -15,6 +15,13 @@ enum class LicensePlan(val code: String, val label: String, val durationDays: Lo
     }
 }
 
+enum class KeyInvalidReason {
+    NOT_CONFIGURED,
+    INVALID_FORMAT,
+    WRONG_DEVICE,
+    EXPIRED
+}
+
 sealed interface KeyVerificationResult {
     data class Valid(
         val plan: LicensePlan,
@@ -22,7 +29,10 @@ sealed interface KeyVerificationResult {
         val normalizedKey: String
     ) : KeyVerificationResult
 
-    data class Invalid(val message: String) : KeyVerificationResult
+    data class Invalid(
+        val message: String,
+        val reason: KeyInvalidReason = KeyInvalidReason.INVALID_FORMAT
+    ) : KeyVerificationResult
 }
 
 /**
@@ -62,24 +72,39 @@ object HmacLicenseVerifier {
         secret: String
     ): KeyVerificationResult {
         if (secret.isBlank()) {
-            return KeyVerificationResult.Invalid("License service is not configured in this build.")
+            return KeyVerificationResult.Invalid(
+                "License service is not configured in this build.",
+                KeyInvalidReason.NOT_CONFIGURED
+            )
         }
 
         val normalized = rawKey.trim().uppercase().replace(" ", "")
         val parts = normalized.split('-')
         if (parts.size != 3) {
-            return KeyVerificationResult.Invalid("Invalid format. Expected: 1Y-XXXX-XXXXXXXX")
+            return KeyVerificationResult.Invalid(
+                "Invalid format. Expected: 1Y-XXXX-XXXXXXXX",
+                KeyInvalidReason.INVALID_FORMAT
+            )
         }
 
         val plan = LicensePlan.fromCode(parts[0])
-            ?: return KeyVerificationResult.Invalid("Invalid license plan.")
+            ?: return KeyVerificationResult.Invalid(
+                "Invalid license plan.",
+                KeyInvalidReason.INVALID_FORMAT
+            )
 
         val expiryEpochDay = parts[1].toLongOrNull(36)
-            ?: return KeyVerificationResult.Invalid("Invalid license validity date.")
+            ?: return KeyVerificationResult.Invalid(
+                "Invalid license validity date.",
+                KeyInvalidReason.INVALID_FORMAT
+            )
 
         val providedSig = parts[2]
         if (providedSig.length != 8) {
-            return KeyVerificationResult.Invalid("Incomplete or invalid license key.")
+            return KeyVerificationResult.Invalid(
+                "Incomplete or invalid license key.",
+                KeyInvalidReason.INVALID_FORMAT
+            )
         }
 
         val cleanDevice = deviceId.trim().uppercase()
@@ -87,11 +112,17 @@ object HmacLicenseVerifier {
         val expectedSig = computeCode("$cleanDevice|${plan.code}|$effectiveExpiry", secret, length = 8)
 
         if (!constantTimeEquals(providedSig, expectedSig)) {
-            return KeyVerificationResult.Invalid("This key is not valid for this Device ID.")
+            return KeyVerificationResult.Invalid(
+                "This key is not valid for this Device ID.",
+                KeyInvalidReason.WRONG_DEVICE
+            )
         }
 
         if (plan != LicensePlan.LIFETIME && expiryEpochDay < todayEpochDay) {
-            return KeyVerificationResult.Invalid("This license key has expired.")
+            return KeyVerificationResult.Invalid(
+                "This license key has expired.",
+                KeyInvalidReason.EXPIRED
+            )
         }
 
         return KeyVerificationResult.Valid(

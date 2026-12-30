@@ -240,28 +240,37 @@ fun LicenseActivationDialog(
     var busy by remember { mutableStateOf(false) }
 
     val isLicensedActive = state is LicenseState.Licensed
-    var showKeyForm by remember(isLicensedActive) { mutableStateOf(!isLicensedActive) }
+    val isRenewalDue = state is LicenseState.Licensed && state.showRenewalBanner
+    var showKeyForm by remember(isLicensedActive, isRenewalDue) {
+        mutableStateOf(!isLicensedActive || isRenewalDue)
+    }
 
     val statusText = when (state) {
-        is LicenseState.Trial -> "Trial - ${state.daysLeft} days left"
+        is LicenseState.Trial -> if (state.daysLeft == 1) "Trial - 1 day left" else "Trial - ${state.daysLeft} days left"
         is LicenseState.Licensed -> {
             if (state.plan == LicensePlan.LIFETIME) {
                 "Lifetime Active"
+            } else if (state.showRenewalBanner) {
+                when (val days = state.daysLeft ?: 0) {
+                    0 -> "${state.plan.label} - expires today"
+                    1 -> "${state.plan.label} - 1 day left"
+                    else -> "${state.plan.label} - $days days left"
+                }
             } else {
                 "${state.plan.label} - till ${DateFormatters.formatEpochDay(state.expiryEpochDay)}"
             }
         }
-        is LicenseState.ReadOnlyExpired -> state.reasonMessage
+        is LicenseState.ReadOnlyExpired -> if (state.isLicenseExpired) "License Expired" else "Trial Expired"
         is LicenseState.ClockTampered -> "Clock fix required"
     }
 
     val pillBg = when (state) {
-        is LicenseState.Licensed -> AMedColors.PaidGreenSoft
+        is LicenseState.Licensed -> if (state.showRenewalBanner) AMedColors.WarningAmberSoft else AMedColors.PaidGreenSoft
         is LicenseState.Trial -> if (state.showWarningBanner) AMedColors.WarningAmberSoft else AMedColors.PrimaryTealSoft
         else -> AMedColors.AlertRedSoft
     }
     val pillFg = when (state) {
-        is LicenseState.Licensed -> AMedColors.PaidGreen
+        is LicenseState.Licensed -> if (state.showRenewalBanner) AMedColors.WarningAmber else AMedColors.PaidGreen
         is LicenseState.Trial -> if (state.showWarningBanner) AMedColors.WarningAmber else AMedColors.PrimaryTealDark
         else -> AMedColors.AlertRed
     }
@@ -338,6 +347,24 @@ fun LicenseActivationDialog(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                }
+
+                if (state is LicenseState.ReadOnlyExpired) {
+                    StatusBanner(
+                        message = state.reasonMessage,
+                        tone = BannerTone.ERROR
+                    )
+                } else if (state is LicenseState.Licensed && state.showRenewalBanner) {
+                    val days = state.daysLeft ?: 0
+                    val msg = when (days) {
+                        0 -> "Your ${state.plan.label} plan expires today. Renew now to avoid interruption."
+                        1 -> "Your ${state.plan.label} plan expires tomorrow. Renew now to avoid interruption."
+                        else -> "Your ${state.plan.label} plan expires in $days days (${DateFormatters.formatEpochDay(state.expiryEpochDay)})."
+                    }
+                    StatusBanner(
+                        message = msg,
+                        tone = BannerTone.WARNING
+                    )
                 }
 
                 // Compact Device ID strip

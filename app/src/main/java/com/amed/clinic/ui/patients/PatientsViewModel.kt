@@ -209,7 +209,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to record payments.")
+            onError(licenseManager.writeBlockedMessage("record payments"))
             return
         }
         val now = System.currentTimeMillis()
@@ -256,7 +256,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to edit patients.")
+            onError(licenseManager.writeBlockedMessage("edit patients"))
             return
         }
         viewModelScope.launch {
@@ -269,7 +269,7 @@ class PatientsViewModel(
 
     fun softDeletePatient(id: Long) {
         if (!licenseManager.canWriteData()) {
-            _errorBanner.value = "Trial expired. Activate license to delete patients."
+            _errorBanner.value = licenseManager.writeBlockedMessage("delete patients")
             return
         }
         viewModelScope.launch {
@@ -299,7 +299,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to save new bills.")
+            onError(licenseManager.writeBlockedMessage("save new bills"))
             return
         }
         val now = System.currentTimeMillis()
@@ -342,7 +342,7 @@ class PatientsViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to save returns.")
+            onError(licenseManager.writeBlockedMessage("save returns"))
             return
         }
         viewModelScope.launch {

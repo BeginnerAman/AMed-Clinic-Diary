@@ -145,7 +145,12 @@ fun AajScreen(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_lucide_key_round),
                         contentDescription = "License",
-                        tint = if (licenseState is LicenseState.ReadOnlyExpired) AMedColors.AlertRed else AMedColors.TextMuted,
+                        tint = when (val ls = licenseState) {
+                            is LicenseState.ReadOnlyExpired -> AMedColors.AlertRed
+                            is LicenseState.Licensed -> if (ls.showRenewalBanner) AMedColors.WarningAmber else AMedColors.TextMuted
+                            is LicenseState.Trial -> if (ls.showWarningBanner) AMedColors.WarningAmber else AMedColors.TextMuted
+                            else -> AMedColors.TextMuted
+                        },
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -169,22 +174,43 @@ fun AajScreen(
                     }
                 }
 
-                // Trial / Read-Only Warning Banner
+                // Trial / License Renewal / Read-Only Warning Banner
                 when (val ls = licenseState) {
                     is LicenseState.ReadOnlyExpired -> {
                         item(key = "license_expired") {
                             StatusBanner(
                                 message = ls.reasonMessage,
                                 tone = BannerTone.ERROR,
-                                actionLabel = "Activate",
+                                actionLabel = if (ls.isLicenseExpired) "Renew" else "Activate",
+                                onActionClick = { showLicenseDialog = true }
+                            )
+                        }
+                    }
+                    is LicenseState.Licensed -> if (ls.showRenewalBanner) {
+                        val days = ls.daysLeft ?: 0
+                        val renewalMsg = when (days) {
+                            0 -> "License expires today."
+                            1 -> "1 day left in license."
+                            else -> "$days days left in license."
+                        }
+                        item(key = "license_renewal_warn") {
+                            StatusBanner(
+                                message = renewalMsg,
+                                tone = BannerTone.WARNING,
+                                actionLabel = "Renew",
                                 onActionClick = { showLicenseDialog = true }
                             )
                         }
                     }
                     is LicenseState.Trial -> if (ls.showWarningBanner) {
+                        val trialMsg = if (ls.daysLeft == 1) {
+                            "1 day left in trial."
+                        } else {
+                            "${ls.daysLeft} days left in trial."
+                        }
                         item(key = "license_warn") {
                             StatusBanner(
-                                message = "${ls.daysLeft} days left in trial.",
+                                message = trialMsg,
                                 tone = BannerTone.WARNING,
                                 actionLabel = "Activate",
                                 onActionClick = { showLicenseDialog = true }

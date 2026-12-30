@@ -82,4 +82,6 @@ class LicenseManager(
     }
 
     fun canWriteData(): Boolean = _state.value.canWriteData
+
+    fun writeBlockedMessage(action: String): String = _state.value.writeBlockedMessage(action)
 }

@@ -176,7 +176,7 @@ class AajViewModel(
         onError: (String) -> Unit
     ) {
         if (!licenseManager.canWriteData()) {
-            onError("Trial expired. Activate license to save new bills.")
+            onError(licenseManager.writeBlockedMessage("save new bills"))
             return
         }
 

@@ -5,42 +5,90 @@ import kotlinx.serialization.Serializable
 object UnitTypes {
     const val TABLET = "TABLET"
     const val CAPSULE = "CAPSULE"
+    const val SYRUP = "SYRUP"
     const val ML = "ML"
     const val INJECTION = "INJECTION"
+    const val VIAL = "VIAL"
     const val BOTTLE = "BOTTLE"
     const val SACHET = "SACHET"
+    const val POWDER = "POWDER"
     const val TUBE = "TUBE"
+    const val CREAM = "CREAM"
+    const val GEL = "GEL"
     const val DROP = "DROP"
+    const val SPRAY = "SPRAY"
+    const val INHALER = "INHALER"
+    const val PATCH = "PATCH"
+    const val PIECE = "PIECE"
+    const val OTHER = "OTHER"
 
-    val ALL = listOf(TABLET, CAPSULE, ML, INJECTION, BOTTLE, SACHET, TUBE, DROP)
+    val COMMON = listOf(TABLET, CAPSULE, SYRUP, ML, INJECTION, BOTTLE, SACHET, TUBE)
+    val ALL = listOf(
+        TABLET, CAPSULE, SYRUP, ML, INJECTION, VIAL,
+        BOTTLE, SACHET, POWDER, TUBE, CREAM, GEL,
+        DROP, SPRAY, INHALER, PATCH, PIECE, OTHER
+    )
 
-    fun singularLabel(unitType: String): String = when (unitType) {
+    fun displayLabel(unitType: String): String = when (unitType) {
+        TABLET -> "Tablet"
+        CAPSULE -> "Capsule"
+        SYRUP -> "Syrup"
+        ML -> "mL"
+        INJECTION -> "Injection"
+        VIAL -> "Vial"
+        BOTTLE -> "Bottle"
+        SACHET -> "Sachet"
+        POWDER -> "Powder"
+        TUBE -> "Tube"
+        CREAM -> "Cream"
+        GEL -> "Gel"
+        DROP -> "Drop"
+        SPRAY -> "Spray"
+        INHALER -> "Inhaler"
+        PATCH -> "Patch"
+        PIECE -> "Piece"
+        OTHER -> "Other"
+        else -> unitType.trim().ifEmpty { "Other" }.replaceFirstChar { it.uppercase() }
+    }
+
+    fun isStandard(unitType: String): Boolean = ALL.any { it.equals(unitType, ignoreCase = true) } && unitType != OTHER
+
+    fun singularLabel(unitType: String): String = when (unitType.uppercase()) {
         TABLET -> "tab"
         CAPSULE -> "cap"
+        SYRUP -> "btl"
         ML -> "ml"
         INJECTION -> "inj"
+        VIAL -> "vial"
         BOTTLE -> "bottle"
         SACHET -> "sachet"
+        POWDER -> "pack"
         TUBE -> "tube"
+        CREAM -> "tube"
+        GEL -> "tube"
         DROP -> "bottle"
-        else -> "unit"
+        SPRAY -> "spray"
+        INHALER -> "inhaler"
+        PATCH -> "patch"
+        PIECE -> "pc"
+        OTHER -> "unit"
+        else -> unitType.trim().lowercase().ifEmpty { "unit" }
     }
 
     fun packLabel(unitType: String, unitsPerStrip: Int): String {
         if (unitsPerStrip <= 1) return singularLabel(unitType)
-        return when (unitType) {
+        return when (unitType.uppercase()) {
             TABLET, CAPSULE -> "strip"
-            INJECTION -> "box"
-            SACHET -> "box"
+            INJECTION, VIAL, SACHET, PATCH -> "box"
             else -> "pack"
         }
     }
 
     fun pluralPackLabel(unitType: String, unitsPerStrip: Int): String {
         if (unitsPerStrip <= 1) return singularLabel(unitType)
-        return when (unitType) {
+        return when (unitType.uppercase()) {
             TABLET, CAPSULE -> "strips"
-            INJECTION, SACHET -> "boxes"
+            INJECTION, VIAL, SACHET, PATCH -> "boxes"
             else -> "packs"
         }
     }
@@ -53,6 +101,16 @@ object PaymentModes {
     const val MUFT = "MUFT"
     const val SPLIT = "SPLIT"
     const val ADJUST = "ADJUST"
+
+    fun displayLabel(mode: String): String = when (mode.uppercase()) {
+        CASH -> "Cash"
+        UPI -> "UPI"
+        UDHAAR -> "Due"
+        MUFT -> "Free"
+        SPLIT -> "Split"
+        ADJUST -> "Adjusted"
+        else -> mode.lowercase().replaceFirstChar { it.uppercase() }
+    }
 }
 
 object VisitEntryTypes {

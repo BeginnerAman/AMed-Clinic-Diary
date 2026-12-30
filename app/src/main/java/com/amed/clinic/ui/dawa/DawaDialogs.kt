@@ -6,6 +6,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +61,7 @@ import com.amed.clinic.ui.theme.AMedTextStyles
 import java.time.LocalDate
 import java.time.YearMonth
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MedicineFormDialog(
     existing: MedicineWithStock?,
@@ -78,7 +81,13 @@ fun MedicineFormDialog(
 ) {
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var generic by remember { mutableStateOf(existing?.genericName.orEmpty()) }
-    var unitType by remember { mutableStateOf(existing?.unitType ?: UnitTypes.TABLET) }
+    val existingUnit = existing?.unitType ?: UnitTypes.TABLET
+    val existingIsCustom = existing != null && !UnitTypes.isStandard(existingUnit)
+    var unitType by remember { mutableStateOf(if (existingIsCustom) UnitTypes.OTHER else existingUnit) }
+    var customUnitText by remember { mutableStateOf(if (existingIsCustom) existingUnit else "") }
+    var showAllUnits by remember {
+        mutableStateOf(existingIsCustom || (existingUnit !in UnitTypes.COMMON))
+    }
     var perStripText by remember { mutableStateOf((existing?.unitsPerStrip ?: 10).toString()) }
     var sellText by remember {
         mutableStateOf(
@@ -104,6 +113,13 @@ fun MedicineFormDialog(
     )
 
     val perStripPreview = perStripText.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    val effectiveUnitType = if (unitType == UnitTypes.OTHER) {
+        customUnitText.trim().ifEmpty { UnitTypes.OTHER }
+    } else {
+        unitType
+    }
+    val packHintWord = UnitTypes.packLabel(effectiveUnitType, perStripPreview)
+    val pluralPackHintWord = UnitTypes.pluralPackLabel(effectiveUnitType, perStripPreview)
 
     AMedFormDialog(
         title = if (existing == null) "Add Medicine" else "Edit Medicine",
@@ -116,6 +132,10 @@ fun MedicineFormDialog(
                 iconRes = R.drawable.ic_lucide_check_circle_2,
                 enabled = !isSaving,
                 onClick = {
+                    if (unitType == UnitTypes.OTHER && customUnitText.trim().isEmpty()) {
+                        errorMsg = "Enter a custom unit name (e.g. Jar, Box)."
+                        return@PrimaryFlatButton
+                    }
                     val sellPaise = if (sellText.isBlank()) {
                         0L
                     } else {
@@ -135,7 +155,7 @@ fun MedicineFormDialog(
                     onSave(
                         name,
                         generic,
-                        unitType,
+                        effectiveUnitType,
                         perStripPreview,
                         sellPaise,
                         buyPaise,
@@ -167,25 +187,61 @@ fun MedicineFormDialog(
             modifier = Modifier.fillMaxWidth()
         )
         Text(text = "Unit Type", style = AMedTextStyles.Caption)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        val visibleUnits = if (showAllUnits) UnitTypes.ALL else UnitTypes.COMMON
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            UnitTypes.ALL.forEach { t ->
+            visibleUnits.forEach { t ->
                 QuickChip(
-                    label = t.lowercase().replaceFirstChar { it.uppercase() },
+                    label = UnitTypes.displayLabel(t),
                     selected = unitType == t,
-                    onClick = { unitType = t }
+                    onClick = {
+                        unitType = t
+                        errorMsg = null
+                    }
                 )
             }
+            if (!showAllUnits) {
+                QuickChip(
+                    label = "More / Other",
+                    selected = false,
+                    onClick = { showAllUnits = true }
+                )
+            } else {
+                QuickChip(
+                    label = "Less",
+                    selected = false,
+                    onClick = {
+                        if (unitType in UnitTypes.COMMON) {
+                            showAllUnits = false
+                        } else {
+                            unitType = UnitTypes.TABLET
+                            showAllUnits = false
+                        }
+                    }
+                )
+            }
+        }
+        if (unitType == UnitTypes.OTHER) {
+            OutlinedTextField(
+                value = customUnitText,
+                onValueChange = { customUnitText = it.take(20); errorMsg = null },
+                label = { Text("Custom Unit") },
+                placeholder = { Text("e.g. Jar, Tin, Kit, Roll") },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                singleLine = true,
+                shape = AMedControlShape,
+                colors = colors,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = perStripText,
                 onValueChange = { perStripText = it.filter { c -> c.isDigit() }.take(3) },
-                label = { Text("Units per Strip") },
+                label = { Text("Units / Pack", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 shape = AMedControlShape,
@@ -195,7 +251,7 @@ fun MedicineFormDialog(
             OutlinedTextField(
                 value = lowText,
                 onValueChange = { lowText = it.filter { c -> c.isDigit() }.take(4) },
-                label = { Text("Low Stock Alert") },
+                label = { Text("Low Alert", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 shape = AMedControlShape,
@@ -204,14 +260,14 @@ fun MedicineFormDialog(
             )
         }
         Text(
-            text = StripUnitCalculator.formatStripHint(perStripPreview, unitType),
+            text = "${StripUnitCalculator.formatStripHint(perStripPreview, effectiveUnitType)} - Price per $packHintWord (₹)",
             style = AMedTextStyles.Caption.copy(color = AMedColors.PrimaryTealDark)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = sellText,
                 onValueChange = { sellText = it; errorMsg = null },
-                label = { Text("Sell Price (₹)") },
+                label = { Text("Sell (₹)", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 shape = AMedControlShape,
@@ -221,7 +277,7 @@ fun MedicineFormDialog(
             OutlinedTextField(
                 value = buyText,
                 onValueChange = { buyText = it; errorMsg = null },
-                label = { Text("Purchase Price (₹)") },
+                label = { Text("Buy (₹)", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 shape = AMedControlShape,
@@ -233,7 +289,7 @@ fun MedicineFormDialog(
             OutlinedTextField(
                 value = openingStripsText,
                 onValueChange = { openingStripsText = it.filter { c -> c.isDigit() }.take(4) },
-                label = { Text("Opening Stock (strips/bottles)") },
+                label = { Text("Opening Stock ($pluralPackHintWord)", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 shape = AMedControlShape,

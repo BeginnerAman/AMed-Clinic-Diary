@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,6 +61,7 @@ import com.amed.clinic.data.local.db.entities.UdhaarLedgerEntity
 import com.amed.clinic.data.local.db.entities.VisitEntity
 import com.amed.clinic.data.local.db.entities.VisitItemEntity
 import com.amed.clinic.data.repository.VisitDraftPayload
+import com.amed.clinic.domain.model.PaymentModes
 import com.amed.clinic.domain.model.UdhaarEntryTypes
 import com.amed.clinic.domain.model.VisitEntryTypes
 import com.amed.clinic.ui.aaj.BillEntrySheet
@@ -171,7 +173,8 @@ fun PatientsScreen(
                             selected = state.filter == f,
                             selectedBg = if (f == PatientFilter.UDHAAR) AMedColors.AlertRedSoft else AMedColors.PrimaryTealSoft,
                             selectedFg = if (f == PatientFilter.UDHAAR) AMedColors.AlertRed else AMedColors.PrimaryTealDark,
-                            onClick = { viewModel.onFilterChange(f) }
+                            onClick = { viewModel.onFilterChange(f) },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -385,14 +388,34 @@ private fun PatientDirectoryCard(
         patient.guardianName,
         patient.villageArea,
         patient.age?.let { "${it}y" },
-        patient.phone
+        patient.phone,
+        patient.lastVisitDate?.let { DateFormatters.formatShortEpochDay(it) }
     ).joinToString(" - ")
+    val initials = remember(patient.name) { makeInitials(patient.name) }
+    val hasDue = patient.udhaarBalancePaise > 0L
 
     BentoCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (hasDue) AMedColors.AlertRedSoft else AMedColors.PrimaryTealSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initials,
+                    style = AMedTextStyles.Label.copy(
+                        color = if (hasDue) AMedColors.AlertRed else AMedColors.PrimaryTealDark,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    maxLines = 1
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = patient.name,
@@ -411,7 +434,7 @@ private fun PatientDirectoryCard(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            if (patient.udhaarBalancePaise > 0L) {
+            if (hasDue) {
                 Surface(
                     shape = AMedChipShape,
                     color = AMedColors.AlertRedSoft,
@@ -419,27 +442,30 @@ private fun PatientDirectoryCard(
                     shadowElevation = 0.dp
                 ) {
                     AmountText(
-                        text = CurrencyFormatter.formatPaise(patient.udhaarBalancePaise),
+                        text = "${CurrencyFormatter.formatPaise(patient.udhaarBalancePaise)} Due",
                         color = AMedColors.AlertRed,
-                        style = AMedTextStyles.Label.copy(fontWeight = FontWeight.SemiBold),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        style = AMedTextStyles.Caption.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
             } else {
-                Surface(
-                    shape = AMedChipShape,
-                    color = AMedColors.PaidGreenSoft,
-                    border = BorderStroke(1.dp, AMedColors.PaidGreen.copy(alpha = 0.25f)),
-                    shadowElevation = 0.dp
-                ) {
-                    Text(
-                        text = "Paid",
-                        style = AMedTextStyles.Label.copy(color = AMedColors.PaidGreen, fontWeight = FontWeight.SemiBold),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_lucide_chevron_right),
+                    contentDescription = null,
+                    tint = AMedColors.TextMuted,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
+    }
+}
+
+private fun makeInitials(name: String): String {
+    val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return when {
+        parts.isEmpty() -> "P"
+        parts.size == 1 -> parts[0].take(2).uppercase()
+        else -> "${parts[0].first()}${parts[1].first()}".uppercase()
     }
 }
 
@@ -534,11 +560,28 @@ private fun PatientDetailSheet(
             ) {
                 // Header Summary Card
                 item(key = "header") {
+                    val hasDue = liveBalancePaise > 0L
                     BentoCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(if (hasDue) AMedColors.AlertRedSoft else AMedColors.PrimaryTealSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = makeInitials(patient.name),
+                                    style = AMedTextStyles.CardTitle.copy(
+                                        color = if (hasDue) AMedColors.AlertRed else AMedColors.PrimaryTealDark,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(text = patient.name, style = AMedTextStyles.ScreenTitle.copy(fontSize = 18.sp))
                                 if (sub.isNotBlank()) {
@@ -548,10 +591,13 @@ private fun PatientDetailSheet(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(horizontalAlignment = Alignment.End) {
-                                Text(text = "Balance Due", style = AMedTextStyles.Caption)
+                                Text(
+                                    text = if (hasDue) "Balance Due" else "Status",
+                                    style = AMedTextStyles.Caption
+                                )
                                 AmountText(
-                                    text = if (liveBalancePaise > 0L) CurrencyFormatter.formatPaise(liveBalancePaise) else "Paid",
-                                    color = if (liveBalancePaise > 0L) AMedColors.AlertRed else AMedColors.PaidGreen,
+                                    text = if (hasDue) CurrencyFormatter.formatPaise(liveBalancePaise) else "Paid",
+                                    color = if (hasDue) AMedColors.AlertRed else AMedColors.PaidGreen,
                                     style = AMedTextStyles.HeroKpi
                                 )
                             }
@@ -559,62 +605,90 @@ private fun PatientDetailSheet(
                     }
                 }
 
-                // Quick Actions (Pichli Baar Wali Dawa, + Jama Karein, + Nayi Parchi, Reminder)
+                // Quick Actions (balanced 2-column layout; Collect/Remind prominent only when Due > 0)
                 item(key = "actions") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PrimaryFlatButton(
-                                text = "Repeat Last Prescription",
+                                text = "New Bill",
+                                iconRes = R.drawable.ic_lucide_plus,
+                                onClick = onNewVisit,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedFlatButton(
+                                text = "Repeat Last",
                                 iconRes = R.drawable.ic_lucide_rotate_ccw,
                                 enabled = visits.isNotEmpty(),
+                                borderColor = AMedColors.PrimaryTeal,
+                                contentColor = AMedColors.PrimaryTealDark,
                                 onClick = onRepeatVisit,
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedFlatButton(
-                                text = "New Bill",
-                                onClick = onNewVisit,
-                                borderColor = AMedColors.PrimaryTeal,
-                                contentColor = AMedColors.PrimaryTealDark,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedFlatButton(
-                                text = "Collect Payment",
-                                onClick = { showJamaDialog = true },
-                                borderColor = AMedColors.PaidGreen,
-                                contentColor = AMedColors.PaidGreen,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
                         if (liveBalancePaise > 0L) {
-                            OutlinedFlatButton(
-                                text = "Send Payment Reminder",
-                                iconRes = R.drawable.ic_lucide_message_circle,
-                                onClick = onShareReminder,
-                                borderColor = AMedColors.AlertRed.copy(alpha = 0.5f),
-                                contentColor = AMedColors.AlertRed,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedFlatButton(
+                                    text = "Collect Due",
+                                    iconRes = R.drawable.ic_lucide_wallet,
+                                    onClick = { showJamaDialog = true },
+                                    borderColor = AMedColors.PaidGreen,
+                                    contentColor = AMedColors.PaidGreen,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedFlatButton(
+                                    text = "Remind",
+                                    iconRes = R.drawable.ic_lucide_message_circle,
+                                    onClick = onShareReminder,
+                                    borderColor = AMedColors.AlertRed.copy(alpha = 0.5f),
+                                    contentColor = AMedColors.AlertRed,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
 
-                // Timeline Switcher
+                // Segmented Tab Switcher
                 item(key = "switcher") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickChip(
-                            label = "Visits (${visits.size})",
-                            selected = activeTab == 0,
-                            onClick = { activeTab = 0 },
-                            modifier = Modifier.weight(1f)
-                        )
-                        QuickChip(
-                            label = "Payment History (${passbook.size})",
-                            selected = activeTab == 1,
-                            onClick = { activeTab = 1 },
-                            modifier = Modifier.weight(1f)
-                        )
+                    Surface(
+                        shape = AMedChipShape,
+                        color = AMedColors.SurfaceCard,
+                        border = BorderStroke(1.dp, AMedColors.Border),
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(
+                                0 to "Visits (${visits.size})",
+                                1 to "Payments (${passbook.size})"
+                            ).forEach { (idx, label) ->
+                                val selected = activeTab == idx
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(AMedChipShape)
+                                        .background(if (selected) AMedColors.PrimaryTealSoft else Color.Transparent)
+                                        .clickable { activeTab = idx }
+                                        .padding(vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = AMedTextStyles.Label.copy(
+                                            color = if (selected) AMedColors.PrimaryTealDark else AMedColors.TextMuted,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -624,11 +698,12 @@ private fun PatientDetailSheet(
                             EmptyStateCard(
                                 iconRes = R.drawable.ic_lucide_file_pen_line,
                                 title = "No visits recorded",
-                                subtitle = "Tap + New Bill to create a prescription."
+                                subtitle = "Tap New Bill to create a prescription."
                             )
                         }
                     } else {
                         items(items = visits, key = { it.id }) { visit ->
+                            val modeLabel = PaymentModes.displayLabel(visit.paymentSummaryMode)
                             BentoCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -641,31 +716,49 @@ private fun PatientDetailSheet(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "${DateFormatters.formatEpochDay(visit.visitDate)} - ${visit.paymentSummaryMode}",
+                                            text = "${DateFormatters.formatEpochDay(visit.visitDate)} - $modeLabel",
                                             style = AMedTextStyles.Caption
                                         )
                                     }
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     AmountText(
                                         text = if (visit.isFree) "Free" else CurrencyFormatter.formatPaise(visit.netAmountPaise),
                                         color = if (visit.udhaarPaise > 0L || visit.entryType == VisitEntryTypes.RETURN) AMedColors.AlertRed else AMedColors.TextPrimary
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     if (visit.entryType == VisitEntryTypes.VISIT) {
-                                        IconButton(onClick = { onReturnVisit(visit) }, modifier = Modifier.size(36.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(AMedColors.Background)
+                                                .clickable { onReturnVisit(visit) },
+                                            contentAlignment = Alignment.Center
+                                        ) {
                                             Icon(
-                                                painter = painterResource(id = R.drawable.ic_lucide_arrow_left_right),
+                                                painter = painterResource(id = R.drawable.ic_lucide_rotate_ccw),
                                                 contentDescription = "Return",
                                                 tint = AMedColors.TextMuted,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
+                                        Spacer(modifier = Modifier.width(6.dp))
                                     }
-                                    IconButton(onClick = { onShareVisit(visit) }, modifier = Modifier.size(36.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(AMedColors.PrimaryTealSoft)
+                                            .clickable { onShareVisit(visit) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_lucide_share_2),
                                             contentDescription = "Share",
-                                            tint = AMedColors.TextMuted,
-                                            modifier = Modifier.size(17.dp)
+                                            tint = AMedColors.PrimaryTealDark,
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                 }
@@ -673,6 +766,26 @@ private fun PatientDetailSheet(
                         }
                     }
                 } else {
+                    if (liveBalancePaise == 0L) {
+                        item(key = "advance_link") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                Text(
+                                    text = "+ Record Payment / Advance",
+                                    style = AMedTextStyles.Label.copy(
+                                        color = AMedColors.PrimaryTealDark,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    modifier = Modifier
+                                        .clip(AMedControlShape)
+                                        .clickable { showJamaDialog = true }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
                     if (passbook.isEmpty()) {
                         item(key = "no_passbook") {
                             EmptyStateCard(

@@ -134,6 +134,7 @@ fun BillEntrySheet(
     var moreOptionsError by remember { mutableStateOf<String?>(null) }
     var forceExpandMoreOptionsSignal by remember { mutableStateOf(0) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var duplicateMatchPending by remember { mutableStateOf<Pair<PatientWithBalance, Boolean>?>(null) }
     var shouldFlushDraft by remember { mutableStateOf(true) }
     var expandedItemKey by remember { mutableStateOf<String?>(null) }
     var selectedKitIds by remember {
@@ -1172,6 +1173,20 @@ fun BillEntrySheet(
                     }
                 }
 
+                // 5. Duplicate patient check (exact same Name + Phone when not linked from dropdown)
+                if (draft.selectedPatientId == null && draft.patientPhone.isNotBlank()) {
+                    val cleanName = draft.patientName.trim()
+                    val cleanPhone = draft.patientPhone.trim()
+                    val match = patients.firstOrNull { p ->
+                        p.name.trim().equals(cleanName, ignoreCase = true) &&
+                            p.phone?.trim() == cleanPhone
+                    }
+                    if (match != null) {
+                        duplicateMatchPending = match to shareAfterSave
+                        return
+                    }
+                }
+
                 errorMessage = null
                 shouldFlushDraft = false
                 onSaveVisit(draft, shareAfterSave) { err ->
@@ -1245,6 +1260,41 @@ fun BillEntrySheet(
                 performClearAll()
             },
             onDismiss = { showClearConfirm = false }
+        )
+    }
+
+    duplicateMatchPending?.let { (existing, shareAfterSave) ->
+        AMedConfirmDialog(
+            title = "Patient Already Exists",
+            message = "${existing.name} (${existing.phone.orEmpty()}) is already saved. Use existing profile to keep history together, or create a new record?",
+            confirmLabel = "Use Existing",
+            cancelLabel = "Create New",
+            iconRes = R.drawable.ic_lucide_users,
+            isDestructive = false,
+            onConfirm = {
+                duplicateMatchPending = null
+                val linked = draft.copy(
+                    selectedPatientId = existing.id,
+                    patientName = existing.name,
+                    patientPhone = existing.phone.orEmpty()
+                )
+                draft = linked
+                errorMessage = null
+                shouldFlushDraft = false
+                onSaveVisit(linked, shareAfterSave) { err ->
+                    shouldFlushDraft = true
+                    errorMessage = err
+                }
+            },
+            onDismiss = {
+                duplicateMatchPending = null
+                errorMessage = null
+                shouldFlushDraft = false
+                onSaveVisit(draft, shareAfterSave) { err ->
+                    shouldFlushDraft = true
+                    errorMessage = err
+                }
+            }
         )
     }
 }

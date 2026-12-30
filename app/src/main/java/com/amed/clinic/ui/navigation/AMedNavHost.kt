@@ -1,10 +1,10 @@
 package com.amed.clinic.ui.navigation
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,7 +76,6 @@ fun AMedRootApp(container: AppContainer) {
     }
     var showOwnerPinPrompt by remember { mutableStateOf(false) }
     var showQuickBackupSheet by remember { mutableStateOf(false) }
-    val view = LocalView.current
 
     Scaffold(
         containerColor = AMedColors.Background,
@@ -87,8 +85,6 @@ fun AMedRootApp(container: AppContainer) {
                 currentRoute = currentRoute,
                 onSelectTab = { tab ->
                     if (currentRoute == tab.route) return@AMedBottomBar
-                    // Subtle mechanical tick respecting system touch-feedback settings (no VIBRATE permission needed).
-                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     navController.navigate(tab.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
                             saveState = true
@@ -119,7 +115,8 @@ fun AMedRootApp(container: AppContainer) {
                         visitRepo = container.visitRepository,
                         maintenanceRepo = container.maintenanceRepository,
                         prefs = container.prefs,
-                        licenseManager = container.licenseManager
+                        licenseManager = container.licenseManager,
+                        sessionRoleManager = container.sessionRoleManager
                     )
                 )
                 Box(modifier = Modifier.fillMaxSize().background(AMedColors.Background)) {
@@ -223,8 +220,11 @@ private fun AMedBottomBar(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = AMedSpacing.MinTouchTarget)
-                        .clip(AMedChipShape)
-                        .clickable { onSelectTab(tab) }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onSelectTab(tab) }
+                        )
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center

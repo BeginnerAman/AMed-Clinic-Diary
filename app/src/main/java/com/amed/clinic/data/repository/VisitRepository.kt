@@ -84,7 +84,8 @@ data class SaveVisitResult(
     val paymentMode: String,
     val usedExpiredWarning: Boolean,
     val usedZeroStockWarning: Boolean,
-    val parchiText: String
+    val parchiText: String,
+    val createdNewPatient: Boolean = false
 )
 
 data class ReturnItemSelection(
@@ -365,6 +366,7 @@ class VisitRepository(private val db: AMedDatabase) {
         return try {
             var anyExpired = false
             var anyZeroStock = false
+            var createdNewPatient = false
 
             val result = db.withTransaction {
                 // 1. Resolve or create patient (phone is never unique-locked)
@@ -389,6 +391,7 @@ class VisitRepository(private val db: AMedDatabase) {
                         updatedAt = now
                     )
                     val newId = db.patientDao().insert(newPatient)
+                    createdNewPatient = true
                     newPatient.copy(id = newId)
                 }
 
@@ -544,7 +547,8 @@ class VisitRepository(private val db: AMedDatabase) {
                         paidUpiPaise = breakdown.paidUpiPaise,
                         udhaarPaise = breakdown.udhaarPaise,
                         isFree = breakdown.isFree
-                    )
+                    ),
+                    createdNewPatient = createdNewPatient
                 )
             }
             AppResult.Success(result)
@@ -564,7 +568,8 @@ class VisitRepository(private val db: AMedDatabase) {
     suspend fun undoOrSoftDeleteVisit(
         visitId: Long,
         actorRole: String = ActorRoles.OWNER,
-        reasonNote: String = "Undo save"
+        reasonNote: String = "Undo save",
+        removePatientIfOrphan: Boolean = false
     ): AppResult<Unit> = runCatching {
         val now = System.currentTimeMillis()
         db.withTransaction {
@@ -631,6 +636,14 @@ class VisitRepository(private val db: AMedDatabase) {
                     timestamp = now
                 )
             )
+
+            if (removePatientIfOrphan) {
+                val hasOtherVisit = db.visitDao().getLatestVisitForPatient(visit.patientId) != null
+                val balance = db.udhaarLedgerDao().getBalanceForPatient(visit.patientId)
+                if (!hasOtherVisit && balance == 0L) {
+                    db.patientDao().softDelete(visit.patientId, now)
+                }
+            }
         }
     }.fold(
         onSuccess = { AppResult.Success(Unit) },
@@ -640,8 +653,14 @@ class VisitRepository(private val db: AMedDatabase) {
     suspend fun saveDraft(draft: VisitDraftPayload) {
         val hasContent = draft.selectedPatientId != null ||
             draft.patientName.isNotBlank() ||
+            draft.patientPhone.isNotBlank() ||
+            draft.complaintNote.isNotBlank() ||
             draft.items.isNotEmpty() ||
-            draft.manualTotalOverridePaise != null
+            draft.manualTotalOverridePaise != null ||
+            draft.discountPaise > 0L ||
+            draft.isSplitMode ||
+            draft.visitDateEpochDay != null ||
+            !draft.billPhotoPath.isNullOrBlank()
         runCatching {
             if (hasContent) {
                 db.draftDao().upsert(
@@ -735,6 +754,13 @@ class VisitRepository(private val db: AMedDatabase) {
         if (isFree) {
             appendLine("Bill: Free")
         } else {
+            val itemsSubtotal = items.sumOf { StripUnitCalculator.calculateLineTotalPaise(it.unitPricePaise, it.qtyUnits) }
+            if (items.isNotEmpty() && itemsSubtotal != totalPaise) {
+                val diff = totalPaise - itemsSubtotal
+                appendLine("Items Subtotal: ${CurrencyFormatter.formatPaise(itemsSubtotal)}")
+                val label = if (diff > 0L) "Fee / Other" else "Adjustment"
+                appendLine("$label: ${CurrencyFormatter.formatPaise(diff)}")
+            }
             if (discountPaise > 0L) {
                 appendLine("Total: ${CurrencyFormatter.formatPaise(totalPaise)}")
                 appendLine("Discount: -${CurrencyFormatter.formatPaise(discountPaise)}")

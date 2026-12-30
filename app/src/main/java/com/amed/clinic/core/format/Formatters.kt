@@ -63,7 +63,9 @@ object CurrencyFormatter {
         } else {
             0L
         }
-        return Math.addExact(Math.multiplyExact(rupees, 100L), paise)
+        return runCatching {
+            Math.addExact(Math.multiplyExact(rupees, 100L), paise)
+        }.getOrNull()
     }
 
     fun formatIndianGrouping(value: Long): String {

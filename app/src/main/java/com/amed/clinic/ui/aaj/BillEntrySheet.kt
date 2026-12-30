@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.amed.clinic.R
 import com.amed.clinic.core.format.CurrencyFormatter
 import com.amed.clinic.core.format.DateFormatters
+import com.amed.clinic.core.media.PhotoCompressor
 import com.amed.clinic.core.search.FuzzySearchMatcher
 import com.amed.clinic.data.local.db.dao.MedicineWithStock
 import com.amed.clinic.data.local.db.dao.PatientWithBalance
@@ -72,6 +75,7 @@ import com.amed.clinic.ui.components.BentoCard
 import com.amed.clinic.ui.components.OutlinedFlatButton
 import com.amed.clinic.ui.components.PrimaryFlatButton
 import com.amed.clinic.ui.components.StatusBanner
+import com.amed.clinic.ui.theme.AMedCardShape
 import com.amed.clinic.ui.theme.AMedChipShape
 import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedControlShape
@@ -114,7 +118,11 @@ fun BillEntrySheet(
 
     var medQuery by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var amountError by remember { mutableStateOf<String?>(null) }
+    var moreOptionsError by remember { mutableStateOf<String?>(null) }
+    var showClearConfirm by remember { mutableStateOf(false) }
     var shouldFlushDraft by remember { mutableStateOf(true) }
+    var expandedItemKey by remember { mutableStateOf<String?>(null) }
 
     // Auto-save draft cleanly whenever user pauses typing (400ms debounce).
     LaunchedEffect(draft, shouldFlushDraft) {
@@ -169,10 +177,54 @@ fun BillEntrySheet(
         draft.items.sumOf { StripUnitCalculator.calculateLineTotalPaise(it.unitPricePaise, it.qtyUnits) }
     }
     val effectiveTotalPaise = draft.manualTotalOverridePaise ?: itemsTotalPaise
-    var amountText by remember(effectiveTotalPaise) {
+    val isFreeSingleMode = !draft.isSplitMode && draft.paymentMode == PaymentModes.MUFT
+    val netPayablePaise = if (isFreeSingleMode) {
+        0L
+    } else {
+        (effectiveTotalPaise - draft.discountPaise).coerceAtLeast(0L)
+    }
+
+    var amountText by remember {
         mutableStateOf(
             if (effectiveTotalPaise == 0L) "" else CurrencyFormatter.formatPaise(effectiveTotalPaise, includeSymbol = false).replace(",", "")
         )
+    }
+
+    // Sync local text only when effectiveTotalPaise changes externally (item added, preset chip, Clear, Reset).
+    // Never overwrites active decimal typing like "100." or "100.0".
+    LaunchedEffect(effectiveTotalPaise) {
+        if (CurrencyFormatter.parseRupeesToPaise(amountText) != effectiveTotalPaise) {
+            amountText = if (effectiveTotalPaise == 0L) {
+                ""
+            } else {
+                CurrencyFormatter.formatPaise(effectiveTotalPaise, includeSymbol = false).replace(",", "")
+            }
+            amountError = null
+        }
+    }
+
+    val hasDraftContent = draft.selectedPatientId != null ||
+        draft.patientName.isNotBlank() ||
+        draft.patientPhone.isNotBlank() ||
+        draft.complaintNote.isNotBlank() ||
+        draft.items.isNotEmpty() ||
+        draft.manualTotalOverridePaise != null ||
+        draft.discountPaise > 0L ||
+        !draft.billPhotoPath.isNullOrBlank()
+
+    fun performClearAll() {
+        PhotoCompressor.deletePhotoQuietly(draft.billPhotoPath)
+        draft = VisitDraftPayload()
+        patientQuery = ""
+        medQuery = ""
+        amountText = ""
+        amountError = null
+        moreOptionsError = null
+        errorMessage = null
+        expandedItemKey = null
+        showPatientDropdown = false
+        shouldFlushDraft = true
+        onDiscardDraft()
     }
 
     Dialog(
@@ -213,13 +265,11 @@ fun BillEntrySheet(
                     modifier = Modifier
                         .clip(AMedControlShape)
                         .clickable {
-                            shouldFlushDraft = false
-                            draft = VisitDraftPayload()
-                            patientQuery = ""
-                            medQuery = ""
-                            amountText = ""
-                            errorMessage = null
-                            onDiscardDraft()
+                            if (hasDraftContent) {
+                                showClearConfirm = true
+                            } else {
+                                performClearAll()
+                            }
                         }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
@@ -291,10 +341,24 @@ fun BillEntrySheet(
                         )
 
                         if (draft.selectedPatientId != null) {
+                            val selectedPatient = patients.firstOrNull { it.id == draft.selectedPatientId }
+                            val selectedMeta = listOfNotNull(
+                                selectedPatient?.guardianName?.takeIf { it.isNotBlank() },
+                                selectedPatient?.villageArea?.takeIf { it.isNotBlank() },
+                                selectedPatient?.age?.let { "${it}y" },
+                                selectedPatient?.phone?.takeIf { it.isNotBlank() }
+                            ).joinToString(" - ")
+                            val duePaise = selectedPatient?.udhaarBalancePaise ?: 0L
+                            val dueSuffix = if (duePaise > 0L) " | Due ${CurrencyFormatter.formatPaise(duePaise)}" else ""
+                            val bannerMsg = buildString {
+                                append(draft.patientName)
+                                if (selectedMeta.isNotBlank()) append(" - $selectedMeta")
+                                append(dueSuffix)
+                            }
                             Spacer(modifier = Modifier.height(6.dp))
                             StatusBanner(
-                                message = "Selected: ${draft.patientName}",
-                                tone = BannerTone.INFO,
+                                message = bannerMsg,
+                                tone = if (duePaise > 0L) BannerTone.WARNING else BannerTone.INFO,
                                 actionLabel = "Change",
                                 onActionClick = {
                                     draft = draft.copy(selectedPatientId = null)
@@ -421,6 +485,22 @@ fun BillEntrySheet(
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = draft.complaintNote,
+                            onValueChange = { draft = draft.copy(complaintNote = it) },
+                            label = { Text("Complaint / Note (Optional)") },
+                            placeholder = { Text("e.g. Fever, Cough, Follow-up") },
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            singleLine = true,
+                            shape = AMedControlShape,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = AMedColors.PrimaryTeal,
+                                unfocusedBorderColor = AMedColors.Border
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
@@ -592,49 +672,107 @@ fun BillEntrySheet(
                                         item.qtyUnits > medInfo.totalUnitsRemaining -> "Low stock"
                                         else -> null
                                     }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
+                                    val isExpanded = expandedItemKey == item.key
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(AMedControlShape)
+                                            .clickable {
+                                                expandedItemKey = if (isExpanded) null else item.key
+                                            }
+                                            .padding(vertical = 2.dp)
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = item.name,
-                                                style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            val lineAmt = StripUnitCalculator.calculateLineTotalPaise(item.unitPricePaise, item.qtyUnits)
-                                            Text(
-                                                text = "${CurrencyFormatter.formatPaise(item.unitPricePaise)} x ${item.qtyUnits} ${item.unitLabel} = ${CurrencyFormatter.formatPaise(lineAmt)}",
-                                                style = AMedTextStyles.Caption.copy(fontFeatureSettings = "tnum")
-                                            )
-                                            if (warningTag != null) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = warningTag,
-                                                    style = AMedTextStyles.Caption.copy(
-                                                        color = AMedColors.AlertRed,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
+                                                    text = item.name,
+                                                    style = AMedTextStyles.Body.copy(fontWeight = FontWeight.Medium),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
+                                                val lineAmt = StripUnitCalculator.calculateLineTotalPaise(item.unitPricePaise, item.qtyUnits)
+                                                val doseLabel = item.dosageNote?.takeIf { it.isNotBlank() }?.let { " | $it" }.orEmpty()
+                                                Text(
+                                                    text = "${CurrencyFormatter.formatPaise(item.unitPricePaise)} x ${item.qtyUnits} ${item.unitLabel} = ${CurrencyFormatter.formatPaise(lineAmt)}$doseLabel",
+                                                    style = AMedTextStyles.Caption.copy(fontFeatureSettings = "tnum")
+                                                )
+                                                if (warningTag != null) {
+                                                    Text(
+                                                        text = warningTag,
+                                                        style = AMedTextStyles.Caption.copy(
+                                                            color = AMedColors.AlertRed,
+                                                            fontWeight = FontWeight.SemiBold
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                            QtyStepper(
+                                                qty = item.qtyUnits,
+                                                onDecrement = {
+                                                    val updated = if (item.qtyUnits <= 1) {
+                                                        draft.items.filterNot { it.key == item.key }
+                                                    } else {
+                                                        draft.items.map { if (it.key == item.key) it.copy(qtyUnits = it.qtyUnits - 1) else it }
+                                                    }
+                                                    draft = draft.copy(items = updated, manualTotalOverridePaise = null)
+                                                },
+                                                onIncrement = {
+                                                    val updated = draft.items.map {
+                                                        if (it.key == item.key) it.copy(qtyUnits = it.qtyUnits + 1) else it
+                                                    }
+                                                    draft = draft.copy(items = updated, manualTotalOverridePaise = null)
+                                                }
+                                            )
+                                        }
+                                        if (isExpanded && item.itemType == VisitItemTypes.MEDICINE) {
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            val stripSize = medInfo?.unitsPerStrip?.takeIf { it > 1 }
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                QuickChip(
+                                                    label = "+5",
+                                                    selected = false,
+                                                    onClick = {
+                                                        val updated = draft.items.map {
+                                                            if (it.key == item.key) it.copy(qtyUnits = it.qtyUnits + 5) else it
+                                                        }
+                                                        draft = draft.copy(items = updated, manualTotalOverridePaise = null)
+                                                    }
+                                                )
+                                                if (stripSize != null) {
+                                                    QuickChip(
+                                                        label = "+1 strip ($stripSize)",
+                                                        selected = false,
+                                                        onClick = {
+                                                            val updated = draft.items.map {
+                                                                if (it.key == item.key) it.copy(qtyUnits = it.qtyUnits + stripSize) else it
+                                                            }
+                                                            draft = draft.copy(items = updated, manualTotalOverridePaise = null)
+                                                        }
+                                                    )
+                                                }
+                                                listOf("1-0-1", "1-0-0", "0-0-1", "1-1-1", "SOS").forEach { dose ->
+                                                    val active = item.dosageNote == dose
+                                                    QuickChip(
+                                                        label = dose,
+                                                        selected = active,
+                                                        onClick = {
+                                                            val updated = draft.items.map {
+                                                                if (it.key == item.key) it.copy(dosageNote = if (active) null else dose) else it
+                                                            }
+                                                            draft = draft.copy(items = updated)
+                                                        }
+                                                    )
+                                                }
                                             }
                                         }
-                                        QtyStepper(
-                                            qty = item.qtyUnits,
-                                            onDecrement = {
-                                                val updated = if (item.qtyUnits <= 1) {
-                                                    draft.items.filterNot { it.key == item.key }
-                                                } else {
-                                                    draft.items.map { if (it.key == item.key) it.copy(qtyUnits = it.qtyUnits - 1) else it }
-                                                }
-                                                draft = draft.copy(items = updated, manualTotalOverridePaise = null)
-                                            },
-                                            onIncrement = {
-                                                val updated = draft.items.map {
-                                                    if (it.key == item.key) it.copy(qtyUnits = it.qtyUnits + 1) else it
-                                                }
-                                                draft = draft.copy(items = updated, manualTotalOverridePaise = null)
-                                            }
-                                        )
                                     }
                                 }
                             }
@@ -652,12 +790,18 @@ fun BillEntrySheet(
                             value = amountText,
                             onValueChange = { input ->
                                 amountText = input
+                                errorMessage = null
                                 val parsed = CurrencyFormatter.parseRupeesToPaise(input)
                                 if (parsed != null) {
-                                    draft = draft.copy(manualTotalOverridePaise = parsed)
+                                    amountError = null
+                                    draft = draft.copy(manualTotalOverridePaise = if (input.isBlank() && draft.items.isEmpty()) null else parsed)
+                                } else {
+                                    amountError = "Enter a valid amount."
                                 }
                             },
                             label = { Text("Total Bill (₹)") },
+                            isError = amountError != null,
+                            supportingText = amountError?.let { msg -> { Text(msg) } },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             shape = AMedControlShape,
@@ -667,6 +811,33 @@ fun BillEntrySheet(
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
+
+                        if (draft.manualTotalOverridePaise != null && draft.items.isNotEmpty() && draft.manualTotalOverridePaise != itemsTotalPaise) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            StatusBanner(
+                                message = "Items subtotal: ${CurrencyFormatter.formatPaise(itemsTotalPaise)} (manual total active)",
+                                tone = BannerTone.INFO,
+                                actionLabel = "Reset",
+                                onActionClick = {
+                                    amountError = null
+                                    draft = draft.copy(manualTotalOverridePaise = null)
+                                }
+                            )
+                        }
+
+                        if (isFreeSingleMode) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            StatusBanner(
+                                message = "Net Payable: ₹0 (Free visit)",
+                                tone = BannerTone.INFO
+                            )
+                        } else if (draft.discountPaise > 0L) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            StatusBanner(
+                                message = "Net Payable: ${CurrencyFormatter.formatPaise(netPayablePaise)} (after ${CurrencyFormatter.formatPaise(draft.discountPaise)} discount)",
+                                tone = BannerTone.INFO
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -681,6 +852,7 @@ fun BillEntrySheet(
                                     label = "₹$rupee",
                                     selected = effectiveTotalPaise == paise,
                                     onClick = {
+                                        amountError = null
                                         amountText = rupee.toString()
                                         draft = draft.copy(manualTotalOverridePaise = paise)
                                     }
@@ -719,12 +891,19 @@ fun BillEntrySheet(
                     AurOptionsDrawer(
                         draft = draft,
                         effectiveTotalPaise = effectiveTotalPaise,
-                        onDraftChange = { updated -> draft = updated }
+                        onDraftChange = { updated -> draft = updated },
+                        onInputErrorChange = { err -> moreOptionsError = err }
                     )
                 }
             }
 
             // Sticky thumb-friendly Save Bar
+            val saveButtonLabel = when {
+                isSaving -> "Saving..."
+                isFreeSingleMode -> "Save Free"
+                netPayablePaise > 0L -> "Save ${CurrencyFormatter.formatPaise(netPayablePaise)}"
+                else -> "Save"
+            }
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
             Row(
                 modifier = Modifier
@@ -740,6 +919,10 @@ fun BillEntrySheet(
                     borderColor = AMedColors.PrimaryTeal,
                     contentColor = AMedColors.PrimaryTealDark,
                     onClick = {
+                        if (amountError != null || moreOptionsError != null) {
+                            errorMessage = amountError ?: moreOptionsError
+                            return@OutlinedFlatButton
+                        }
                         shouldFlushDraft = false
                         onSaveVisit(draft, true) { err ->
                             shouldFlushDraft = true
@@ -749,10 +932,14 @@ fun BillEntrySheet(
                     modifier = Modifier.weight(1f)
                 )
                 PrimaryFlatButton(
-                    text = if (isSaving) "Saving..." else "Save",
+                    text = saveButtonLabel,
                     iconRes = R.drawable.ic_lucide_check_circle_2,
                     enabled = !isSaving,
                     onClick = {
+                        if (amountError != null || moreOptionsError != null) {
+                            errorMessage = amountError ?: moreOptionsError
+                            return@PrimaryFlatButton
+                        }
                         shouldFlushDraft = false
                         onSaveVisit(draft, false) { err ->
                             shouldFlushDraft = true
@@ -763,6 +950,34 @@ fun BillEntrySheet(
                 )
             }
         }
+    }
+
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            containerColor = AMedColors.SurfaceCard,
+            shape = AMedCardShape,
+            title = { Text("Clear Bill Draft?", style = AMedTextStyles.SectionTitle) },
+            text = {
+                Text(
+                    "All entered patient details, medicines, and amount on this form will be cleared.",
+                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text("Cancel", style = AMedTextStyles.Label.copy(color = AMedColors.TextMuted))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showClearConfirm = false
+                    performClearAll()
+                }) {
+                    Text("Clear", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                }
+            }
+        )
     }
 }
 

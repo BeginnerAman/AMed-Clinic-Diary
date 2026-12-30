@@ -26,5 +26,6 @@ class CurrencyFormatterTest {
         assertNull(CurrencyFormatter.parseRupeesToPaise("-50"))
         assertNull(CurrencyFormatter.parseRupeesToPaise("12.3.4"))
         assertNull(CurrencyFormatter.parseRupeesToPaise("abc"))
+        assertNull(CurrencyFormatter.parseRupeesToPaise("999999999999999999"))
     }
 }

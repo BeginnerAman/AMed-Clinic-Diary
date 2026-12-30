@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.amed.clinic.core.format.DateFormatters
+import com.amed.clinic.core.security.SessionRoleManager
 import com.amed.clinic.data.local.db.dao.MedicineWithStock
 import com.amed.clinic.data.local.db.dao.PatientWithBalance
 import com.amed.clinic.data.local.db.dao.PeriodTotals
 import com.amed.clinic.data.local.db.dao.VisitWithPatient
 import com.amed.clinic.data.local.db.entities.ComboKitEntity
 import com.amed.clinic.data.local.db.entities.QuickServiceEntity
+import com.amed.clinic.data.local.db.entities.VisitItemEntity
 import com.amed.clinic.data.local.prefs.AppPrefs
 import com.amed.clinic.data.local.prefs.ClinicProfile
 import com.amed.clinic.data.repository.MaintenanceRepository
@@ -21,6 +23,7 @@ import com.amed.clinic.domain.licensing.LicenseManager
 import com.amed.clinic.domain.licensing.LicenseState
 import com.amed.clinic.domain.model.ActorRoles
 import com.amed.clinic.domain.model.AppResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -36,7 +40,8 @@ import kotlinx.coroutines.launch
 data class UndoSnackbarState(
     val visitId: Long,
     val message: String,
-    val warningNote: String? = null
+    val warningNote: String? = null,
+    val createdNewPatient: Boolean = false
 )
 
 @Immutable
@@ -51,48 +56,68 @@ data class AajDashboardData(
     val clinicProfile: ClinicProfile = ClinicProfile()
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AajViewModel(
     private val visitRepo: VisitRepository,
     private val maintenanceRepo: MaintenanceRepository,
     private val prefs: AppPrefs,
-    private val licenseManager: LicenseManager
+    private val licenseManager: LicenseManager,
+    private val sessionRoleManager: SessionRoleManager
 ) : ViewModel() {
 
-    private val todayEpochDay: Long = DateFormatters.todayEpochDay()
+    private val todayEpochDayFlow = MutableStateFlow(DateFormatters.todayEpochDay())
 
     val licenseState: StateFlow<LicenseState> = licenseManager.state
 
-    val dashboardData: StateFlow<AajDashboardData> = combine(
-        visitRepo.observePeriodTotals(todayEpochDay, todayEpochDay),
-        visitRepo.observeVisitsForDate(todayEpochDay),
-        maintenanceRepo.observeSamplePatientCount(),
-        visitRepo.observeComboKits(),
-        visitRepo.observeQuickServices()
-    ) { totals, visits, sampleCount, kits, services ->
-        AajDashboardData(
-            totals = totals,
-            visits = visits,
-            samplePatientCount = sampleCount,
-            comboKits = kits,
-            quickServices = services
-        )
-    }.combine(
+    val dashboardData: StateFlow<AajDashboardData> = todayEpochDayFlow.flatMapLatest { day ->
         combine(
-            visitRepo.observePatientsWithBalance(),
-            visitRepo.observeMedicinesWithStock(todayEpochDay),
-            prefs.clinicProfile
-        ) { patients, meds, profile -> Triple(patients, meds, profile) }
-    ) { base, (patients, meds, profile) ->
-        base.copy(
-            patients = patients,
-            medicines = meds,
-            clinicProfile = profile
-        )
+            visitRepo.observePeriodTotals(day, day),
+            visitRepo.observeVisitsForDate(day),
+            maintenanceRepo.observeSamplePatientCount(),
+            visitRepo.observeComboKits(),
+            visitRepo.observeQuickServices()
+        ) { totals, visits, sampleCount, kits, services ->
+            AajDashboardData(
+                totals = totals,
+                visits = visits,
+                samplePatientCount = sampleCount,
+                comboKits = kits,
+                quickServices = services
+            )
+        }.combine(
+            combine(
+                visitRepo.observePatientsWithBalance(),
+                visitRepo.observeMedicinesWithStock(day),
+                prefs.clinicProfile
+            ) { patients, meds, profile -> Triple(patients, meds, profile) }
+        ) { base, (patients, meds, profile) ->
+            base.copy(
+                patients = patients,
+                medicines = meds,
+                clinicProfile = profile
+            )
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = AajDashboardData()
     )
+
+    fun refreshTodayIfChanged() {
+        val current = DateFormatters.todayEpochDay()
+        if (todayEpochDayFlow.value != current) {
+            todayEpochDayFlow.value = current
+        }
+    }
+
+    private suspend fun resolveActorRole(): String {
+        val helperModeOn = prefs.featureToggles.first().helperModeEnabled
+        return if (helperModeOn && sessionRoleManager.currentRole.value == ActorRoles.HELPER) {
+            ActorRoles.HELPER
+        } else {
+            ActorRoles.OWNER
+        }
+    }
 
     private val _hasSavedDraft = MutableStateFlow(false)
     val hasSavedDraft: StateFlow<Boolean> = _hasSavedDraft.asStateFlow()
@@ -159,11 +184,12 @@ class AajViewModel(
 
         viewModelScope.launch {
             val profile = prefs.clinicProfile.first()
+            val actorRole = resolveActorRole()
             val result = visitRepo.saveVisit(
                 draft = draft,
                 clinicName = profile.clinicName,
                 doctorName = profile.doctorName,
-                actorRole = ActorRoles.OWNER
+                actorRole = actorRole
             )
             _isSaving.value = false
 
@@ -183,7 +209,8 @@ class AajViewModel(
                     showUndoSnackbar(
                         visitId = saved.visitId,
                         message = "Saved - ${saved.patientName}",
-                        warningNote = warn
+                        warningNote = warn,
+                        createdNewPatient = saved.createdNewPatient
                     )
                     onSaved(saved, shareAfterSave)
                 }
@@ -194,11 +221,23 @@ class AajViewModel(
         }
     }
 
-    fun undoVisit(visitId: Long, reasonNote: String = "Undo save") {
+    fun undoVisit(
+        visitId: Long,
+        reasonNote: String = "Undo save",
+        removePatientIfOrphan: Boolean = false
+    ) {
         undoTimerJob?.cancel()
         _undoState.value = null
         viewModelScope.launch {
-            when (val res = visitRepo.undoOrSoftDeleteVisit(visitId, ActorRoles.OWNER, reasonNote)) {
+            val actorRole = resolveActorRole()
+            when (
+                val res = visitRepo.undoOrSoftDeleteVisit(
+                    visitId = visitId,
+                    actorRole = actorRole,
+                    reasonNote = reasonNote,
+                    removePatientIfOrphan = removePatientIfOrphan
+                )
+            ) {
                 is AppResult.Success -> Unit
                 is AppResult.Error -> _bannerError.value = res.message
             }
@@ -214,9 +253,19 @@ class AajViewModel(
         _bannerError.value = null
     }
 
-    private fun showUndoSnackbar(visitId: Long, message: String, warningNote: String?) {
+    private fun showUndoSnackbar(
+        visitId: Long,
+        message: String,
+        warningNote: String?,
+        createdNewPatient: Boolean
+    ) {
         undoTimerJob?.cancel()
-        _undoState.value = UndoSnackbarState(visitId = visitId, message = message, warningNote = warningNote)
+        _undoState.value = UndoSnackbarState(
+            visitId = visitId,
+            message = message,
+            warningNote = warningNote,
+            createdNewPatient = createdNewPatient
+        )
         undoTimerJob = viewModelScope.launch {
             delay(8_000L)
             _undoState.value = null
@@ -225,12 +274,16 @@ class AajViewModel(
 
     fun removeSampleData() {
         viewModelScope.launch {
-            when (val res = maintenanceRepo.removeSampleDataOnly(ActorRoles.OWNER)) {
+            val actorRole = resolveActorRole()
+            when (val res = maintenanceRepo.removeSampleDataOnly(actorRole)) {
                 is AppResult.Success -> Unit
                 is AppResult.Error -> _bannerError.value = res.message
             }
         }
     }
+
+    suspend fun getVisitItems(visitId: Long): List<VisitItemEntity> =
+        visitRepo.getVisitItems(visitId)
 
     suspend fun getParchiText(visit: VisitWithPatient): String {
         val profile = prefs.clinicProfile.first()
@@ -246,11 +299,12 @@ class AajViewModel(
         private val visitRepo: VisitRepository,
         private val maintenanceRepo: MaintenanceRepository,
         private val prefs: AppPrefs,
-        private val licenseManager: LicenseManager
+        private val licenseManager: LicenseManager,
+        private val sessionRoleManager: SessionRoleManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AajViewModel(visitRepo, maintenanceRepo, prefs, licenseManager) as T
+            return AajViewModel(visitRepo, maintenanceRepo, prefs, licenseManager, sessionRoleManager) as T
         }
     }
 }

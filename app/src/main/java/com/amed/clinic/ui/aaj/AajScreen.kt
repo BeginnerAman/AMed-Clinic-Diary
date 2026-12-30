@@ -26,11 +26,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +50,8 @@ import com.amed.clinic.core.format.CurrencyFormatter
 import com.amed.clinic.core.format.DateFormatters
 import com.amed.clinic.core.share.ShareHelper
 import com.amed.clinic.data.local.db.dao.VisitWithPatient
+import com.amed.clinic.data.local.db.entities.ComboKitEntity
+import com.amed.clinic.data.local.db.entities.VisitItemEntity
 import com.amed.clinic.data.repository.VisitDraftPayload
 import com.amed.clinic.domain.licensing.KeyVerificationResult
 import com.amed.clinic.domain.licensing.LicenseState
@@ -88,9 +93,20 @@ fun AajScreen(
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
 
     var activeSheetDraft by remember { mutableStateOf<VisitDraftPayload?>(null) }
+    var pendingKitOverwrite by remember { mutableStateOf<ComboKitEntity?>(null) }
     var showSampleConfirm by remember { mutableStateOf(false) }
     var showLicenseDialog by remember { mutableStateOf(false) }
     var selectedVisitForAction by remember { mutableStateOf<VisitWithPatient?>(null) }
+    var selectedVisitItems by remember { mutableStateOf<List<VisitItemEntity>>(emptyList()) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshTodayIfChanged()
+    }
+
+    LaunchedEffect(selectedVisitForAction?.id) {
+        val v = selectedVisitForAction
+        selectedVisitItems = if (v != null) viewModel.getVisitItems(v.id) else emptyList()
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -304,12 +320,16 @@ fun AajScreen(
                                             showLicenseDialog = true
                                             return@QuickChip
                                         }
-                                        scope.launch {
-                                            val preload = viewModel.loadKitItems(kit)
-                                            activeSheetDraft = VisitDraftPayload(
-                                                complaintNote = kit.name,
-                                                items = preload.items
-                                            )
+                                        if (hasSavedDraft) {
+                                            pendingKitOverwrite = kit
+                                        } else {
+                                            scope.launch {
+                                                val preload = viewModel.loadKitItems(kit)
+                                                activeSheetDraft = VisitDraftPayload(
+                                                    complaintNote = kit.name,
+                                                    items = preload.items
+                                                )
+                                            }
                                         }
                                     }
                                 )
@@ -406,7 +426,12 @@ fun AajScreen(
                             ),
                             modifier = Modifier
                                 .clip(AMedControlShape)
-                                .clickable { viewModel.undoVisit(undo.visitId) }
+                                .clickable {
+                                    viewModel.undoVisit(
+                                        visitId = undo.visitId,
+                                        removePatientIfOrphan = undo.createdNewPatient
+                                    )
+                                }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -486,6 +511,45 @@ fun AajScreen(
         )
     }
 
+    pendingKitOverwrite?.let { kit ->
+        AlertDialog(
+            onDismissRequest = { pendingKitOverwrite = null },
+            containerColor = AMedColors.SurfaceCard,
+            shape = AMedCardShape,
+            title = { Text("Saved Draft Found", style = AMedTextStyles.SectionTitle) },
+            text = {
+                Text(
+                    "You have an unsaved draft bill. Resume it or start a new bill with ${kit.name}?",
+                    style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pendingKitOverwrite = null
+                    scope.launch {
+                        activeSheetDraft = viewModel.loadDraft() ?: VisitDraftPayload()
+                    }
+                }) {
+                    Text("Resume Draft", style = AMedTextStyles.Label.copy(color = AMedColors.PrimaryTealDark))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingKitOverwrite = null
+                    scope.launch {
+                        val preload = viewModel.loadKitItems(kit)
+                        activeSheetDraft = VisitDraftPayload(
+                            complaintNote = kit.name,
+                            items = preload.items
+                        )
+                    }
+                }) {
+                    Text("Replace", style = AMedTextStyles.Label.copy(color = AMedColors.AlertRed, fontWeight = FontWeight.SemiBold))
+                }
+            }
+        )
+    }
+
     selectedVisitForAction?.let { visit ->
         AlertDialog(
             onDismissRequest = { selectedVisitForAction = null },
@@ -499,9 +563,26 @@ fun AajScreen(
                         style = AMedTextStyles.Body.copy(color = AMedColors.TextMuted)
                     )
                     Text(
-                        text = "Bill: ${CurrencyFormatter.formatPaise(visit.netAmountPaise)} (${visit.paymentSummaryMode})",
+                        text = "Bill: ${if (visit.isFree) "Free" else CurrencyFormatter.formatPaise(visit.netAmountPaise)} (${visit.paymentSummaryMode})",
                         style = AMedTextStyles.NumericAmount
                     )
+                    if (visit.discountPaise > 0L && !visit.isFree) {
+                        Text(
+                            text = "Discount: ${CurrencyFormatter.formatPaise(visit.discountPaise)}",
+                            style = AMedTextStyles.Caption
+                        )
+                    }
+                    if (selectedVisitItems.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        selectedVisitItems.forEach { item ->
+                            val dose = item.dosageNote?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+                            Text(
+                                text = "- ${item.itemNameSnapshot} x${item.qtyUnits} ${item.unitLabelSnapshot}$dose",
+                                style = AMedTextStyles.Caption.copy(color = AMedColors.TextPrimary)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = DateFormatters.formatDateTime(visit.visitTimestamp),
                         style = AMedTextStyles.Caption

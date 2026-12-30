@@ -75,7 +75,8 @@ import java.time.LocalDate
 fun AurOptionsDrawer(
     draft: VisitDraftPayload,
     effectiveTotalPaise: Long,
-    onDraftChange: (VisitDraftPayload) -> Unit
+    onDraftChange: (VisitDraftPayload) -> Unit,
+    onInputErrorChange: (String?) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -117,6 +118,10 @@ fun AurOptionsDrawer(
             scope.launch {
                 when (val res = PhotoCompressor.compressFromUri(context, uri, "bill")) {
                     is AppResult.Success -> {
+                        val oldPath = draft.billPhotoPath
+                        if (!oldPath.isNullOrBlank() && oldPath != res.data.absolutePath) {
+                            PhotoCompressor.deletePhotoQuietly(oldPath)
+                        }
                         onDraftChange(draft.copy(billPhotoPath = res.data.absolutePath))
                         photoFeedback = "Photo saved (${(res.data.sizeBytes / 1024L).coerceAtLeast(1L)} KB)"
                     }
@@ -138,6 +143,10 @@ fun AurOptionsDrawer(
             scope.launch {
                 when (val res = PhotoCompressor.compressFromUri(context, uri, "bill")) {
                     is AppResult.Success -> {
+                        val oldPath = draft.billPhotoPath
+                        if (!oldPath.isNullOrBlank() && oldPath != res.data.absolutePath) {
+                            PhotoCompressor.deletePhotoQuietly(oldPath)
+                        }
                         onDraftChange(draft.copy(billPhotoPath = res.data.absolutePath))
                         photoFeedback = "Photo saved (${(res.data.sizeBytes / 1024L).coerceAtLeast(1L)} KB)"
                     }
@@ -151,25 +160,43 @@ fun AurOptionsDrawer(
         }
     }
 
-    var discountText by remember(draft.discountPaise) {
-        mutableStateOf(
-            if (draft.discountPaise == 0L) "" else CurrencyFormatter.formatPaise(draft.discountPaise, false).replace(",", "")
-        )
+    var discountText by remember { mutableStateOf(formatInputPaise(draft.discountPaise)) }
+    var cashText by remember { mutableStateOf(formatInputPaise(draft.splitCashPaise)) }
+    var upiText by remember { mutableStateOf(formatInputPaise(draft.splitUpiPaise)) }
+    var udhaarText by remember { mutableStateOf(formatInputPaise(draft.splitUdhaarPaise)) }
+    var splitInputError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(splitInputError) {
+        onInputErrorChange(splitInputError)
     }
-    var cashText by remember(draft.splitCashPaise) {
-        mutableStateOf(
-            if (draft.splitCashPaise == 0L) "" else CurrencyFormatter.formatPaise(draft.splitCashPaise, false).replace(",", "")
-        )
+
+    // Sync local text fields only when state changes externally (Clear / Fill Rest / preset),
+    // never overwriting active decimal typing like "50." or "50.0".
+    LaunchedEffect(draft.isSplitMode) {
+        if (!draft.isSplitMode && splitInputError != null && CurrencyFormatter.parseRupeesToPaise(discountText) != null) {
+            splitInputError = null
+        }
     }
-    var upiText by remember(draft.splitUpiPaise) {
-        mutableStateOf(
-            if (draft.splitUpiPaise == 0L) "" else CurrencyFormatter.formatPaise(draft.splitUpiPaise, false).replace(",", "")
-        )
+
+    LaunchedEffect(draft.discountPaise) {
+        if (CurrencyFormatter.parseRupeesToPaise(discountText) != draft.discountPaise) {
+            discountText = formatInputPaise(draft.discountPaise)
+        }
     }
-    var udhaarText by remember(draft.splitUdhaarPaise) {
-        mutableStateOf(
-            if (draft.splitUdhaarPaise == 0L) "" else CurrencyFormatter.formatPaise(draft.splitUdhaarPaise, false).replace(",", "")
-        )
+    LaunchedEffect(draft.splitCashPaise) {
+        if (CurrencyFormatter.parseRupeesToPaise(cashText) != draft.splitCashPaise) {
+            cashText = formatInputPaise(draft.splitCashPaise)
+        }
+    }
+    LaunchedEffect(draft.splitUpiPaise) {
+        if (CurrencyFormatter.parseRupeesToPaise(upiText) != draft.splitUpiPaise) {
+            upiText = formatInputPaise(draft.splitUpiPaise)
+        }
+    }
+    LaunchedEffect(draft.splitUdhaarPaise) {
+        if (CurrencyFormatter.parseRupeesToPaise(udhaarText) != draft.splitUdhaarPaise) {
+            udhaarText = formatInputPaise(draft.splitUdhaarPaise)
+        }
     }
 
     val colors = OutlinedTextFieldDefaults.colors(
@@ -218,13 +245,18 @@ fun AurOptionsDrawer(
             HorizontalDivider(thickness = 1.dp, color = AMedColors.Border)
             Spacer(modifier = Modifier.height(10.dp))
 
-            // 1. Discount (Chhoot)
+            // 1. Discount
             OutlinedTextField(
                 value = discountText,
                 onValueChange = { input ->
                     discountText = input
                     val parsed = CurrencyFormatter.parseRupeesToPaise(input)
-                    if (parsed != null) onDraftChange(draft.copy(discountPaise = parsed))
+                    if (parsed != null) {
+                        splitInputError = null
+                        onDraftChange(draft.copy(discountPaise = parsed))
+                    } else {
+                        splitInputError = "Enter a valid discount amount."
+                    }
                 },
                 label = { Text("Discount (₹)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -265,8 +297,13 @@ fun AurOptionsDrawer(
                         value = cashText,
                         onValueChange = { input ->
                             cashText = input
-                            val p = CurrencyFormatter.parseRupeesToPaise(input) ?: 0L
-                            onDraftChange(draft.copy(splitCashPaise = p))
+                            val p = CurrencyFormatter.parseRupeesToPaise(input)
+                            if (p != null) {
+                                splitInputError = null
+                                onDraftChange(draft.copy(splitCashPaise = p))
+                            } else {
+                                splitInputError = "Enter a valid Cash amount."
+                            }
                         },
                         label = { Text("Cash") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -279,8 +316,13 @@ fun AurOptionsDrawer(
                         value = upiText,
                         onValueChange = { input ->
                             upiText = input
-                            val p = CurrencyFormatter.parseRupeesToPaise(input) ?: 0L
-                            onDraftChange(draft.copy(splitUpiPaise = p))
+                            val p = CurrencyFormatter.parseRupeesToPaise(input)
+                            if (p != null) {
+                                splitInputError = null
+                                onDraftChange(draft.copy(splitUpiPaise = p))
+                            } else {
+                                splitInputError = "Enter a valid UPI amount."
+                            }
                         },
                         label = { Text("UPI") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -293,8 +335,13 @@ fun AurOptionsDrawer(
                         value = udhaarText,
                         onValueChange = { input ->
                             udhaarText = input
-                            val p = CurrencyFormatter.parseRupeesToPaise(input) ?: 0L
-                            onDraftChange(draft.copy(splitUdhaarPaise = p))
+                            val p = CurrencyFormatter.parseRupeesToPaise(input)
+                            if (p != null) {
+                                splitInputError = null
+                                onDraftChange(draft.copy(splitUdhaarPaise = p))
+                            } else {
+                                splitInputError = "Enter a valid Due amount."
+                            }
                         },
                         label = { Text("Due") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -304,17 +351,61 @@ fun AurOptionsDrawer(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                val netTarget = (effectiveTotalPaise - draft.discountPaise).coerceAtLeast(0L)
+                val remaining = netTarget - (draft.splitCashPaise + draft.splitUpiPaise + draft.splitUdhaarPaise)
+                if (remaining > 0L) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Rest ${CurrencyFormatter.formatPaise(remaining)} ->",
+                            style = AMedTextStyles.Caption.copy(color = AMedColors.TextMuted)
+                        )
+                        QuickChip(
+                            label = "Cash",
+                            selected = false,
+                            onClick = {
+                                splitInputError = null
+                                onDraftChange(draft.copy(splitCashPaise = draft.splitCashPaise + remaining))
+                            }
+                        )
+                        QuickChip(
+                            label = "UPI",
+                            selected = false,
+                            onClick = {
+                                splitInputError = null
+                                onDraftChange(draft.copy(splitUpiPaise = draft.splitUpiPaise + remaining))
+                            }
+                        )
+                        QuickChip(
+                            label = "Due",
+                            selected = false,
+                            onClick = {
+                                splitInputError = null
+                                onDraftChange(draft.copy(splitUdhaarPaise = draft.splitUdhaarPaise + remaining))
+                            }
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(6.dp))
-                val check = SplitPaymentValidator.validateSplit(
-                    totalAmountPaise = effectiveTotalPaise,
-                    discountPaise = draft.discountPaise,
-                    cashPaise = draft.splitCashPaise,
-                    upiPaise = draft.splitUpiPaise,
-                    udhaarPaise = draft.splitUdhaarPaise
-                )
-                when (check) {
-                    is PaymentValidationResult.Valid -> StatusBanner("Split balanced (${CurrencyFormatter.formatPaise(check.breakdown.netAmountPaise)})", BannerTone.SUCCESS)
-                    is PaymentValidationResult.Invalid -> StatusBanner(check.message, BannerTone.WARNING)
+                val activeErr = splitInputError
+                if (activeErr != null) {
+                    StatusBanner(activeErr, BannerTone.ERROR)
+                } else {
+                    val check = SplitPaymentValidator.validateSplit(
+                        totalAmountPaise = effectiveTotalPaise,
+                        discountPaise = draft.discountPaise,
+                        cashPaise = draft.splitCashPaise,
+                        upiPaise = draft.splitUpiPaise,
+                        udhaarPaise = draft.splitUdhaarPaise
+                    )
+                    when (check) {
+                        is PaymentValidationResult.Valid -> StatusBanner("Split balanced (${CurrencyFormatter.formatPaise(check.breakdown.netAmountPaise)})", BannerTone.SUCCESS)
+                        is PaymentValidationResult.Invalid -> StatusBanner(check.message, BannerTone.WARNING)
+                    }
                 }
             }
 
@@ -451,4 +542,8 @@ fun AurOptionsDrawer(
             }
         }
     }
+}
+
+private fun formatInputPaise(paise: Long): String {
+    return if (paise == 0L) "" else CurrencyFormatter.formatPaise(paise, includeSymbol = false).replace(",", "")
 }

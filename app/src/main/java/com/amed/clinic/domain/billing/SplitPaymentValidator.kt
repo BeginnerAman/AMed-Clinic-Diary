@@ -52,6 +52,10 @@ object SplitPaymentValidator {
             )
         }
 
+        if (totalAmountPaise == 0L) {
+            return PaymentValidationResult.Invalid("Enter bill amount (or select Free).")
+        }
+
         val net = totalAmountPaise - discountPaise
         val cash = if (mode == PaymentModes.CASH) net else 0L
         val upi = if (mode == PaymentModes.UPI) net else 0L
@@ -87,6 +91,9 @@ object SplitPaymentValidator {
         }
         if (discountPaise > totalAmountPaise) {
             return PaymentValidationResult.Invalid("Discount cannot exceed total bill.")
+        }
+        if (totalAmountPaise == 0L) {
+            return PaymentValidationResult.Invalid("Enter bill amount (or turn off Split and select Free).")
         }
 
         val net = totalAmountPaise - discountPaise

@@ -53,4 +53,13 @@ class SplitPaymentValidatorTest {
         assertTrue(SplitPaymentValidator.validateSingleMode(-100L, 0L, PaymentModes.CASH) is PaymentValidationResult.Invalid)
         assertTrue(SplitPaymentValidator.validateSingleMode(5000L, 6000L, PaymentModes.CASH) is PaymentValidationResult.Invalid)
     }
+
+    @Test
+    fun rejectsZeroNonFreeBillAndAllowsZeroFree() {
+        assertTrue(SplitPaymentValidator.validateSingleMode(0L, 0L, PaymentModes.CASH) is PaymentValidationResult.Invalid)
+        assertTrue(SplitPaymentValidator.validateSingleMode(0L, 0L, PaymentModes.UPI) is PaymentValidationResult.Invalid)
+        assertTrue(SplitPaymentValidator.validateSingleMode(0L, 0L, PaymentModes.UDHAAR) is PaymentValidationResult.Invalid)
+        assertTrue(SplitPaymentValidator.validateSplit(0L, 0L, 0L, 0L, 0L) is PaymentValidationResult.Invalid)
+        assertTrue(SplitPaymentValidator.validateSingleMode(0L, 0L, PaymentModes.MUFT) is PaymentValidationResult.Valid)
+    }
 }

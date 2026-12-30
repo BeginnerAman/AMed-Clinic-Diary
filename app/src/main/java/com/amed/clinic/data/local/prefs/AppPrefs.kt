@@ -102,6 +102,13 @@ class AppPrefs(private val context: Context) {
         return if (hash.isNotEmpty() && salt.isNotEmpty()) hash to salt else null
     }
 
+    suspend fun clearOwnerPin() {
+        store.edit { p ->
+            p.remove(KEY_OWNER_PIN_HASH)
+            p.remove(KEY_OWNER_PIN_SALT)
+        }
+    }
+
     // Seed flag
     suspend fun isSeedCompleted(): Boolean {
         return store.data.first()[KEY_SEED_COMPLETED] ?: false

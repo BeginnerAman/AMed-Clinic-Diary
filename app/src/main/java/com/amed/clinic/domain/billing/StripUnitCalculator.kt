@@ -10,10 +10,10 @@ import kotlin.math.abs
 object StripUnitCalculator {
 
     fun toTotalUnits(strips: Int, looseUnits: Int, unitsPerStrip: Int): Int {
-        val safePerStrip = unitsPerStrip.coerceAtLeast(1)
-        val safeStrips = strips.coerceAtLeast(0)
-        val safeLoose = looseUnits.coerceAtLeast(0)
-        return (safeStrips * safePerStrip) + safeLoose
+        val safePerStrip = unitsPerStrip.coerceAtLeast(1).toLong()
+        val safeStrips = strips.coerceAtLeast(0).toLong()
+        val safeLoose = looseUnits.coerceAtLeast(0).toLong()
+        return (safeStrips * safePerStrip + safeLoose).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
     /**

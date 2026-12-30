@@ -51,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -333,6 +334,7 @@ fun BackupSheet(
 
     if (showExportPinDialog) {
         var pin by remember { mutableStateOf("") }
+        var showPin by remember { mutableStateOf(false) }
         var err by remember { mutableStateOf<String?>(null) }
         AMedFormDialog(
             title = "Set Backup PIN",
@@ -366,7 +368,17 @@ fun BackupSheet(
                 value = pin,
                 onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); err = null },
                 label = { Text("PIN (4-8 digits)") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showPin) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPin = !showPin }) {
+                        Icon(
+                            painter = painterResource(id = if (showPin) R.drawable.ic_lucide_eye_off else R.drawable.ic_lucide_eye),
+                            contentDescription = if (showPin) "Hide PIN" else "Show PIN",
+                            tint = AMedColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 singleLine = true,
                 shape = AMedControlShape,
@@ -379,6 +391,7 @@ fun BackupSheet(
 
     if (showRestorePinDialog) {
         var pin by remember { mutableStateOf("") }
+        var showPin by remember { mutableStateOf(false) }
         var err by remember { mutableStateOf<String?>(null) }
         AMedFormDialog(
             title = "Enter Backup PIN",
@@ -409,7 +422,17 @@ fun BackupSheet(
                 value = pin,
                 onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); err = null },
                 label = { Text("Encrypted Backup PIN") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showPin) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPin = !showPin }) {
+                        Icon(
+                            painter = painterResource(id = if (showPin) R.drawable.ic_lucide_eye_off else R.drawable.ic_lucide_eye),
+                            contentDescription = if (showPin) "Hide PIN" else "Show PIN",
+                            tint = AMedColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 singleLine = true,
                 shape = AMedControlShape,

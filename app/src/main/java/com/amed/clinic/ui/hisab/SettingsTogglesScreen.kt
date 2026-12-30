@@ -371,16 +371,9 @@ fun HisabScreen(container: AppContainer) {
                         checked = toggles.helperModeEnabled,
                         onCheckedChange = { wantOn ->
                             if (wantOn) {
-                                scope.launch {
-                                    val pinPair = container.prefs.getOwnerPinHashPair()
-                                    if (pinPair == null) {
-                                        showSetPinDialog = {
-                                            scope.launch {
-                                                container.prefs.setHelperMode(true)
-                                                container.sessionRoleManager.lockToHelper()
-                                            }
-                                        }
-                                    } else {
+                                // Always ask for a fresh PIN when enabling Staff Mode so forgotten old PINs never lock out the owner.
+                                showSetPinDialog = {
+                                    scope.launch {
                                         container.prefs.setHelperMode(true)
                                         container.sessionRoleManager.lockToHelper()
                                     }
@@ -388,6 +381,7 @@ fun HisabScreen(container: AppContainer) {
                             } else {
                                 requireOwner {
                                     scope.launch {
+                                        container.prefs.clearOwnerPin()
                                         container.prefs.setHelperMode(false)
                                         container.sessionRoleManager.unlockAsOwner()
                                     }

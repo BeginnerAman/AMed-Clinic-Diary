@@ -240,7 +240,7 @@ fun MedicineFormDialog(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = perStripText,
-                onValueChange = { perStripText = it.filter { c -> c.isDigit() }.take(3) },
+                onValueChange = { perStripText = it.filter { c -> c.isDigit() }.take(5) },
                 label = { Text("Units / Pack", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -250,7 +250,7 @@ fun MedicineFormDialog(
             )
             OutlinedTextField(
                 value = lowText,
-                onValueChange = { lowText = it.filter { c -> c.isDigit() }.take(4) },
+                onValueChange = { lowText = it.filter { c -> c.isDigit() }.take(6) },
                 label = { Text("Low Alert", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -288,7 +288,7 @@ fun MedicineFormDialog(
         if (existing == null) {
             OutlinedTextField(
                 value = openingStripsText,
-                onValueChange = { openingStripsText = it.filter { c -> c.isDigit() }.take(4) },
+                onValueChange = { openingStripsText = it.filter { c -> c.isDigit() }.take(6) },
                 label = { Text("Opening Stock ($pluralPackHintWord)", maxLines = 1) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -409,7 +409,7 @@ fun StockInwardDialog(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = stripsText,
-                onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
                 label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Quantity") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -420,7 +420,7 @@ fun StockInwardDialog(
             if (medicine.unitsPerStrip > 1) {
                 OutlinedTextField(
                     value = looseText,
-                    onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                    onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
                     label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
@@ -470,7 +470,8 @@ fun StockInwardDialog(
                 OutlinedTextField(
                     value = batchText,
                     onValueChange = { batchText = it.uppercase() },
-                    label = { Text("Batch (Opt.)") },
+                    label = { Text("Batch No.", maxLines = 1) },
+                    placeholder = { Text("Optional") },
                     singleLine = true,
                     shape = AMedControlShape,
                     colors = colors,
@@ -483,8 +484,8 @@ fun StockInwardDialog(
                         expiryText = if (digits.length > 2) "${digits.substring(0, 2)}/${digits.substring(2)}" else digits
                         errorMsg = null
                     },
-                    label = { Text("Expiry MM/YYYY") },
-                    placeholder = { Text("08/2027") },
+                    label = { Text("Expiry", maxLines = 1) },
+                    placeholder = { Text("MM/YYYY") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     shape = AMedControlShape,
@@ -563,7 +564,7 @@ fun AdjustStockDialog(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = stripsText,
-                onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                onValueChange = { stripsText = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
                 label = { Text(if (medicine.unitsPerStrip > 1) "Strips / Boxes" else "Exact Count") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -574,7 +575,7 @@ fun AdjustStockDialog(
             if (medicine.unitsPerStrip > 1) {
                 OutlinedTextField(
                     value = looseText,
-                    onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(4); errorMsg = null },
+                    onValueChange = { looseText = it.filter { c -> c.isDigit() }.take(6); errorMsg = null },
                     label = { Text("Loose ${UnitTypes.singularLabel(medicine.unitType)}") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,

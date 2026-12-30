@@ -19,6 +19,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ import com.amed.clinic.ui.theme.AMedColors
 import com.amed.clinic.ui.theme.AMedControlShape
 import com.amed.clinic.ui.theme.AMedTextStyles
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 
 @Composable
@@ -65,13 +67,19 @@ fun UpdateAvailableDialog(
     var downloadedBytes by remember { mutableLongStateOf(0L) }
     var totalBytes by remember { mutableLongStateOf(0L) }
     var waitingForPermission by remember { mutableStateOf(false) }
+    var cachedApk by remember { mutableStateOf<File?>(null) }
     var statusMsg by remember { mutableStateOf<Pair<String, BannerTone>?>(null) }
+
+    LaunchedEffect(info.versionName, info.sha256) {
+        cachedApk = updater.getCachedApkIfValid(info)
+    }
 
     // Smoothly notify when user returns from "Install unknown apps" Settings screen.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (waitingForPermission && updater.canInstallUnknownApps()) {
             waitingForPermission = false
-            statusMsg = "Permission enabled. Tap Update Now to continue." to BannerTone.SUCCESS
+            val btn = if (cachedApk != null) "Install Now" else "Update Now"
+            statusMsg = "Permission enabled. Tap $btn to continue." to BannerTone.SUCCESS
         }
     }
 
@@ -265,17 +273,34 @@ fun UpdateAvailableDialog(
 
                 statusMsg?.let { (msg, tone) -> StatusBanner(msg, tone) }
 
+                if (cachedApk != null && !downloading && statusMsg == null) {
+                    StatusBanner(
+                        message = "Ready to install. Tap below to update.",
+                        tone = BannerTone.INFO
+                    )
+                }
+
                 // Actions
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     PrimaryFlatButton(
-                        text = if (downloading) "Downloading..." else "Update Now",
-                        iconRes = R.drawable.ic_lucide_download,
+                        text = when {
+                            downloading -> "Downloading..."
+                            cachedApk != null -> "Install Now"
+                            else -> "Update Now"
+                        },
+                        iconRes = if (cachedApk != null) R.drawable.ic_lucide_check_circle_2 else R.drawable.ic_lucide_download,
                         enabled = !downloading,
                         onClick = {
                             if (!updater.canInstallUnknownApps()) {
                                 waitingForPermission = true
                                 statusMsg = "Enable 'Install unknown apps' for AMed, then return here." to BannerTone.WARNING
                                 updater.openInstallPermissionSettings(context)
+                                return@PrimaryFlatButton
+                            }
+                            val readyFile = cachedApk
+                            if (readyFile != null && readyFile.exists()) {
+                                updater.launchApkInstaller(context, readyFile)
+                                onDismiss()
                                 return@PrimaryFlatButton
                             }
                             downloading = true
@@ -289,6 +314,7 @@ fun UpdateAvailableDialog(
                                 }
                                 when (res) {
                                     is AppResult.Success -> {
+                                        cachedApk = res.data
                                         updater.launchApkInstaller(context, res.data)
                                         onDismiss()
                                     }

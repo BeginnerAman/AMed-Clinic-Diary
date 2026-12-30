@@ -65,14 +65,19 @@ class GitHubUpdater(
      * Auto-clears stale cache once the app has been updated to that version or newer.
      */
     suspend fun loadCachedUpdate(): RemoteVersionInfo? = withContext(Dispatchers.IO) {
-        val raw = prefs.getCachedUpdateJson() ?: return@withContext null
+        val raw = prefs.getCachedUpdateJson() ?: run {
+            cleanupOldCachedApks(keepVersionName = null)
+            return@withContext null
+        }
         val info = runCatching { json.decodeFromString<RemoteVersionInfo>(raw) }.getOrNull()
         if (info != null && info.versionCode > BuildConfig.VERSION_CODE) {
             _availableUpdate.value = info
+            cleanupOldCachedApks(keepVersionName = info.versionName)
             info
         } else {
             prefs.saveCachedUpdateJson(null)
             _availableUpdate.value = null
+            cleanupOldCachedApks(keepVersionName = null)
             null
         }
     }
@@ -151,13 +156,38 @@ class GitHubUpdater(
         }
     }
 
+    /**
+     * Returns the already-downloaded APK file if it exists and matches the expected SHA-256
+     * (so cancelling the Android installer never forces a re-download).
+     */
+    suspend fun getCachedApkIfValid(info: RemoteVersionInfo): File? = withContext(Dispatchers.IO) {
+        val outFile = File(File(appContext.cacheDir, "updates"), "AMed-${info.versionName}.apk")
+        if (!outFile.exists() || outFile.length() <= 0L) return@withContext null
+        if (info.sha256.isBlank()) return@withContext outFile
+        if (computeSha256(outFile).equals(info.sha256.trim(), ignoreCase = true)) {
+            outFile
+        } else {
+            runCatching { outFile.delete() }
+            null
+        }
+    }
+
     suspend fun downloadAndVerifyApk(
         info: RemoteVersionInfo,
         onProgress: (bytesRead: Long, totalBytes: Long) -> Unit = { _, _ -> }
     ): AppResult<File> = withContext(Dispatchers.IO) {
         runCatching {
+            // Reuse valid already-downloaded APK without hitting the network again.
+            getCachedApkIfValid(info)?.let { cached ->
+                val len = cached.length()
+                onProgress(len, len)
+                return@runCatching cached
+            }
+
             val updatesDir = File(appContext.cacheDir, "updates").apply { mkdirs() }
             val outFile = File(updatesDir, "AMed-${info.versionName}.apk")
+            val partFile = File(updatesDir, "AMed-${info.versionName}.apk.part")
+            if (partFile.exists()) runCatching { partFile.delete() }
 
             val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
@@ -172,7 +202,7 @@ class GitHubUpdater(
                 var downloaded = 0L
                 var lastReportBytes = 0L
                 it.inputStream.use { input ->
-                    outFile.outputStream().use { output ->
+                    partFile.outputStream().use { output ->
                         val buf = ByteArray(8192)
                         var read = input.read(buf)
                         while (read != -1) {
@@ -190,27 +220,52 @@ class GitHubUpdater(
             }
 
             if (info.sha256.isNotBlank()) {
-                val digest = MessageDigest.getInstance("SHA-256")
-                outFile.inputStream().use { input ->
-                    val buf = ByteArray(8192)
-                    var read = input.read(buf)
-                    while (read != -1) {
-                        digest.update(buf, 0, read)
-                        read = input.read(buf)
-                    }
-                }
-                val hex = digest.digest().joinToString("") { "%02x".format(it) }
+                val hex = computeSha256(partFile)
                 if (!hex.equals(info.sha256.trim(), ignoreCase = true)) {
-                    outFile.delete()
-                    throw SecurityException("APK checksum verification failed. Download cancelled.")
+                    partFile.delete()
+                    throw SecurityException("Update file was incomplete. Please try again.")
                 }
             }
 
+            if (outFile.exists()) outFile.delete()
+            if (!partFile.renameTo(outFile)) {
+                partFile.copyTo(outFile, overwrite = true)
+                partFile.delete()
+            }
+            cleanupOldCachedApks(keepVersionName = info.versionName)
             outFile
         }.fold(
             onSuccess = { AppResult.Success(it) },
             onFailure = { AppResult.Error(it.message ?: "Update download failed.", it) }
         )
+    }
+
+    private fun computeSha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(8192)
+            var read = input.read(buf)
+            while (read != -1) {
+                digest.update(buf, 0, read)
+                read = input.read(buf)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun cleanupOldCachedApks(keepVersionName: String?) {
+        runCatching {
+            val updatesDir = File(appContext.cacheDir, "updates")
+            if (!updatesDir.exists()) return@runCatching
+            val keepFile = keepVersionName?.let { "AMed-$it.apk" }
+            updatesDir.listFiles()?.forEach { f ->
+                val isCurrentApk = keepFile != null && f.name == keepFile
+                val isOutdatedInstalled = f.name == "AMed-${BuildConfig.VERSION_NAME}.apk"
+                if (isOutdatedInstalled || (!isCurrentApk && f.name.endsWith(".apk"))) {
+                    f.delete()
+                }
+            }
+        }
     }
 
     fun canInstallUnknownApps(): Boolean {

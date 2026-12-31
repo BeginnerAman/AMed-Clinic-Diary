@@ -1,8 +1,8 @@
 {
-  "versionCode": 15,
-  "versionName": "1.1.3",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.1.3/AMed-v1.1.3.apk",
-  "sha256": "8fa872d8ec21f17b4e8cd7df7ee337a04f8e40f241afd3c28840659cb9f88fa2",
+  "versionCode": 16,
+  "versionName": "1.1.4",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.1.4/AMed-v1.1.4.apk",
+  "sha256": "7013475c2acf5ce4c57853e72d9faa190d98b123e366df7eea871112bbe2c939",
   "minSupportedCode": 1,
-  "changelog": "- Faster in-app update checks with cache-busting headers, ON_RESUME checks, and GitHub API fallback\n- Added live Active / Lifetime / Trial / Expired license pill on the Today header\n- Added live plan status & colored badge inside Accounts -> License & Plan\n- Added clean License Activated confirmation card and Membership Plan summary inside AMed License"
+  "changelog": "- Upgraded Today visit detail popup to match the flat AMed dialog style\n- Replaced remaining raw payment codes (CASH/UDHAAR) with clean labels (Cash/Due) across Today, Expense, and Patient History\n- Applied consistent teal focus borders across all Wholesaler dialog input fields\n- Added single-line label safety (maxLines = 1) on compact side-by-side inputs for large font scaling\n- Cleaned minor wording in Backup & audit strings"
 }

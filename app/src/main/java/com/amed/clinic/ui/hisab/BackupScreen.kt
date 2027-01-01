@@ -457,10 +457,11 @@ fun BackupSheet(
                     iconRes = R.drawable.ic_lucide_check_circle_2,
                     onClick = {
                         val staged = preview.stagedDir
+                        val manifestTrialStart = preview.manifest.trialStartEpochDay
                         restorePreview = null
                         busy = true
                         scope.launch {
-                            when (val res = backupManager.applyStagedRestore(staged)) {
+                            when (val res = backupManager.applyStagedRestore(staged, manifestTrialStart)) {
                                 is AppResult.Success -> {
                                     // Restart app cleanly to reopen fresh restored Room database.
                                     val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)

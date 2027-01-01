@@ -4,6 +4,7 @@ import android.content.Context
 import com.amed.clinic.core.security.SessionRoleManager
 import com.amed.clinic.data.backup.BackupManager
 import com.amed.clinic.data.local.db.AMedDatabase
+import com.amed.clinic.data.local.db.EarliestRecordScanner
 import com.amed.clinic.data.local.db.seed.DatabaseSeeder
 import com.amed.clinic.data.local.prefs.AppPrefs
 import com.amed.clinic.data.repository.AccountRepository
@@ -28,7 +29,13 @@ class AppContainer(context: Context) {
     val inventoryRepository: InventoryRepository by lazy { InventoryRepository(database) }
     val visitRepository: VisitRepository by lazy { VisitRepository(database) }
     val accountRepository: AccountRepository by lazy { AccountRepository(database) }
-    val licenseManager: LicenseManager by lazy { LicenseManager(appContext, prefs) }
+    val licenseManager: LicenseManager by lazy {
+        LicenseManager(
+            context = appContext,
+            prefs = prefs,
+            earliestRecordDayProvider = { EarliestRecordScanner.readFromRoom(database) }
+        )
+    }
     val sessionRoleManager: SessionRoleManager by lazy { SessionRoleManager() }
     val backupManager: BackupManager by lazy { BackupManager(appContext, database, prefs) }
     val githubUpdater: GitHubUpdater by lazy { GitHubUpdater(appContext, prefs) }

@@ -144,6 +144,26 @@ class AppPrefs(private val context: Context) {
         return result
     }
 
+    /**
+     * Ratchets `trial_start_epoch_day` backwards when an older genuine record or backup
+     * manifest is detected. Never pushes the trial start date forward.
+     */
+    suspend fun ratchetTrialStartDay(candidateEpochDay: Long): Long {
+        var result = candidateEpochDay
+        store.edit { p ->
+            val existing = p[KEY_TRIAL_START_DAY] ?: 0L
+            result = when {
+                candidateEpochDay <= 0L -> existing
+                existing == 0L || candidateEpochDay < existing -> {
+                    p[KEY_TRIAL_START_DAY] = candidateEpochDay
+                    candidateEpochDay
+                }
+                else -> existing
+            }
+        }
+        return result
+    }
+
     suspend fun updateLastSeenTimestamp(timestampMs: Long) {
         store.edit { p ->
             val prev = p[KEY_LAST_SEEN_MS] ?: 0L

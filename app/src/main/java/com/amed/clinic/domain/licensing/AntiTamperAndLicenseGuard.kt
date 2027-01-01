@@ -50,6 +50,23 @@ sealed interface LicenseState {
 }
 
 /**
+ * Pure Kotlin helper that prevents clearing app data + restoring an older backup
+ * from resetting the 15-day trial window. Only ratchets backwards, never forwards.
+ */
+object TrialAntiResetCalculator {
+    fun resolveEarliestTrialStartDay(
+        currentTrialStartDay: Long,
+        manifestTrialStartDay: Long = 0L,
+        earliestRecordEpochDay: Long = 0L,
+        todayEpochDay: Long
+    ): Long {
+        val candidates = listOf(currentTrialStartDay, manifestTrialStartDay, earliestRecordEpochDay)
+            .filter { it > 0L && it <= todayEpochDay }
+        return candidates.minOrNull() ?: todayEpochDay
+    }
+}
+
+/**
  * Pure Kotlin evaluator for trial, active offline license, read-only fallback,
  * and non-bricking anti-date-tampering checks.
  */

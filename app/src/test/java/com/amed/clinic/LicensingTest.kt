@@ -6,6 +6,7 @@ import com.amed.clinic.domain.licensing.HmacLicenseVerifier
 import com.amed.clinic.domain.licensing.KeyVerificationResult
 import com.amed.clinic.domain.licensing.LicensePlan
 import com.amed.clinic.domain.licensing.LicenseState
+import com.amed.clinic.domain.licensing.TrialAntiResetCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -170,6 +171,67 @@ class LicensingTest {
         ltState as LicenseState.Licensed
         assertNull(ltState.daysLeft)
         assertFalse(ltState.showRenewalBanner)
+    }
+
+    @Test
+    fun preventsTrialResetAfterClearDataAndBackupRestore() {
+        val device = DeviceIdProvider.formatDeviceIdFromRaw("device_restore")
+        val today = 20520L
+        val nowMs = 1_760_000_000_000L
+
+        // Clear data sets currentTrialStartDay = today, but backup manifest has day - 18
+        val fromManifest = TrialAntiResetCalculator.resolveEarliestTrialStartDay(
+            currentTrialStartDay = today,
+            manifestTrialStartDay = today - 18L,
+            earliestRecordEpochDay = 0L,
+            todayEpochDay = today
+        )
+        assertEquals(today - 18L, fromManifest)
+
+        // Tampered manifest (0L), but genuine DB visit was created 20 days ago -> still caught
+        val fromDb = TrialAntiResetCalculator.resolveEarliestTrialStartDay(
+            currentTrialStartDay = today,
+            manifestTrialStartDay = 0L,
+            earliestRecordEpochDay = today - 20L,
+            todayEpochDay = today
+        )
+        assertEquals(today - 20L, fromDb)
+
+        // Evaluating with the ratcheted start day immediately locks trial into ReadOnlyExpired
+        val lockedState = AntiTamperAndLicenseGuard.evaluate(
+            deviceId = device, nowMs = nowMs, todayEpochDay = today,
+            trialStartEpochDay = fromDb, trialDays = 15,
+            lastSeenTimestampMs = nowMs, licenseKey = "", secret = testSecret
+        )
+        assertTrue(lockedState is LicenseState.ReadOnlyExpired)
+        assertFalse(lockedState.canWriteData)
+
+        // Brand-new user with no records and fresh manifest keeps full 15-day trial
+        val fresh = TrialAntiResetCalculator.resolveEarliestTrialStartDay(
+            currentTrialStartDay = today,
+            manifestTrialStartDay = 0L,
+            earliestRecordEpochDay = 0L,
+            todayEpochDay = today
+        )
+        assertEquals(today, fresh)
+
+        // Bogus future timestamp is ignored
+        val ignoreFuture = TrialAntiResetCalculator.resolveEarliestTrialStartDay(
+            currentTrialStartDay = today,
+            manifestTrialStartDay = today + 30L,
+            earliestRecordEpochDay = today + 5L,
+            todayEpochDay = today
+        )
+        assertEquals(today, ignoreFuture)
+
+        // Never pushes an already-older stored start date forward
+        val keepOlder = TrialAntiResetCalculator.resolveEarliestTrialStartDay(
+            currentTrialStartDay = today - 10L,
+            manifestTrialStartDay = today - 2L,
+            earliestRecordEpochDay = today - 3L,
+            todayEpochDay = today
+        )
+        assertEquals(today - 10L, keepOlder)
     }
 
     @Test

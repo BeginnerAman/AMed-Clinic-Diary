@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.first
 
 class LicenseManager(
     context: Context,
-    private val prefs: AppPrefs
+    private val prefs: AppPrefs,
+    private val earliestRecordDayProvider: (suspend () -> Long)? = null
 ) {
     private val appContext = context.applicationContext
     val deviceId: String by lazy { DeviceIdProvider.getDeviceId(appContext) }
@@ -24,14 +25,23 @@ class LicenseManager(
     suspend fun refresh(): LicenseState {
         val nowMs = System.currentTimeMillis()
         val today = DateFormatters.todayEpochDay()
-        val trialStart = prefs.ensureTrialStartDay(today)
+        val storedTrialStart = prefs.ensureTrialStartDay(today)
+        val earliestDbDay = runCatching { earliestRecordDayProvider?.invoke() ?: 0L }.getOrDefault(0L)
+        val effectiveTrialStart = TrialAntiResetCalculator.resolveEarliestTrialStartDay(
+            currentTrialStartDay = storedTrialStart,
+            earliestRecordEpochDay = earliestDbDay,
+            todayEpochDay = today
+        )
+        if (effectiveTrialStart < storedTrialStart) {
+            prefs.ratchetTrialStartDay(effectiveTrialStart)
+        }
         val lp = prefs.licensePrefs.first()
 
         val evaluated = AntiTamperAndLicenseGuard.evaluate(
             deviceId = deviceId,
             nowMs = nowMs,
             todayEpochDay = today,
-            trialStartEpochDay = trialStart,
+            trialStartEpochDay = effectiveTrialStart,
             trialDays = BuildConfig.TRIAL_DAYS,
             lastSeenTimestampMs = lp.lastSeenTimestampMs,
             licenseKey = lp.licenseKey,

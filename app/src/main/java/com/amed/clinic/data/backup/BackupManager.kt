@@ -6,9 +6,12 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
+import com.amed.clinic.core.format.DateFormatters
 import com.amed.clinic.core.security.BackupCrypto
 import com.amed.clinic.data.local.db.AMedDatabase
+import com.amed.clinic.data.local.db.EarliestRecordScanner
 import com.amed.clinic.data.local.prefs.AppPrefs
+import com.amed.clinic.domain.licensing.TrialAntiResetCalculator
 import com.amed.clinic.domain.model.AppResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -36,7 +39,8 @@ data class BackupManifest(
     val visitsCount: Int,
     val medicinesCount: Int,
     val photosCount: Int,
-    val includesPhotos: Boolean
+    val includesPhotos: Boolean,
+    val trialStartEpochDay: Long = 0L
 )
 
 data class BackupPreview(
@@ -92,13 +96,15 @@ class BackupManager(
             emptyList()
         }
 
+        val currentTrialStartDay = runCatching { prefs.licensePrefs.first().trialStartEpochDay }.getOrDefault(0L)
         val manifest = BackupManifest(
             createdAtMs = System.currentTimeMillis(),
             patientsCount = patientsCount,
             visitsCount = visitsCount,
             medicinesCount = medsCount,
             photosCount = photoFiles.size,
-            includesPhotos = includePhotos
+            includesPhotos = includePhotos,
+            trialStartEpochDay = currentTrialStartDay
         )
 
         val baos = ByteArrayOutputStream()
@@ -327,12 +333,27 @@ class BackupManager(
 
     /**
      * Safe Restore Step 2: Saves a pre-restore safety snapshot of live DB, closes Room,
-     * replaces DB atomically, restores photos if present. Caller should restart app cleanly.
+     * replaces DB atomically, restores photos if present, and ratchets `trialStartEpochDay`
+     * so clear-data + restore cannot reset an expired trial. Caller should restart app cleanly.
      */
-    suspend fun applyStagedRestore(stagedDir: File): AppResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun applyStagedRestore(
+        stagedDir: File,
+        manifestTrialStartDay: Long = 0L
+    ): AppResult<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val stagedDb = File(stagedDir, AMedDatabase.DB_NAME)
             require(stagedDb.exists()) { "Backup database not found." }
+
+            // Compute earliest legitimate trial start BEFORE replacing the DB.
+            val today = DateFormatters.todayEpochDay()
+            val currentTrialStart = runCatching { prefs.licensePrefs.first().trialStartEpochDay }.getOrDefault(0L)
+            val earliestDbDay = EarliestRecordScanner.readFromFile(stagedDb)
+            val effectiveTrialStart = TrialAntiResetCalculator.resolveEarliestTrialStartDay(
+                currentTrialStartDay = currentTrialStart,
+                manifestTrialStartDay = manifestTrialStartDay,
+                earliestRecordEpochDay = earliestDbDay,
+                todayEpochDay = today
+            )
 
             // Auto pre-restore safety snapshot
             checkpointWal()
@@ -356,6 +377,7 @@ class BackupManager(
                 }
             }
 
+            prefs.ratchetTrialStartDay(effectiveTrialStart)
             stagedDir.deleteRecursively()
         }.fold(
             onSuccess = { AppResult.Success(Unit) },

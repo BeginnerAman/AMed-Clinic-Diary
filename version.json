@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "1.1.4",
-  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.1.4/AMed-v1.1.4.apk",
-  "sha256": "7013475c2acf5ce4c57853e72d9faa190d98b123e366df7eea871112bbe2c939",
+  "versionCode": 17,
+  "versionName": "1.1.5",
+  "apkUrl": "https://github.com/BeginnerAman/AMed-Clinic-Diary/releases/download/v1.1.5/AMed-v1.1.5.apk",
+  "sha256": "dff1c64560023b78796bc3b712ad32e3013f91a00cbfb111206def00a76fc549",
   "minSupportedCode": 1,
-  "changelog": "- Upgraded Today visit detail popup to match the flat AMed dialog style\n- Replaced remaining raw payment codes (CASH/UDHAAR) with clean labels (Cash/Due) across Today, Expense, and Patient History\n- Applied consistent teal focus borders across all Wholesaler dialog input fields\n- Added single-line label safety (maxLines = 1) on compact side-by-side inputs for large font scaling\n- Cleaned minor wording in Backup & audit strings"
+  "changelog": "- Closed the clear-data + backup restore trial reset loophole\n- Backups now store original trial start date in manifest.json\n- Restoring or refreshing the database checks earliest genuine record date (created_at) and locks the trial start backwards only"
 }
